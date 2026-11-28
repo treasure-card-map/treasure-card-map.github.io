@@ -2,6 +2,7 @@
 // 安全のための決まり：ユーザーが入力した文字は必ず textContent で表示し、HTMLとして扱わない。
 import { firebaseConfig, appCheckSiteKey } from "./firebase-config.js";
 import { getLang, setLang, startI18n } from "./i18n.js?v=8";
+import { haptic, treasureMoment, enableSheetSwipe } from "./ux.js?v=1";
 
 // 他のサイトの中にこのアプリをうめこんで、だまして押させる攻撃（クリックジャッキング）を防ぐ
 if (window.top !== window.self) { try { window.top.location.replace(window.self.location.href); } catch { document.documentElement.style.display = "none"; } }
@@ -448,7 +449,7 @@ function quickButtons(onPick) {
     el("p", { class: "quick-q", text: "ワンピースカード、あった？" }),
     el("div", { class: "quick-row" },
       ...[["in", "✅ あった"], ["low", "⚠️ 少しあった"], ["out", "❌ 売り切れ"], ["na", "🚫 取り扱いなし"]].map(([k, t]) =>
-        el("button", { type: "button", class: `q ${k}`, text: t, onclick: () => ready() && onPick(k) }))));
+        el("button", { type: "button", class: `q ${k}`, text: t, onclick: () => { haptic(); if (ready()) onPick(k); } }))));
 }
 // 未登録のお店を、報告や写真のときに自動で登録する（都道府県がわからなければ null）
 async function storeForPlace(place, prefFallback = "") {
@@ -1030,6 +1031,7 @@ let postTimer;
 function afterReport(rep, s) {
   try { localStorage.setItem(LAST_PRODUCT_KEY, rep.product); } catch { /* なにもしない */ }
   S.myStores.add(rep.storeId); myRepCache = null;
+  if (["in", "low"].includes(rep.status)) treasureMoment(10); else haptic(15);
   const bar = $("#postBar");
   const undo = el("button", { type: "button", class: "undo", text: "取り消す" });
   undo.onclick = busy(undo, async () => {
@@ -2543,14 +2545,18 @@ async function main() {
   };
   const locate = (fromStart) => {
     if (!navigator.geolocation) { if (!fromStart) toast("この端末では現在地が使えません"); return; }
+    const lb = $("#locateBtn"); lb.classList.add("locating");
+    setTimeout(() => lb.classList.remove("locating"), 10000);
     navigator.geolocation.getCurrentPosition((p) => {
+      lb.classList.remove("locating");
       const ll = showMe(p);
       // 開いた直後にお店などを選んでいたら、勝手に地図を動かさない
       if (!fromStart || $("#sheet").hidden) S.map.setView(ll, fromStart ? 15 : 14);
-    }, () => toast(fromStart ? "現在地を表示するには、位置情報を許可してね（📍ボタンでもう一度）" : "現在地を使えませんでした（設定で許可してね）"),
+    }, () => { lb.classList.remove("locating"); toast(fromStart ? "現在地を表示するには、位置情報を許可してね（📍ボタンでもう一度）" : "現在地を使えませんでした（設定で許可してね）"); },
     { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
   };
-  $("#locateBtn").onclick = () => locate(false);
+  $("#locateBtn").onclick = () => { haptic(); locate(false); };
+  enableSheetSwipe($("#sheet"), closeSheet);
   locate(true);
   // 歩いて動いたら青い点もついてくる（地図は動かさない）
   if (navigator.geolocation) navigator.geolocation.watchPosition(showMe, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });

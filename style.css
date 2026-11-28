@@ -288,3 +288,107 @@ html[data-theme=dark] .qa-a{background:#1f2937}
 .lot-result{display:flex;flex-direction:column;gap:4px;margin:4px 0}
 .check-row{display:flex;gap:8px;align-items:flex-start;font-size:14px}
 .rel-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+
+/* =====================================================================
+   航海日誌テーマ（Treasure logbook）
+   深い海の紺・羊皮紙・真ちゅう・封蝋の赤。見出しは明朝体で「日誌」らしく。
+   ===================================================================== */
+:root{
+  --deep:#0E2A3B;      /* 深い海（ヘッダー） */
+  --parch:#EBD6A8;     /* 羊皮紙（パネル） */
+  --parch-2:#E0C68E;   /* 羊皮紙の濃いところ */
+  --brass:#A87A22;     /* 真ちゅう（ふち・線） */
+  --seal:#A8231B;      /* 封蝋の赤（いちばん大事なボタン） */
+  --logink:#2B1D10;    /* 日誌のインク */
+  --navy:var(--deep); --red:var(--seal);
+  --mincho:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","BIZ UDMincho",serif;
+}
+/* ヘッダー：夜の海に真ちゅうの線 */
+.topbar{background:linear-gradient(180deg,#123548,var(--deep));border-bottom:2px solid var(--brass)}
+.topbar .brand,.brand{font-family:var(--mincho);font-weight:800;letter-spacing:.04em}
+.filters{background:#f6ebd0;border-bottom:1px solid #cdb27a;box-shadow:none}
+.chip,.chip-select{background:#fffaf0;border-color:#cdb27a;color:var(--logink)}
+.chip.on{background:var(--deep);border-color:var(--deep);color:#f6d98b}
+
+/* パネル：羊皮紙の日誌。上に真ちゅうのつまみ（下にスワイプで閉じる） */
+.sheet{
+  background:
+    radial-gradient(120% 80% at 50% 0%,rgba(255,250,235,.55),transparent 60%),
+    radial-gradient(90% 60% at 100% 100%,rgba(150,105,40,.18),transparent 70%),
+    var(--parch);
+  color:var(--logink);border-top:3px solid var(--brass);border-radius:20px 20px 0 0;
+  box-shadow:0 -10px 30px rgba(14,42,59,.35);padding-top:26px;
+  transition:transform .18s ease-out;
+}
+.sheet::before{content:"";display:block;margin:-14px auto 12px;width:56px;height:6px;border-radius:6px;background:linear-gradient(90deg,#8a6418,#d9b25a,#8a6418);box-shadow:0 1px 0 rgba(255,255,255,.5)}
+.sheet:not([hidden]){animation:sheetUp .26s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes sheetUp{from{transform:translateY(40%);opacity:.4}to{transform:none;opacity:1}}
+.sheet h2{font-family:var(--mincho);font-weight:800;font-size:21px;letter-spacing:.02em;color:var(--logink)}
+.sheet .sub,.sheet .small,.sheet .meta{color:#6a5232}
+.mini-h{font-family:var(--mincho);font-weight:800;border-bottom:1px dashed var(--brass);padding-bottom:4px}
+.sheet-close{background:rgba(43,29,16,.1);color:var(--logink)}
+.sheet input,.sheet select,.sheet textarea{background:#fffaf0;border-color:#c9a865}
+.report,.feed-item{border-top:1px dashed rgba(168,122,34,.45)}
+
+/* ボタン：大事なボタンは封蝋の赤、ほかは羊皮紙に真ちゅうのふち */
+.btn{background:radial-gradient(120% 140% at 30% 20%,#c9382e,var(--seal) 55%,#7d1812);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 2px 0 #5e120d;letter-spacing:.03em;transition:transform .08s}
+.btn:active,.q:active,.fab:active{transform:translateY(2px) scale(.98)}
+.btn.sec{background:#f6ebd0;color:var(--logink);border:1.5px solid var(--brass);box-shadow:none}
+.btn.ghost{background:transparent;color:var(--logink);border:1.5px dashed rgba(168,122,34,.7);box-shadow:none}
+.seg button{background:#fffaf0;border-color:#d6bd86;color:var(--logink)}
+.seg button.on{background:var(--deep);border-color:var(--deep);color:#f6d98b}
+.s-chip{background:#fffaf0;border-color:#d6bd86;color:var(--logink)}
+
+/* 「あった？」の4つのボタン：押した手ごたえ */
+.quick{background:rgba(255,250,235,.55);border:1.5px solid rgba(168,122,34,.5)}
+.quick-q{font-family:var(--mincho);font-size:16px}
+.q{box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);transition:transform .08s}
+.q.in{background:linear-gradient(180deg,#1f9d55,#15803d)}
+
+/* 右下のボタン */
+.fab{background:radial-gradient(120% 140% at 30% 20%,#c9382e,var(--seal) 55%,#7d1812);box-shadow:0 4px 0 #5e120d,0 8px 18px rgba(0,0,0,.25)}
+.fab.small,.fab.light{background:#fffaf0;color:var(--deep);border:2px solid var(--brass);box-shadow:0 3px 10px rgba(0,0,0,.25)}
+.fab.x-fab{background:#000;color:#fff;border:0}
+/* 現在地を探している間は方位磁針がまわる */
+#locateBtn.locating::first-letter{display:inline-block}
+#locateBtn.locating{animation:needle 1s ease-in-out infinite}
+@keyframes needle{0%,100%{box-shadow:0 0 0 0 rgba(168,122,34,.5)}50%{box-shadow:0 0 0 8px rgba(168,122,34,0)}}
+
+/* 上の在庫バー：真ちゅうのプレート */
+.strip-head{background:linear-gradient(180deg,#f6d98b,#e0b44a);color:var(--logink);box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
+
+/* 宝を見つけた瞬間 */
+.tm-layer{position:fixed;inset:0;z-index:3000;pointer-events:none}
+.tm-chest{position:absolute;left:50%;top:42%;width:96px;height:72px;transform:translate(-50%,-50%) scale(.4);animation:tmPop .38s cubic-bezier(.2,1.4,.4,1) forwards}
+.tm-box{position:absolute;left:0;right:0;bottom:0;height:46px;border-radius:6px 6px 10px 10px;background:linear-gradient(180deg,#8b5a2b,#5e3a17);border:3px solid #d9a93b;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.tm-box::after{content:"";position:absolute;left:50%;top:6px;width:14px;height:16px;transform:translateX(-50%);background:#f3cf5b;border-radius:3px;border:2px solid #7a5310}
+.tm-lid{position:absolute;left:0;right:0;top:4px;height:30px;border-radius:40px 40px 4px 4px;background:linear-gradient(180deg,#a06a33,#6f4419);border:3px solid #d9a93b;transform-origin:50% 100%;animation:tmLid .35s .25s ease-out forwards;z-index:2}
+.tm-glow{position:absolute;left:50%;top:30px;width:20px;height:20px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#fff6c9,rgba(255,214,90,.0) 70%);animation:tmGlow .6s .3s ease-out forwards;opacity:0}
+.tm-stamp{position:absolute;left:50%;top:calc(42% + 70px);transform:translate(-50%,0) rotate(-4deg) scale(.6);opacity:0;font-family:var(--mincho);font-weight:800;font-size:20px;color:#fff;background:var(--seal);padding:8px 16px;border-radius:999px;border:2px solid #f3cf5b;box-shadow:0 4px 0 #5e120d;animation:tmStamp .3s .35s cubic-bezier(.2,1.5,.4,1) forwards;white-space:nowrap}
+.tm-coin{position:absolute;left:50%;top:42%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#f2c14e 45%,#b8860b);border:1.5px solid #8a6418;opacity:0;animation:tmCoin .8s ease-in forwards}
+@keyframes tmPop{to{transform:translate(-50%,-50%) scale(1)}}
+@keyframes tmLid{to{transform:rotateX(70deg) translateY(-10px)}}
+@keyframes tmGlow{0%{opacity:0;width:20px;height:20px}40%{opacity:1}100%{opacity:0;width:220px;height:220px}}
+@keyframes tmStamp{to{opacity:1;transform:translate(-50%,0) rotate(-4deg) scale(1)}}
+@keyframes tmCoin{0%{opacity:1;transform:translate(0,0) scale(.6)}35%{opacity:1;transform:translate(var(--sx),var(--sy)) scale(1)}100%{opacity:.9;transform:translate(var(--tx),var(--ty)) scale(.5)}}
+#accountBtn.tm-bump{animation:tmBump .45s ease-out}
+@keyframes tmBump{0%,100%{transform:scale(1)}40%{transform:scale(1.15);box-shadow:0 0 0 4px rgba(242,193,78,.6)}}
+
+/* キーボードで操作したときのふち */
+.btn:focus-visible,.chip:focus-visible,.q:focus-visible,.fab:focus-visible,.seg button:focus-visible{outline:3px solid #f2c14e;outline-offset:2px}
+
+/* 夜の日誌（ダークモード） */
+html[data-theme=dark] .sheet{background:radial-gradient(120% 80% at 50% 0%,rgba(242,193,78,.08),transparent 60%),#13212c;color:var(--ink);border-top-color:#8a6418}
+html[data-theme=dark] .sheet h2,html[data-theme=dark] .quick-q{color:#f3e6c4}
+html[data-theme=dark] .sheet .sub,html[data-theme=dark] .sheet .small,html[data-theme=dark] .sheet .meta{color:#b9a988}
+html[data-theme=dark] .filters{background:#13212c;border-bottom-color:#3b4a55}
+html[data-theme=dark] .btn.sec{background:#1c2c38;color:#f3e6c4;border-color:#8a6418}
+html[data-theme=dark] .btn.ghost{color:#f3e6c4;border-color:rgba(242,193,78,.4)}
+html[data-theme=dark] .quick{background:rgba(255,255,255,.04)}
+html[data-theme=dark] .fab.small,html[data-theme=dark] .fab.light{background:#1c2c38;color:#f3e6c4}
+
+/* 動きを減らす設定の人には動きを出さない */
+@media (prefers-reduced-motion: reduce){
+  .sheet:not([hidden]),#locateBtn.locating,#accountBtn.tm-bump{animation:none}
+  .btn,.q,.fab{transition:none}
+}
