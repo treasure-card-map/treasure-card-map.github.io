@@ -86,6 +86,7 @@ const P = [
   [/^最近(\d+)日の報告（(\d+)件）$/, "Reports in the last $1 days ($2)"], [/^いま(\d+)人が向かっています$/, "$1 people on the way"],
   [/^⏰ 締切まであと(\d+)時間$/, "⏰ Closes in $1 h"], [/^締切まであと(\d+)日$/, "Closes in $1 days"],
   [/^📍 (.+)$/, null], // 住所などはそのまま
+  [/^⭐ (\d+)km以内の在庫 (\d+)件$/, "⭐ In stock within $1 km: $2"], [/^⭐ 全国の在庫 (\d+)件$/, "⭐ In stock nationwide: $1"],
   [/^🧭 地図アプリで (\d+)店をまわる$/, "🧭 Visit $1 stores in Maps"],
   [/^👍 役に立った (\d+)$/, "👍 Helpful $1"], [/^✅ まだあった (\d+)$/, "✅ Still there $1"], [/^❌ もうなかった (\d+)$/, "❌ Gone $1"],
   [/^🌙 表示：自動$/, "🌙 Theme: Auto"], [/^🌙 表示：ライト$/, "🌙 Theme: Light"], [/^🌙 表示：ダーク$/, "🌙 Theme: Dark"],

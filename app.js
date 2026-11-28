@@ -1,7 +1,7 @@
 // トレジャーカードマップ（非公式） — 画面の動き
 // 安全のための決まり：ユーザーが入力した文字は必ず textContent で表示し、HTMLとして扱わない。
 import { firebaseConfig, appCheckSiteKey } from "./firebase-config.js";
-import { getLang, setLang, startI18n } from "./i18n.js?v=6";
+import { getLang, setLang, startI18n } from "./i18n.js?v=7";
 
 // 他のサイトの中にこのアプリをうめこんで、だまして押させる攻撃（クリックジャッキング）を防ぐ
 if (window.top !== window.self) { try { window.top.location.replace(window.self.location.href); } catch { document.documentElement.style.display = "none"; } }
@@ -191,13 +191,22 @@ function render() {
 }
 
 // ---------- 画面の上に「100km以内の在庫あり」を近い順に並べる ----------
-const STRIP_KM = 100;
+// 上の在庫バーの距離は、在庫リストで選んだ距離と同じ（まだ選んでいないときは100km）
+function stripKm() {
+  try {
+    const v = localStorage.getItem("opmap-near-km");
+    if (v === "all") return "all";
+    if (v) return Math.min(300, Math.max(10, Number(v) || 100));
+  } catch { /* なにもしない */ }
+  return 100;
+}
 function updateStockStrip() {
   const bar = $("#stockStrip");
   if (!bar) return;
   const me = S.myPos;
   if (!me) { bar.hidden = true; document.body.classList.remove("has-strip"); return; }
   const now = Date.now(), seen = new Set(), list = [];
+  const range = stripKm();
   for (const r of S.reports) { // 新しい順
     if ((r.flags || 0) >= HIDE_FLAGS || seen.has(r.storeId)) continue;
     if (S.product && r.product !== S.product) continue;
@@ -206,13 +215,13 @@ function updateStockStrip() {
     const s = S.stores.find((x) => x.id === r.storeId);
     if (!s) continue;
     const d = distM(me, s) / 1000;
-    if (d <= STRIP_KM) list.push({ s, r, d });
+    if (range === "all" || d <= range) list.push({ s, r, d });
   }
   list.sort((a, b) => a.d - b.d);
   if (!list.length) { bar.hidden = true; document.body.classList.remove("has-strip"); return; }
   const km = (d) => (d < 1 ? `${Math.round(d * 1000)}m` : `${d.toFixed(d < 10 ? 1 : 0)}km`);
   bar.replaceChildren(
-    el("button", { class: "strip-head", type: "button", text: `⭐ ${STRIP_KM}km以内の在庫 ${list.length}件`, onclick: openNearby }),
+    el("button", { class: "strip-head", type: "button", text: `⭐ ${range === "all" ? "全国" : range + "km以内"}の在庫 ${list.length}件`, onclick: openNearby }),
     ...list.slice(0, 15).map((x) => el("button", { class: `strip-item ${effStatus(x.r)}`, type: "button",
       onclick: () => { S.map.setView([x.s.lat, x.s.lng], 16); openStore(x.s.id); } },
       el("b", { text: x.s.name }), el("span", { text: ` ${km(x.d)}・${timeAgo(x.r.createdAt)}` }))));
@@ -772,7 +781,7 @@ async function openNearby() {
       ...(list.length ? list.slice(0, 50).map((x) => storeRow(x.s, x.r, x.d))
         : [el("p", { class: "small", text: `${km === "all" ? "全国" : km + "km以内"}の在庫情報はまだありません。範囲を広げるか、見つけたら報告してね！` })]));
   };
-  sel.onchange = () => { km = sel.value === "all" ? "all" : Number(sel.value); try { localStorage.setItem("opmap-near-km", String(km)); } catch { /* なにもしない */ } draw(); };
+  sel.onchange = () => { km = sel.value === "all" ? "all" : Number(sel.value); try { localStorage.setItem("opmap-near-km", String(km)); } catch { /* なにもしない */ } draw(); updateStockStrip(); };
   sortSel.onchange = () => { sort = sortSel.value; try { localStorage.setItem("opmap-near-sort", sort); } catch { /* なにもしない */ } draw(); };
   draw();
   openSheet(el("h2", { text: "📋 在庫ありの報告リスト" }),
