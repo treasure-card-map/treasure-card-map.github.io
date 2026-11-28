@@ -392,3 +392,5 @@ html[data-theme=dark] .fab.small,html[data-theme=dark] .fab.light{background:#1c
   .sheet:not([hidden]),#locateBtn.locating,#accountBtn.tm-bump{animation:none}
   .btn,.q,.fab{transition:none}
 }
+.sheet .trend{background:rgba(255,250,235,.6);border:1px solid rgba(168,122,34,.35);color:var(--logink)}
+html[data-theme=dark] .sheet .trend{background:rgba(255,255,255,.05);border-color:#3b4a55;color:var(--ink)}
