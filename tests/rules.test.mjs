@@ -171,6 +171,35 @@ await t("暗号化していない宛先は拒否", assertFails(setDoc(doc(erin, 
 await t("他人の通知の宛先は書けない", assertFails(setDoc(doc(erin, "pushSubs/bob"), { box: "v1.a.b.c", updatedAt: serverTimestamp() })));
 await t("他人の通知の宛先は消せない", assertFails(deleteDoc(doc(bob, "pushSubs/erin"))));
 await t("自分の通知の宛先は消せる", assertSucceeds(deleteDoc(doc(erin, "pushSubs/erin"))));
+// ---- 残りの数・行列・売り方（抱き合わせ） ----
+await new Promise((r) => setTimeout(r, 6000));
+await t("決まっていない残りの数は拒否", assertFails(erinReport({ qty: "100" })));
+await t("決まっていない行列のようすは拒否", assertFails(erinReport({ crowd: "big" })));
+await t("残りの数・行列・抱き合わせ付きの報告はOK", assertSucceeds(erinReport({ qty: "6-10", crowd: "long", saleType: "bundle" })));
+// ---- 抽選の結果 ----
+await env.withSecurityRulesDisabled(async (c) => {
+  await setDoc(doc(c.firestore(), "lotteries/L1"), { storeId: "s1", kind: "lottery", title: "抽選", how: "", start: new Date(Date.now() - DAY), end: new Date(Date.now() + DAY), uid: "bob", nickname: "ボブ", flags: 0, createdAt: new Date() });
+  await setDoc(doc(c.firestore(), "lotteries/E1"), { storeId: "s1", kind: "event", title: "大会", how: "", start: new Date(Date.now() - DAY), end: new Date(Date.now() + DAY), uid: "bob", nickname: "ボブ", flags: 0, createdAt: new Date() });
+});
+const result = (db, uid, id, win, n = 1) => { const b = writeBatch(db); b.set(doc(db, "lotteries", id, "results", uid), { win, createdAt: serverTimestamp() }); b.update(doc(db, "lotteries", id), { [win ? "win" : "lose"]: n }); return b.commit(); };
+await t("抽選の当選を報告できる", assertSucceeds(result(erin, "erin", "L1", true)));
+await t("抽選の結果は1人1回まで", assertFails(result(erin, "erin", "L1", false)));
+await t("+2の水増しは拒否", assertFails(result(bob, "bob", "L1", false, 2)));
+await t("大会には結果を付けられない", assertFails(result(bob, "bob", "E1", true)));
+// ---- 当たり報告 ----
+const pull = (over = {}) => { const b = writeBatch(erin); b.set(doc(erin, "rateLimits/erin"), { lastPull: serverTimestamp() }, { merge: true }); b.set(doc(collection(erin, "pulls")), { storeId: "s1", card: "ルフィ", rarity: "manga", uid: "erin", nickname: "エリン", flags: 0, createdAt: serverTimestamp(), ...over }); return b.commit(); };
+await t("決まっていないレア度は拒否", assertFails(pull({ rarity: "ur" })));
+await t("当たり報告にURLは拒否", assertFails(pull({ card: "https://x.com" })));
+await t("当たり報告はOK", assertSucceeds(pull()));
+await t("30秒以内の当たり報告の連続は拒否", assertFails(pull()));
+// ---- Q&A ----
+const ask = (db, uid, nick, id, parent = "", over = {}) => { const b = writeBatch(db); b.set(doc(db, "rateLimits", uid), { lastQa: serverTimestamp() }, { merge: true }); b.set(doc(db, "qa", id), { storeId: "s1", parent, text: "明日は入荷しますか？", uid, nickname: nick, flags: 0, createdAt: serverTimestamp(), ...over }); return b.commit(); };
+await t("質問できる", assertSucceeds(ask(erin, "erin", "エリン", "Q1")));
+await t("質問に答えられる", assertSucceeds(ask(bob, "bob", "ボブ", "A1", "Q1", { text: "たぶん水曜です" })));
+await new Promise((r) => setTimeout(r, 31000));
+await t("答えへの答えは拒否", assertFails(ask(erin, "erin", "エリン", "A2", "A1")));
+await t("ないお店への質問は拒否", assertFails(ask(erin, "erin", "エリン", "Q2", "", { storeId: "nai" })));
+await t("Q&Aに電話番号は拒否", assertFails(ask(erin, "erin", "エリン", "Q3", "", { text: "090-1234-5678に電話して" })));
 await t("想定外の場所は読めない", assertFails(getDoc(doc(guest, "admin/secret"))));
 
 for (const r of results) console.log(r.join(" "));

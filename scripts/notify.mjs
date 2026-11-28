@@ -151,7 +151,42 @@ async function main() {
     }
   }
   console.log(`通知：${sent}件送信、期限切れ${gone}件、読めない宛先${bad}件`);
+
+  // ☀️ 朝のまとめ：日本時間の7〜9時に1日1回だけ。登録した場所から決めた距離以内の「在庫あり」のお店の数
+  const jst = new Date(Date.now() + 9 * 3600e3);
+  const today = jst.toISOString().slice(0, 10);
+  if (jst.getUTCHours() >= 7 && jst.getUTCHours() < 9 && state.digestDay !== today) {
+    state.digestDay = today;
+    const from = new Date(Date.now() - 24 * 3600e3).toISOString();
+    const day = await runQuery("reports", ["storeId", "status", "product", "flags", "createdAt"], from, now);
+    const latest = new Map();
+    for (const r of day) { if ((r.flags || 0) >= HIDE_FLAGS || !r.storeId) continue; latest.set(r.storeId + "|" + r.product, r); } // 古い順なので最後が最新
+    const inStock = new Map();
+    for (const r of latest.values()) if (["in", "low"].includes(r.status)) inStock.set(r.storeId, r);
+    const info = new Map();
+    for (const id of inStock.keys()) {
+      const f = await getDoc(`stores/${encodeURIComponent(id)}`);
+      if (f) info.set(id, { name: val(f.name), lat: val(f.lat), lng: val(f.lng) });
+    }
+    let dsent = 0;
+    for (const sub of await listSubs()) {
+      if (dead.has(hash(sub.id + sub.at))) continue;
+      let data;
+      try { data = await openBox(sub.box, privKey); } catch { continue; }
+      if (!data.m || !data.s?.endpoint || !data.p || !Number.isFinite(data.p.lat)) continue;
+      const radius = Math.min(Math.max(Number(data.r) || 30, 5), 300);
+      const near = [...info.values()].map((x) => ({ ...x, d: distKm(data.p, x) })).filter((x) => x.d <= radius).sort((a, b) => a.d - b.d);
+      const body = near.length
+        ? `${radius}km以内で在庫ありの報告：${near.length}店（${near.slice(0, 3).map((x) => x.name).join("・")}${near.length > 3 ? " ほか" : ""}）`
+        : `${radius}km以内の在庫ありの報告は、まだありません。見つけたら最初に報告してみよう！`;
+      try {
+        await webpush.sendNotification(data.s, JSON.stringify({ title: "☀️ おはよう！今日の在庫まとめ", body, url: APP_URL, tag: "morning" }), { TTL: 3 * 3600, urgency: "low" });
+        dsent++;
+      } catch (e) { if (e.statusCode === 404 || e.statusCode === 410) dead.add(hash(sub.id + sub.at)); }
+    }
+    console.log(`朝のまとめ：${dsent}件送信`);
+  }
   mkdirSync("data", { recursive: true });
-  writeFileSync(STATE, JSON.stringify({ since: now, dead: [...dead].slice(-2000) }) + "\n");
+  writeFileSync(STATE, JSON.stringify({ since: now, dead: [...dead].slice(-2000), digestDay: state.digestDay || "" }) + "\n");
 }
 main().catch((e) => { console.error(e.message); process.exit(1); });

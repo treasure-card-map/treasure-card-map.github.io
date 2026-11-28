@@ -197,7 +197,7 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
       const u = auth.currentUser;
       const last = Date.parse(u?.metadata?.lastSignInTime || 0);
       if (!u || Date.now() - last > 5 * 60 * 1000) throw { code: "auth/requires-recent-login" };
-      for (const col of ["photos", "reports", "lotteries"]) {
+      for (const col of ["photos", "reports", "lotteries", "pulls", "qa"]) {
         const snap = await F.getDocs(F.query(F.collection(db, col), F.where("uid", "==", u.uid)));
         for (const d of snap.docs) {
           if (col === "photos") await this.deletePhoto(d.id); else await F.deleteDoc(d.ref);
@@ -210,7 +210,8 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
     },
     // ---- 抽選・予約 ----
     async listLotteries() {
-      const q = F.query(F.collection(db, "lotteries"), F.where("end", ">=", F.Timestamp.now()), F.orderBy("end", "asc"), F.limit(300));
+      // 終わってから30日以内のものも読む（抽選の結果を報告できるように）
+      const q = F.query(F.collection(db, "lotteries"), F.where("end", ">=", F.Timestamp.fromMillis(Date.now() - 30 * 864e5)), F.orderBy("end", "asc"), F.limit(400));
       const snap = await F.getDocs(q);
       return snap.docs.map((d) => { const x = d.data(); return { id: d.id, ...x, start: ts(x.start), end: ts(x.end), createdAt: ts(x.createdAt) }; });
     },
@@ -257,6 +258,72 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
     async myInviteCount() {
       const agg = await F.getAggregateFromServer(F.query(F.collection(db, "invites"), F.where("by", "==", auth.currentUser.uid)), { n: F.count() });
       return agg.data().n || 0;
+    },
+    // ---- 抽選の結果（当選・はずれ）1人1回 ----
+    async lotteryResult(id, win) {
+      const uid = auth.currentUser.uid;
+      const ref = F.doc(db, "lotteries", id);
+      const mark = F.doc(db, "lotteries", id, "results", uid);
+      const field = win ? "win" : "lose";
+      await F.runTransaction(db, async (tx) => {
+        const [p, m] = [await tx.get(ref), await tx.get(mark)];
+        if (!p.exists()) throw new Error("not-found");
+        if (m.exists()) throw new Error("already");
+        tx.set(mark, { win, createdAt: F.serverTimestamp() });
+        tx.update(ref, { [field]: (p.data()[field] || 0) + 1 });
+      });
+    },
+    // 通報（当たり報告・Q&A共通）：1人1回
+    async flagDoc(col, id) {
+      const uid = auth.currentUser.uid;
+      const ref = F.doc(db, col, id);
+      const mark = F.doc(db, col, id, "flags", uid);
+      await F.runTransaction(db, async (tx) => {
+        const [p, m] = [await tx.get(ref), await tx.get(mark)];
+        if (!p.exists()) throw new Error("not-found");
+        if (m.exists()) throw new Error("already");
+        tx.set(mark, { createdAt: F.serverTimestamp() });
+        tx.update(ref, { flags: (p.data().flags || 0) + 1 });
+      });
+    },
+    async deleteDocOf(col, id) { await F.deleteDoc(F.doc(db, col, id)); },
+    // ---- 当たり報告 ----
+    async listPulls(storeId = null) {
+      const q = storeId
+        ? F.query(F.collection(db, "pulls"), F.where("storeId", "==", storeId), F.limit(50))
+        : F.query(F.collection(db, "pulls"), F.orderBy("createdAt", "desc"), F.limit(60));
+      const snap = await F.getDocs(q);
+      return snap.docs.map((d) => ({ id: d.id, ...d.data(), createdAt: ts(d.data().createdAt) })).sort((a, b) => b.createdAt - a.createdAt);
+    },
+    async addPull(x) {
+      const uid = auth.currentUser.uid;
+      const ref = F.doc(F.collection(db, "pulls"));
+      const data = { storeId: x.storeId, card: x.card, rarity: x.rarity, uid, nickname: profile.nickname, flags: 0, createdAt: F.serverTimestamp() };
+      const b = F.writeBatch(db);
+      b.set(F.doc(db, "rateLimits", uid), { lastPull: F.serverTimestamp() }, { merge: true });
+      b.set(ref, data);
+      await b.commit();
+      return { id: ref.id, ...data, createdAt: Date.now() };
+    },
+    // ---- お店のQ&A ----
+    async listQa(storeId) {
+      const snap = await F.getDocs(F.query(F.collection(db, "qa"), F.where("storeId", "==", storeId), F.limit(150)));
+      return snap.docs.map((d) => ({ id: d.id, ...d.data(), createdAt: ts(d.data().createdAt) })).sort((a, b) => a.createdAt - b.createdAt);
+    },
+    async addQa(x) {
+      const uid = auth.currentUser.uid;
+      const ref = F.doc(F.collection(db, "qa"));
+      const data = { storeId: x.storeId, parent: x.parent || "", text: x.text, uid, nickname: profile.nickname, flags: 0, createdAt: F.serverTimestamp() };
+      const b = F.writeBatch(db);
+      b.set(F.doc(db, "rateLimits", uid), { lastQa: F.serverTimestamp() }, { merge: true });
+      b.set(ref, data);
+      await b.commit();
+      return { id: ref.id, ...data, createdAt: Date.now() };
+    },
+    // ---- 自分の報告（履歴・地図の印） ----
+    async myReports() {
+      const snap = await F.getDocs(F.query(F.collection(db, "reports"), F.where("uid", "==", auth.currentUser.uid), F.limit(400)));
+      return snap.docs.map((d) => ({ id: d.id, ...d.data(), createdAt: ts(d.data().createdAt) })).sort((a, b) => b.createdAt - a.createdAt);
     },
     // ---- 運営者 ----
     async isAdmin() {

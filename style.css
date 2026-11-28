@@ -271,3 +271,20 @@ body.has-strip .release-banner.lot-news{top:242px}
 .mission.done{opacity:.75}.mission .m-ic{font-size:22px}
 .mission-total{font-weight:800;font-size:16px}
 .kw-box{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+/* 自分が報告したお店の印・報告履歴・Q&A・当たり報告 */
+.pin-mine{position:absolute;left:-6px;bottom:-4px;background:#2563eb;color:#fff;font-size:10px;font-weight:900;width:15px;height:15px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #fff;pointer-events:none}
+.pinwrap{position:relative}
+.hist-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin:8px 0}
+.hist-stats div{background:var(--card,#fff);border-radius:10px;padding:10px 4px;box-shadow:0 1px 3px #0001}
+.hist-stats b{display:block;font-size:22px}.hist-stats span{font-size:12px;color:#667}
+.hist-chart{display:flex;align-items:flex-end;gap:4px;height:110px;padding:6px 0;border-bottom:1px solid #ddd}
+.hist-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.hist-bar{width:100%;background:#f2c14e;border-radius:4px 4px 0 0;min-height:2px}
+.hist-d{font-size:10px;color:#667}
+.qa-sec,.pull-sec{margin:10px 0;display:flex;flex-direction:column;gap:8px}
+.qa-a{margin-left:16px;background:#f3f4f6}
+html[data-theme=dark] .qa-a{background:#1f2937}
+.qa-reply{display:flex;gap:6px}.qa-reply input{flex:1}
+.lot-result{display:flex;flex-direction:column;gap:4px;margin:4px 0}
+.check-row{display:flex;gap:8px;align-items:flex-start;font-size:14px}
+.rel-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px}

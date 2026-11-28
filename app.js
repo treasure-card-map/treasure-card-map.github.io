@@ -1,7 +1,7 @@
 // トレジャーカードマップ（非公式） — 画面の動き
 // 安全のための決まり：ユーザーが入力した文字は必ず textContent で表示し、HTMLとして扱わない。
 import { firebaseConfig, appCheckSiteKey } from "./firebase-config.js";
-import { getLang, setLang, startI18n } from "./i18n.js?v=7";
+import { getLang, setLang, startI18n } from "./i18n.js?v=8";
 
 // 他のサイトの中にこのアプリをうめこんで、だまして押させる攻撃（クリックジャッキング）を防ぐ
 if (window.top !== window.self) { try { window.top.location.replace(window.self.location.href); } catch { document.documentElement.style.display = "none"; } }
@@ -9,7 +9,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.self.
 // ---------- 定数 ----------
 export const PRODUCTS = { booster: "ブースターパック", extra: "エクストラブースター", premium: "プレミアムブースター", starter: "スタートデッキ", other: "その他" };
 export const STATUS = { in: "⭐ 在庫あり", low: "⭐ 残りわずか", out: "売り切れ", soon: "入荷予定", na: "取り扱いなし" };
-export const SALE = { pack: "バラ売り", box: "BOX", lottery: "抽選", other: "その他" };
+export const SALE = { pack: "バラ売り", box: "BOX", lottery: "抽選", bundle: "抱き合わせ", other: "その他" };
 export const LIMIT = { none: "制限なし", p1: "1人1パック", p2: "1人2パック", p3: "1人3パック", p5: "1人5パック", p10: "1人10パック", box1: "1人1BOX" };
 // 商品名で探す（ひらがな・カタカナ・全角半角のちがいはあまり気にしない）
 const kana = (v) => String(v || "").normalize("NFKC").toLowerCase().replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/\s+/g, "");
@@ -124,7 +124,7 @@ function saveFavs() { try { localStorage.setItem(FAV_KEY, JSON.stringify([...S.f
 const FOLLOW_KEY = "opmap-follows";
 function loadFollows() { try { return JSON.parse(localStorage.getItem(FOLLOW_KEY)) || {}; } catch { return {}; } }
 function saveFollows() { try { localStorage.setItem(FOLLOW_KEY, JSON.stringify(S.follows)); } catch { /* なにもしない */ } }
-const S = { follows: loadFollows(), isAdmin: false, heat: false, favs: loadFavs(), stilled: new Set(), goned: new Set(), placesMode: "all", places: null, backend: null, user: null, stores: [], reports: [], filter: "all", product: "", pref: "", mode: null, map: null, layer: null, me: null, liked: new Set(), flagged: new Set() };
+const S = { myStores: new Set(), follows: loadFollows(), isAdmin: false, heat: false, favs: loadFavs(), stilled: new Set(), goned: new Set(), placesMode: "all", places: null, backend: null, user: null, stores: [], reports: [], filter: "all", product: "", pref: "", mode: null, map: null, layer: null, me: null, liked: new Set(), flagged: new Set() };
 
 // 店ごとの「いちばん新しい報告」
 export function latestFor(reports, storeId, product) {
@@ -179,7 +179,8 @@ function render() {
     const star = (cls === "in" || cls === "low") && !stale;
     const fresh = r && Date.now() - r.createdAt < 30 * 60e3; // 30分以内の報告は光らせる
     const wrap = el("div", { class: "pinwrap" + (star ? " has-star" : "") + (fresh ? " fresh" : "") }, el("div", { class: `pin ${cls}${stale ? " stale" : ""}` }),
-      star ? el("span", { class: "pin-star", text: "⭐" }) : null, ch ? cvsBadge(ch) : null);
+      star ? el("span", { class: "pin-star", text: "⭐" }) : null, ch ? cvsBadge(ch) : null,
+      S.myStores.has(s.id) ? el("span", { class: "pin-mine", title: "自分が報告したお店", text: "✔" }) : null);
     const icon = L.divIcon({ className: "", html: wrap, iconSize: [26, 26], iconAnchor: [13, 26] });
     if (star && !S.map.getPane("stock")) S.map.createPane("stock").style.zIndex = 660; // 在庫ありはほかのお店より前に出す
     L.marker([s.lat, s.lng], { icon, title: s.name, keyboard: true, ...(star ? { pane: "stock" } : {}) }).on("click", () => openStore(s.id)).addTo(S.layer);
@@ -708,7 +709,8 @@ async function openCalendar() {
     el("p", { class: "sub", text: "公式サイトで発表された発売日です。発売日の前日と当日は、アプリを開いたときにお知らせします。" }),
     ...(list.length ? list.map((x) => el("div", { class: "rel-row" + (x.d <= 1 ? " soon" : "") },
       el("div", {}, el("b", { text: x.name }), el("div", { class: "meta", text: `${x.date.replace(/-/g, "/")}（${WD[new Date(x.date + "T00:00:00+09:00").getDay()]}）${x.code ? "・" + x.code : ""}` })),
-      el("span", { class: "rel-left", text: label(x.d) })))
+      el("div", { class: "rel-right" }, el("span", { class: "rel-left", text: label(x.d) }),
+        x.d >= 0 ? el("button", { class: "s-chip", type: "button", text: "📅 カレンダーに追加", onclick: () => addToCalendar(x) }) : null)))
       : [el("p", { class: "small", text: "いま発表されている発売予定はありません。" })]),
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
 }
@@ -1027,6 +1029,7 @@ async function quickReport(x, status) {
 let postTimer;
 function afterReport(rep, s) {
   try { localStorage.setItem(LAST_PRODUCT_KEY, rep.product); } catch { /* なにもしない */ }
+  S.myStores.add(rep.storeId); myRepCache = null;
   const bar = $("#postBar");
   const undo = el("button", { type: "button", class: "undo", text: "取り消す" });
   undo.onclick = busy(undo, async () => {
@@ -1289,7 +1292,7 @@ async function openStore(id) {
     S.stores = S.stores.filter((x) => x.id !== s.id); closeSheet(); render(); toast("お店を削除しました");
   });
   loadTrends().then((t) => { const so = S.sold?.[s.id]; trend.textContent = [trendText(t[s.id]), predictText(t[s.id]), so ? `⏳ このお店は、入荷からふだん約${so.h}時間で売り切れています（${so.n}回の記録）` : ""].filter(Boolean).join("\n"); });
-  openSheet(ch ? el("div", { class: "sheet-badge" }, cvsBadge(ch)) : null, el("h2", { text: s.name }), el("p", { class: "addr", text: `📍 ${[s.pref, s.address].filter(Boolean).join("") || "住所未登録"}` }), pioneerOf(s) ? el("p", { class: "pioneer", text: `🏴 開拓者：${pioneerOf(s)}さん` }) : null, hoursEl, fav, goRow, trend, reportBtn, await lotterySection(s), photoSection(s, async () => s), listBox, gmap, xShareBtn(storeShareText(s, reps), APP_URL), lineShareBtn(storeShareText(s, reps), APP_URL), adminDel);
+  openSheet(ch ? el("div", { class: "sheet-badge" }, cvsBadge(ch)) : null, el("h2", { text: s.name }), el("p", { class: "addr", text: `📍 ${[s.pref, s.address].filter(Boolean).join("") || "住所未登録"}` }), pioneerOf(s) ? el("p", { class: "pioneer", text: `🏴 開拓者：${pioneerOf(s)}さん` }) : null, hoursEl, fav, goRow, trend, saleSummary(reps) ? el("p", { class: "trend", text: saleSummary(reps) }) : null, reportBtn, await lotterySection(s), pullSection(s), photoSection(s, async () => s), listBox, qaSection(s), gmap, xShareBtn(storeShareText(s, reps), APP_URL), lineShareBtn(storeShareText(s, reps), APP_URL), adminDel);
   if (S.user?.emailVerified && ids.length) {
     try { [S.liked, S.flagged, S.stilled, S.goned] = await Promise.all(["like", "flag", "still", "gone"].map((k) => S.backend.myVotes(ids, k))); } catch {}
   }
@@ -1348,7 +1351,7 @@ function reportItem(r) {
       el("div", {}, el("span", { class: `badge ${r.status}`, text: STATUS[r.status] || "?" }), " ",
         el("b", { text: PRODUCTS[r.product] || "" }), itemLabel(r) ? el("span", { class: "meta", text: ` ${itemLabel(r)}` }) : null),
       el("span", { class: "meta", text: timeAgo(r.createdAt) })),
-    el("div", { class: "meta", text: [SALE[r.saleType], r.limit && LIMIT[r.limit], nickWithTrust(r.nickname)].filter(Boolean).join("・") }),
+    el("div", { class: "meta", text: [SALE[r.saleType], r.limit && LIMIT[r.limit], r.qty && QTY[r.qty], r.crowd && CROWD[r.crowd], nickWithTrust(r.nickname)].filter(Boolean).join("・") }),
     effStatus(r) !== r.status ? el("div", { class: "gone-note", text: "❌ もうなかったという声が多いです（売り切れたかも）" }) : null,
     checks,
     r.note ? el("p", { class: "note", text: r.note }) : null,
@@ -1493,6 +1496,8 @@ function openReportForm(s, place = null, initStatus = "in") {
   const status = seg(STATUS, initStatus);
   const sale = seg(SALE, "pack");
   const limit = el("select", {}, el("option", { value: "", text: "わからない・書かない" }), ...Object.entries(LIMIT).map(([k, v]) => el("option", { value: k, text: v })));
+  const qty = el("select", {}, el("option", { value: "", text: "わからない・書かない" }), ...Object.entries(QTY).map(([k, v]) => el("option", { value: k, text: v })));
+  const crowd = el("select", {}, el("option", { value: "", text: "わからない・書かない" }), ...Object.entries(CROWD).map(([k, v]) => el("option", { value: k, text: v })));
   const item = el("input", { type: "text", maxLength: 30, placeholder: "例：最強の戦士（わからなければ空でOK）", autocomplete: "off", enterkeyhint: "done" });
   const itemBox = el("div", { class: "sugg-chips" });
   const drawItems = () => {
@@ -1524,7 +1529,7 @@ function openReportForm(s, place = null, initStatus = "in") {
     const base = { storeId: s.id, product: product.get(), setCode: "", status: status.get(), saleType: sale.get(), note: n };
     const lim = limit.value;
     let rep;
-    const payload = { ...base, ...(itemName ? { itemName } : {}), ...(lim ? { limit: lim } : {}) };
+    const payload = { ...base, ...(itemName ? { itemName } : {}), ...(lim ? { limit: lim } : {}), ...(qty.value ? { qty: qty.value } : {}), ...(crowd.value ? { crowd: crowd.value } : {}) };
     // 電波がないとき：お店が登録ずみなら、スマホに一時保存してあとで自動で送る
     if (!navigator.onLine && s.id) {
       queueReport(payload); rememberItem(itemName); closeSheet();
@@ -1538,7 +1543,7 @@ function openReportForm(s, place = null, initStatus = "in") {
         return toast("📶 電波が弱いので、報告をスマホに保存しました。つながったら自動で送ります");
       }
       // サーバーのルールがまだ古いとき：商品名と購入制限をメモの先頭に入れて送り直す
-      if ((!itemName && !lim) || e?.code !== "permission-denied") throw e;
+      if ((!itemName && !lim && !qty.value && !crowd.value) || e?.code !== "permission-denied") throw e;
       const pre = [itemName && `【${itemName}】`, lim && `【${LIMIT[lim]}】`].filter(Boolean).join("");
       rep = await S.backend.addReport({ ...base, note: clean(pre + n, 100) });
     }
@@ -1552,6 +1557,8 @@ function openReportForm(s, place = null, initStatus = "in") {
     el("label", { text: "いまの状態" }), status.box,
     el("label", { text: "売り方" }), sale.box,
     el("label", { text: "購入制限（任意）" }), limit,
+    el("label", { text: "残りのだいたいの数（任意）" }), qty,
+    el("label", { text: "行列・混雑（任意）" }), crowd,
     el("label", { text: "カードが置いてある場所（メモ・任意）" }), placeBox, note,
     el("div", { class: "warn", text: "見たままの情報だけ書いてね。ウソの情報・転売の呼びかけ・個人情報は禁止です。" }),
     send);
@@ -1646,6 +1653,8 @@ function openFeed() {
       el("button", { class: "btn sec", type: "button", text: "📅 発売日", onclick: openCalendar }),
       el("button", { class: "btn sec", type: "button", text: "🔔 在庫の通知", onclick: openNotify }),
       el("button", { class: "btn sec", type: "button", text: "🎯 今日のミッション", onclick: openMissions }),
+      el("button", { class: "btn sec", type: "button", text: "📈 報告履歴", onclick: openHistory }),
+      el("button", { class: "btn sec", type: "button", text: "🎉 当たり報告", onclick: openPulls }),
       el("button", { class: "btn sec", type: "button", text: "🎟 抽選・予約", onclick: openLotteries }),
       el("button", { class: "btn sec", type: "button", text: "🏆 大会・イベント", onclick: openEvents }),
       el("button", { class: "btn sec", type: "button", text: "🚗 まわる順番", onclick: openRoute }),
@@ -1829,6 +1838,7 @@ async function loadLotteries(force = false) {
 }
 function md(t) { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; }
 function lotWhen(x) {
+  if (x.end < Date.now()) return "受付終了";
   if (x.kind !== "event") return lotLeft(x.end);
   const d = Math.ceil((x.start - Date.now()) / 864e5);
   return x.start > Date.now() ? (d <= 1 ? "⏰ もうすぐ開催" : `あと${d}日で開催`) : "🎉 開催中";
@@ -1857,6 +1867,7 @@ function lotteryItem(x, { withStore = true } = {}) {
     withStore && s ? el("div", { class: "meta lot-store", role: "button", tabindex: "0", text: `🏪 ${s.name}（${s.pref || ""}）`, onclick: () => { S.map.setView([s.lat, s.lng], 16); openStore(s.id); } }) : null,
     el("div", { class: "meta", text: `${x.kind === "event" ? "開催" : "受付"}：${md(x.start)}${md(x.start) === md(x.end) ? "" : "〜" + md(x.end)}・${nickWithTrust(x.nickname)}` }),
     x.how ? el("p", { class: "note", text: x.how }) : null,
+    lotteryResultRow(x),
     el("div", { class: "acts" }, flag, del));
 }
 async function openLotteries() {
@@ -1864,7 +1875,7 @@ async function openLotteries() {
   openSheet(el("h2", { text: "🎟 抽選・予約ボード" }),
     el("p", { class: "sub", text: `${S.pref || "全国"}の、受付中・これからの抽選や予約です。お店のページから登録できます。` }), box,
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
-  const list = (await loadLotteries(true)).filter((x) => x.kind !== "event" && (x.flags || 0) < HIDE_FLAGS).filter((x) => {
+  const list = (await loadLotteries(true)).filter((x) => x.kind !== "event" && x.end >= Date.now() && (x.flags || 0) < HIDE_FLAGS).filter((x) => {
     const s = S.stores.find((v) => v.id === x.storeId);
     return s && (!S.pref || s.pref === S.pref);
   });
@@ -1905,9 +1916,14 @@ function openLotteryForm(s) {
 async function lotterySection(s) {
   const box = el("div", { class: "lot-sec" });
   loadLotteries().then((list) => {
-    const mine = list.filter((x) => x.storeId === s.id && (x.flags || 0) < HIDE_FLAGS);
+    const all = list.filter((x) => x.storeId === s.id && (x.flags || 0) < HIDE_FLAGS);
+    const mine = all.filter((x) => x.end >= Date.now());
+    const ended = all.filter((x) => x.end < Date.now() && x.kind === "lottery");
+    const rate = storeLotteryRate(all);
     box.replaceChildren(
+      ...(rate ? [el("p", { class: "trend", text: rate })] : []),
       ...(mine.length ? [el("h3", { class: "mini-h", text: "🎟 このお店の抽選・予約・大会" }), ...mine.map((x) => lotteryItem(x, { withStore: false }))] : []),
+      ...(ended.length ? [el("h3", { class: "mini-h", text: "📮 最近終わった抽選（結果を教えてね）" }), ...ended.map((x) => lotteryItem(x, { withStore: false }))] : []),
       el("button", { class: "btn ghost", type: "button", text: "🎟 抽選・予約・大会を登録", onclick: () => openLotteryForm(s) }));
   });
   return box;
@@ -1915,7 +1931,7 @@ async function lotterySection(s) {
 // お気に入りのお店の抽選が48時間以内に締め切られるとき、開いたときにお知らせ
 async function showLotteryNews() {
   if (!S.favs.size) return;
-  const soon = (await loadLotteries()).filter((x) => x.kind !== "event" && S.favs.has(x.storeId) && (x.flags || 0) < HIDE_FLAGS && x.end - Date.now() < 48 * 3600e3);
+  const soon = (await loadLotteries()).filter((x) => x.kind !== "event" && x.end >= Date.now() && S.favs.has(x.storeId) && (x.flags || 0) < HIDE_FLAGS && x.end - Date.now() < 48 * 3600e3);
   if (!soon.length) return;
   const b = $("#lotNews");
   const s = S.stores.find((v) => v.id === soon[0].storeId);
@@ -2033,7 +2049,7 @@ async function syncPush() {
   const sub = await pushSub(false);
   if (!sub) { setPushOn(false); return false; }
   const kw = kwConf();
-  await S.backend.savePush(await sealBox({ s: sub.toJSON(), f: [...S.favs].slice(0, 100), k: kw.k, r: kw.r, p: kw.p }));
+  await S.backend.savePush(await sealBox({ s: sub.toJSON(), f: [...S.favs].slice(0, 100), k: kw.k, r: kw.r, p: kw.p, m: !!kw.m }));
   return true;
 }
 let pushTimer;
@@ -2120,7 +2136,7 @@ async function openEvents() {
   openSheet(el("h2", { text: "🏆 大会・イベント" }),
     el("p", { class: "sub", text: `${S.pref || "全国"}のカードショップなどの大会・イベントです。お店のページから登録できます。` }), box,
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
-  const list = (await loadLotteries(true)).filter((x) => x.kind === "event" && (x.flags || 0) < HIDE_FLAGS).filter((x) => {
+  const list = (await loadLotteries(true)).filter((x) => x.kind === "event" && x.end >= Date.now() && (x.flags || 0) < HIDE_FLAGS).filter((x) => {
     const s = S.stores.find((v) => v.id === x.storeId);
     return s && (!S.pref || s.pref === S.pref);
   }).sort((a, b) => a.start - b.start);
@@ -2140,11 +2156,11 @@ function kwSection(after) {
     const words = input.value.split(/[、,，\s]+/).map((w) => clean(w, 20)).filter((w) => w.length >= 2).slice(0, 3);
     for (const w of words) { const why = textProblem(w); if (why) return toast(why); }
     let p = c.p;
-    if (words.length) {
+    if (words.length || kwConf().m) {
       try { const me = await getPos(); p = { lat: Math.round(me.lat * 20) / 20, lng: Math.round(me.lng * 20) / 20 }; } // 約5kmの細かさに丸めて保存
       catch { return toast("距離で絞るために、位置情報を許可してね"); }
     }
-    setKwConf({ k: words, r: Number(r.value), p });
+    setKwConf({ ...kwConf(), k: words, r: Number(r.value), p });
     if (pushOn()) await syncPush();
     toast(words.length ? `「${words.join("・")}」の在庫が${r.value}km以内で報告されたらお知らせします` : "商品名の通知をやめました");
     after?.();
@@ -2152,7 +2168,7 @@ function kwSection(after) {
   return el("div", { class: "kw-box" },
     el("h3", { class: "mini-h", text: "🔎 商品名でも通知" }),
     el("p", { class: "small", text: "お気に入りのお店でなくても、さがしている商品の在庫が近くで報告されたらお知らせします。場所は約5kmの細かさに丸めて、暗号化して保存します。" }),
-    input, r, save);
+    input, r, morningToggle(), save);
 }
 
 // ---------- QRコードのチラシ（印刷・配布用の画像を端末の中で作る） ----------
@@ -2206,6 +2222,237 @@ async function openFlyer() {
     else { const a = el("a", { href: URL.createObjectURL(blob), download: "treasure-card-map-flyer.png" }); document.body.append(a); a.click(); a.remove(); toast("チラシを保存しました（A4で印刷できます）"); }
   });
   box.replaceChildren(el("img", { src: c.toDataURL("image/png"), alt: "QRコードのチラシ", style: "width:100%;border-radius:8px;box-shadow:0 1px 6px #0003" }), save);
+}
+
+// ============================================================
+// 追加機能10（残りの数・行列・売り方まとめ・カレンダー追加・報告履歴・報告したお店の印・当たり報告・抽選の結果・Q&A）
+// ============================================================
+const QTY = { "1-5": "残り1〜5個", "6-10": "残り6〜10個", "11-30": "残り11〜30個", "31+": "残り31個以上" };
+const CROWD = { none: "😀 並びなし", some: "🙂 少し並び", long: "😵 行列あり" };
+const RARITY = { manga: "🌟 コミパラ（漫画）", sp: "✨ SPカード", sec: "💎 SEC（シークレット）", para: "🌈 パラレル", sr: "⭐ SR", other: "🎴 その他" };
+
+// ---------- 売り方のまとめ（最近7日の報告から） ----------
+function saleSummary(reps) {
+  const ok = reps.filter((r) => (r.flags || 0) < HIDE_FLAGS);
+  if (!ok.length) return "";
+  const cnt = (key, map) => { const m = new Map(); for (const r of ok) if (r[key] && map[r[key]]) m.set(r[key], (m.get(r[key]) || 0) + 1); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
+  const sale = cnt("saleType", SALE).map(([k, n]) => `${SALE[k]} ${n}`).join("・");
+  const lim = cnt("limit", LIMIT).slice(0, 2).map(([k]) => LIMIT[k]).join("・");
+  const crowd = ok.find((r) => r.crowd && Date.now() - r.createdAt < 6 * 3600e3);
+  return [sale && `🛒 売り方（最近の報告）：${sale}`, lim && `🧾 購入制限：${lim}`, crowd && `🚶 6時間以内の行列：${CROWD[crowd.crowd]}（${timeAgo(crowd.createdAt)}）`].filter(Boolean).join("\n");
+}
+
+// ---------- 発売日をカレンダーに追加（.icsファイル） ----------
+function addToCalendar(x) {
+  const d = x.date.replace(/-/g, "");
+  const next = new Date(Date.parse(x.date + "T00:00:00Z") + 864e5).toISOString().slice(0, 10).replace(/-/g, "");
+  const esc = (v) => String(v).replace(/([,;\\])/g, "\\$1");
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//treasure-card-map//JP", "BEGIN:VEVENT",
+    `UID:${d}-${encodeURIComponent(x.code || x.name)}@treasure-card-map.github.io`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
+    `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${next}`,
+    `SUMMARY:${esc("発売日：" + x.name)}`, `DESCRIPTION:${esc("在庫はトレジャーカードマップで " + APP_URL)}`,
+    "BEGIN:VALARM", "TRIGGER:-PT15H", "ACTION:DISPLAY", `DESCRIPTION:${esc("明日は「" + x.name + "」の発売日")}`, "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  const a = el("a", { href: URL.createObjectURL(new Blob([ics], { type: "text/calendar" })), download: `${x.code || "release"}.ics` });
+  document.body.append(a); a.click(); a.remove();
+  toast("カレンダーのファイルを開きます。「追加」を押してね");
+}
+
+// ---------- 自分の報告（履歴・地図の印） ----------
+let myRepCache = null;
+async function loadMyReports(force = false) {
+  if (!S.user || !S.user.emailVerified) return [];
+  if (myRepCache && !force) return myRepCache;
+  try { myRepCache = await S.backend.myReports(); } catch { myRepCache = []; }
+  S.myStores = new Set(myRepCache.map((r) => r.storeId));
+  return myRepCache;
+}
+async function openHistory() {
+  if (!ready()) return;
+  const box = el("div", {}, el("p", { class: "small", text: "読み込み中…" }));
+  openSheet(el("h2", { text: "📈 自分の報告履歴" }), box, el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
+  const list = await loadMyReports(true);
+  const now = new Date(Date.now() + 9 * 3600e3);
+  const monthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) - 9 * 3600e3;
+  const month = list.filter((r) => r.createdAt >= monthStart);
+  const stores = new Set(list.map((r) => r.storeId));
+  // 最近14日の棒グラフ
+  const t0 = jstDayStart();
+  const days = Array.from({ length: 14 }, (_, i) => { const from = t0 - (13 - i) * 864e5; return { from, n: list.filter((r) => r.createdAt >= from && r.createdAt < from + 864e5).length }; });
+  const max = Math.max(1, ...days.map((x) => x.n));
+  const chart = el("div", { class: "hist-chart", role: "img", "aria-label": "最近14日の報告数" },
+    ...days.map((x) => el("div", { class: "hist-col" },
+      el("div", { class: "hist-bar", style: `height:${Math.round((x.n / max) * 100)}%`, title: `${x.n}件` }),
+      el("span", { class: "hist-d", text: String(new Date(x.from + 9 * 3600e3).getUTCDate()) }))));
+  box.replaceChildren(
+    el("div", { class: "hist-stats" },
+      el("div", {}, el("b", { text: String(month.length) }), el("span", { text: "今月の報告" })),
+      el("div", {}, el("b", { text: String(list.length) }), el("span", { text: "これまでの報告" })),
+      el("div", {}, el("b", { text: String(stores.size) }), el("span", { text: "報告したお店" }))),
+    el("h3", { class: "mini-h", text: "最近14日" }), chart,
+    el("h3", { class: "mini-h", text: "最近の報告" }),
+    ...(list.length ? list.slice(0, 30).map((r) => {
+      const s = S.stores.find((x) => x.id === r.storeId);
+      return el("div", { class: "feed-item", role: "button", tabindex: "0", onclick: () => { if (s) { S.map.setView([s.lat, s.lng], 16); openStore(s.id); } } },
+        el("div", { style: "display:flex;justify-content:space-between;gap:8px" }, el("b", { text: s?.name || "（お店）" }), el("span", { class: "meta", text: timeAgo(r.createdAt) })),
+        el("div", {}, el("span", { class: `badge ${r.status}`, text: STATUS[r.status] || "" }), " ", itemLabel(r) || PRODUCTS[r.product] || ""));
+    }) : [el("p", { class: "small", text: "まだ報告がありません。お店で見つけたら報告してみよう！" })]));
+}
+
+// ---------- 当たり報告（開封結果） ----------
+function pullItem(x, withStore = true) {
+  const s = S.stores.find((v) => v.id === x.storeId);
+  const mine = S.user && x.uid === (S.backend.isDemo ? "me" : S.user.uid);
+  return el("div", { class: "report pull-item" },
+    el("div", { class: "row" }, el("div", {}, el("span", { class: "badge in", text: RARITY[x.rarity] || "🎴" }), " ", el("b", { text: x.card })), el("span", { class: "meta", text: timeAgo(x.createdAt) })),
+    withStore && s ? el("div", { class: "meta lot-store", role: "button", tabindex: "0", text: `🏪 ${s.name}（${s.pref || ""}）`, onclick: () => { S.map.setView([s.lat, s.lng], 16); openStore(s.id); } }) : null,
+    el("div", { class: "meta", text: `${nickWithTrust(x.nickname)}さんが当てました！` }),
+    el("div", { class: "acts" }, flagBtn("pulls", x, mine), delBtn("pulls", x, mine)));
+}
+function flagBtn(col, x, mine) {
+  const b = el("button", { type: "button", text: "🚩 通報", disabled: mine });
+  b.onclick = busy(b, async () => {
+    if (!ready() || !confirmInline(b)) return;
+    try { await S.backend.flagDoc(col, x.id); } catch (e) { if (e?.message !== "already") throw e; }
+    x.flags = (x.flags || 0) + 1; setTimeout(() => { b.disabled = true; b.textContent = "🚩 通報済み"; }); toast("通報しました。ありがとう！");
+  });
+  return b;
+}
+function delBtn(col, x, mine, after) {
+  if (!mine && !S.isAdmin) return null;
+  const b = el("button", { type: "button", text: mine ? "🗑 削除" : "🛠 削除（運営）" });
+  b.onclick = busy(b, async () => { if (!confirmInline(b)) return; await S.backend.deleteDocOf(col, x.id); toast("削除しました"); after ? after() : b.closest(".report")?.remove(); });
+  return b;
+}
+async function openPulls() {
+  const box = el("div", {}, el("p", { class: "small", text: "読み込み中…" }));
+  openSheet(el("h2", { text: "🎉 当たり報告" }),
+    el("p", { class: "sub", text: `${S.pref || "全国"}で、最近みんなが当てたカードです。お店のページから報告できます。` }), box,
+    el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
+  let list = [];
+  try { list = await S.backend.listPulls(); } catch (e) { console.warn(e); }
+  list = list.filter((x) => (x.flags || 0) < HIDE_FLAGS && (!S.pref || S.stores.find((v) => v.id === x.storeId)?.pref === S.pref));
+  box.replaceChildren(...(list.length ? list.map((x) => pullItem(x)) : [el("p", { class: "small", text: "まだ当たり報告はありません。当たったら最初に報告してみよう！" })]));
+}
+function openPullForm(s) {
+  if (!ready()) return;
+  const rarity = seg(RARITY, "para");
+  const card = el("input", { type: "text", maxLength: 30, placeholder: "例：モンキー・D・ルフィ（30文字まで）" });
+  const send = el("button", { class: "btn", type: "button", text: "🎉 当たりを報告する" });
+  send.onclick = busy(send, async () => {
+    const c = clean(card.value, 30);
+    if (!c) return toast("カードの名前を入れてね");
+    { const why = textProblem(c); if (why) return toast(why); }
+    await S.backend.addPull({ storeId: s.id, card: c, rarity: rarity.get() });
+    toast("🎉 おめでとう！当たり報告をのせました");
+    openStore(s.id);
+  });
+  openSheet(el("h2", { text: "🎉 当たりを報告" }), el("p", { class: "sub", text: s.name }),
+    el("label", { text: "レア度" }), rarity.box, el("label", { text: "カードの名前" }), card,
+    el("p", { class: "small", text: "このお店で買ったパックから出たカードを報告してね。30秒に1回まで。ウソの報告は通報で消えます。" }),
+    send, el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: () => openStore(s.id) }));
+}
+function pullSection(s) {
+  const box = el("div", { class: "pull-sec" });
+  S.backend.listPulls(s.id).then((list) => {
+    const ok = list.filter((x) => (x.flags || 0) < HIDE_FLAGS).slice(0, 5);
+    box.replaceChildren(
+      ...(ok.length ? [el("h3", { class: "mini-h", text: "🎉 このお店の当たり報告" }), ...ok.map((x) => pullItem(x, false))] : []),
+      el("button", { class: "btn ghost", type: "button", text: "🎉 当たりを報告", onclick: () => openPullForm(s) }));
+  }).catch(() => box.replaceChildren(el("button", { class: "btn ghost", type: "button", text: "🎉 当たりを報告", onclick: () => openPullForm(s) })));
+  return box;
+}
+
+// ---------- 抽選の結果（当選・はずれ） ----------
+function lotteryResultRow(x) {
+  if (x.kind !== "lottery" || x.start > Date.now()) return null;
+  const win = x.win || 0, lose = x.lose || 0, n = win + lose;
+  const info = el("span", { class: "meta", text: n ? `当選 ${win}・はずれ ${lose}（当選率 ${Math.round((win / n) * 100)}%）` : "結果の報告はまだありません" });
+  const mk = (w) => {
+    const b = el("button", { type: "button", text: w ? "🎉 当選した" : "😢 はずれた" });
+    b.onclick = busy(b, async () => {
+      if (!ready()) return;
+      try { await S.backend.lotteryResult(x.id, w); } catch (e) { if (e?.message === "already") return toast("結果はもう報告ずみです"); throw e; }
+      x[w ? "win" : "lose"] = (x[w ? "win" : "lose"] || 0) + 1;
+      toast(w ? "🎉 おめでとう！" : "報告ありがとう。次はきっと当たるよ！");
+      const nn = (x.win || 0) + (x.lose || 0);
+      info.textContent = `当選 ${x.win || 0}・はずれ ${x.lose || 0}（当選率 ${Math.round(((x.win || 0) / nn) * 100)}%）`;
+    });
+    return b;
+  };
+  return el("div", { class: "lot-result" }, info, el("div", { class: "acts" }, mk(true), mk(false)));
+}
+function storeLotteryRate(list) {
+  const l = list.filter((x) => x.kind === "lottery");
+  const win = l.reduce((a, x) => a + (x.win || 0), 0), lose = l.reduce((a, x) => a + (x.lose || 0), 0);
+  return win + lose >= 3 ? `🎯 このお店の抽選の当選しやすさ：約${Math.round((win / (win + lose)) * 100)}%（${win + lose}人の報告）` : "";
+}
+
+// ---------- お店のQ&A ----------
+function qaSection(s) {
+  const box = el("div", { class: "qa-sec" }, el("h3", { class: "mini-h", text: "💬 お店のQ&A" }), el("p", { class: "small", text: "読み込み中…" }));
+  const draw = async () => {
+    let list = [];
+    try { list = (await S.backend.listQa(s.id)).filter((x) => (x.flags || 0) < HIDE_FLAGS); } catch { /* 読めないときは空 */ }
+    const qs = list.filter((x) => !x.parent).sort((a, b) => b.createdAt - a.createdAt).slice(0, 10);
+    const me = S.user && (S.backend.isDemo ? "me" : S.user.uid);
+    const input = el("input", { type: "text", maxLength: 100, placeholder: "例：入荷は何曜日が多いですか？（100文字まで）" });
+    const ask = el("button", { class: "btn sec", type: "button", text: "💬 質問する" });
+    ask.onclick = busy(ask, async () => {
+      if (!ready()) return;
+      const t = clean(input.value, 100);
+      if (!t) return toast("質問を入れてね");
+      { const why = textProblem(t); if (why) return toast(why); }
+      await S.backend.addQa({ storeId: s.id, parent: "", text: t });
+      toast("質問しました。知っている人が答えてくれるよ"); draw();
+    });
+    box.replaceChildren(el("h3", { class: "mini-h", text: "💬 お店のQ&A" }),
+      ...(qs.length ? qs.map((q) => {
+        const ans = list.filter((a) => a.parent === q.id);
+        const rIn = el("input", { type: "text", maxLength: 100, placeholder: "答えを書く（100文字まで）" });
+        const rBtn = el("button", { type: "button", text: "答える" });
+        rBtn.onclick = busy(rBtn, async () => {
+          if (!ready()) return;
+          const t = clean(rIn.value, 100);
+          if (!t) return toast("答えを入れてね");
+          { const why = textProblem(t); if (why) return toast(why); }
+          await S.backend.addQa({ storeId: s.id, parent: q.id, text: t });
+          toast("答えました。ありがとう！"); draw();
+        });
+        return el("div", { class: "report qa-q" },
+          el("div", {}, el("b", { text: "Q. " }), el("span", { class: "note", text: q.text })),
+          el("div", { class: "meta", text: `${nickWithTrust(q.nickname)}・${timeAgo(q.createdAt)}` }),
+          ...ans.map((a) => el("div", { class: "report qa-a" },
+            el("div", {}, el("b", { text: "A. " }), el("span", { class: "note", text: a.text })),
+            el("div", { class: "meta", text: `${nickWithTrust(a.nickname)}・${timeAgo(a.createdAt)}` }),
+            el("div", { class: "acts" }, flagBtn("qa", a, a.uid === me), delBtn("qa", a, a.uid === me, draw)))),
+          el("div", { class: "qa-reply" }, rIn, rBtn),
+          el("div", { class: "acts" }, flagBtn("qa", q, q.uid === me), delBtn("qa", q, q.uid === me, draw)));
+      }) : [el("p", { class: "small", text: "まだ質問はありません。" })]),
+      input, ask,
+      el("p", { class: "small", text: "お店の人ではなく、ユーザー同士のQ&Aです。電話番号やURLは書けません。30秒に1回まで。" }));
+  };
+  draw();
+  return box;
+}
+
+// ---------- 朝のまとめ通知の設定（商品名の通知と同じところに保存） ----------
+function morningToggle() {
+  const c = kwConf();
+  const cb = el("input", { type: "checkbox", checked: !!c.m });
+  cb.onchange = async () => {
+    const cur = kwConf();
+    let p = cur.p;
+    if (cb.checked && !p) {
+      try { const me = await getPos(); p = { lat: Math.round(me.lat * 20) / 20, lng: Math.round(me.lng * 20) / 20 }; }
+      catch { cb.checked = false; return toast("まとめの距離を決めるために、位置情報を許可してね"); }
+    }
+    setKwConf({ ...cur, m: cb.checked, p });
+    try { if (pushOn()) await syncPush(); } catch (e) { console.warn(e); }
+    toast(cb.checked ? `☀️ 毎朝7時ごろ、${cur.r || 30}km以内の在庫ありのまとめを届けます` : "朝のまとめをやめました");
+  };
+  return el("label", { class: "check-row" }, cb, " ☀️ 毎朝7時ごろ、近くの在庫ありのまとめも届ける（下の距離を使います）");
 }
 
 // ---------- 英語表示の切りかえ ----------
@@ -2320,6 +2567,8 @@ async function main() {
   S.backend.onAuth(async (u) => {
     S.user = u; updateAccountBtn();
     S.isAdmin = u ? await S.backend.isAdmin().catch(() => false) : false;
+    if (u?.emailVerified) loadMyReports(true).then(() => { if (S.layer) render(); });
+    else { S.myStores = new Set(); myRepCache = null; }
     if (u) flushQueue();
     if (u && await expireIfIdle()) { first = false; return; }
     if (!first && u && !$("#sheet").hidden) { if (u.emailVerified && !u.nickname) openNickname(); else if (!u.emailVerified) openVerify(); else closeSheet(); }

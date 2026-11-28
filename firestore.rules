@@ -63,8 +63,9 @@ service cloud.firestore {
       }
       allow read: if isMe(uid);
       allow create, update: if verified() && isMe(uid)
-        && request.resource.data.keys().hasOnly(['lastReport', 'lastStore', 'lastPhoto', 'lastLottery'])
-        && stampOk('lastReport', 5) && stampOk('lastStore', 5) && stampOk('lastPhoto', 60) && stampOk('lastLottery', 60);
+        && request.resource.data.keys().hasOnly(['lastReport', 'lastStore', 'lastPhoto', 'lastLottery', 'lastPull', 'lastQa'])
+        && stampOk('lastReport', 5) && stampOk('lastStore', 5) && stampOk('lastPhoto', 60) && stampOk('lastLottery', 60)
+        && stampOk('lastPull', 30) && stampOk('lastQa', 30);
       allow delete: if false;
     }
 
@@ -104,7 +105,10 @@ service cloud.firestore {
       allow read: if true;
       allow create: if verified()
         && d().keys().hasAll(['storeId', 'uid', 'nickname', 'product', 'setCode', 'status', 'saleType', 'note', 'likes', 'flags', 'createdAt'])
-        && d().keys().hasOnly(['storeId', 'uid', 'nickname', 'product', 'setCode', 'status', 'saleType', 'note', 'likes', 'flags', 'createdAt', 'itemName', 'limit'])
+        && d().keys().hasOnly(['storeId', 'uid', 'nickname', 'product', 'setCode', 'status', 'saleType', 'note', 'likes', 'flags', 'createdAt', 'itemName', 'limit', 'qty', 'crowd'])
+        // 残りのだいたいの数・行列のようすは任意・決まった値だけ
+        && (!('qty' in d()) || d().qty in ['1-5', '6-10', '11-30', '31+'])
+        && (!('crowd' in d()) || d().crowd in ['none', 'some', 'long'])
         // 購入制限（例：1人3パックまで）は任意・決まった値だけ
         && (!('limit' in d()) || d().limit in ['none', 'p1', 'p2', 'p3', 'p5', 'p10', 'box1'])
         // 商品名（例：最強の戦士）は任意・30文字まで・URL不可
@@ -114,7 +118,7 @@ service cloud.firestore {
         && d().storeId is string && exists(/databases/$(database)/documents/stores/$(d().storeId))
         && d().product in ['booster', 'extra', 'premium', 'starter', 'other']
         && d().status in ['in', 'low', 'out', 'soon', 'na']
-        && d().saleType in ['pack', 'box', 'lottery', 'other']
+        && d().saleType in ['pack', 'box', 'lottery', 'bundle', 'other']
         && d().setCode is string && d().setCode.matches('^[A-Z0-9-]{0,12}$')
         && str(d().note, 0, 100) && okText(d().note)
         && d().likes == 0 && d().flags == 0
@@ -264,12 +268,31 @@ service cloud.firestore {
         && d().createdAt == request.time
         && stamped('lastLottery');
       // 他人ができるのは通報の+1だけ（1人1回）
-      allow update: if verified()
-        && d().diff(resource.data).affectedKeys().hasOnly(['flags'])
-        && d().flags == resource.data.flags + 1
-        && resource.data.uid != request.auth.uid
-        && !exists(/databases/$(database)/documents/lotteries/$(lotId)/flags/$(request.auth.uid))
-        && existsAfter(/databases/$(database)/documents/lotteries/$(lotId)/flags/$(request.auth.uid));
+      // 抽選の結果（当選・はずれ）は、受付開始のあとに1人1回だけ+1（自分の登録でもOK）
+      function resultPlusOne(field) {
+        return d().diff(resource.data).affectedKeys().hasOnly([field])
+          && d()[field] == resource.data.get(field, 0) + 1
+          && resource.data.kind == 'lottery'
+          && request.time > resource.data.start
+          && !exists(/databases/$(database)/documents/lotteries/$(lotId)/results/$(request.auth.uid))
+          && existsAfter(/databases/$(database)/documents/lotteries/$(lotId)/results/$(request.auth.uid));
+      }
+      allow update: if verified() && (
+        (d().diff(resource.data).affectedKeys().hasOnly(['flags'])
+          && d().flags == resource.data.flags + 1
+          && resource.data.uid != request.auth.uid
+          && !exists(/databases/$(database)/documents/lotteries/$(lotId)/flags/$(request.auth.uid))
+          && existsAfter(/databases/$(database)/documents/lotteries/$(lotId)/flags/$(request.auth.uid)))
+        || resultPlusOne('win') || resultPlusOne('lose'));
+      match /results/{uid} {
+        allow read: if isMe(uid);
+        allow create: if verified() && isMe(uid)
+          && exactKeys(request.resource.data, ['win', 'createdAt']) && request.resource.data.win is bool
+          && request.resource.data.createdAt == request.time
+          && getAfter(/databases/$(database)/documents/lotteries/$(lotId)).data.get(request.resource.data.win ? 'win' : 'lose', 0)
+             == get(/databases/$(database)/documents/lotteries/$(lotId)).data.get(request.resource.data.win ? 'win' : 'lose', 0) + 1;
+        allow update, delete: if false;
+      }
       allow delete: if (verified() && resource.data.uid == request.auth.uid) || isAdmin();
       match /flags/{uid} {
         allow read: if isMe(uid);
@@ -303,6 +326,65 @@ service cloud.firestore {
         && request.resource.data.box.matches('^v1\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$')
         && request.resource.data.updatedAt == request.time;
       allow delete: if isMe(uid);
+    }
+
+    // ---------- 開封の当たり報告（だれでも見られる。登録はメール確認済みの人が30秒に1回） ----------
+    match /pulls/{id} {
+      function d() { return request.resource.data; }
+      allow read: if true;
+      allow create: if verified()
+        && exactKeys(d(), ['storeId', 'card', 'rarity', 'uid', 'nickname', 'flags', 'createdAt'])
+        && d().uid == request.auth.uid && d().nickname == myNickname()
+        && d().storeId is string && exists(/databases/$(database)/documents/stores/$(d().storeId))
+        && str(d().card, 1, 30) && okText(d().card)
+        && d().rarity in ['manga', 'sp', 'sec', 'para', 'sr', 'other']
+        && d().flags == 0 && d().createdAt == request.time
+        && stamped('lastPull');
+      allow update: if verified()
+        && d().diff(resource.data).affectedKeys().hasOnly(['flags'])
+        && d().flags == resource.data.flags + 1
+        && resource.data.uid != request.auth.uid
+        && !exists(/databases/$(database)/documents/pulls/$(id)/flags/$(request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/pulls/$(id)/flags/$(request.auth.uid));
+      allow delete: if (verified() && resource.data.uid == request.auth.uid) || isAdmin();
+      match /flags/{uid} {
+        allow read: if isMe(uid);
+        allow create: if verified() && isMe(uid)
+          && exactKeys(request.resource.data, ['createdAt']) && request.resource.data.createdAt == request.time
+          && getAfter(/databases/$(database)/documents/pulls/$(id)).data.flags == get(/databases/$(database)/documents/pulls/$(id)).data.flags + 1;
+        allow update, delete: if false;
+      }
+    }
+
+    // ---------- お店のQ&A（質問と、その答え。答えへの答えはなし） ----------
+    match /qa/{id} {
+      function d() { return request.resource.data; }
+      allow read: if true;
+      allow create: if verified()
+        && exactKeys(d(), ['storeId', 'parent', 'text', 'uid', 'nickname', 'flags', 'createdAt'])
+        && d().uid == request.auth.uid && d().nickname == myNickname()
+        && d().storeId is string && exists(/databases/$(database)/documents/stores/$(d().storeId))
+        && str(d().text, 1, 100) && okText(d().text)
+        && d().parent is string
+        && (d().parent == '' || (
+          get(/databases/$(database)/documents/qa/$(d().parent)).data.storeId == d().storeId
+          && get(/databases/$(database)/documents/qa/$(d().parent)).data.parent == ''))
+        && d().flags == 0 && d().createdAt == request.time
+        && stamped('lastQa');
+      allow update: if verified()
+        && d().diff(resource.data).affectedKeys().hasOnly(['flags'])
+        && d().flags == resource.data.flags + 1
+        && resource.data.uid != request.auth.uid
+        && !exists(/databases/$(database)/documents/qa/$(id)/flags/$(request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/qa/$(id)/flags/$(request.auth.uid));
+      allow delete: if (verified() && resource.data.uid == request.auth.uid) || isAdmin();
+      match /flags/{uid} {
+        allow read: if isMe(uid);
+        allow create: if verified() && isMe(uid)
+          && exactKeys(request.resource.data, ['createdAt']) && request.resource.data.createdAt == request.time
+          && getAfter(/databases/$(database)/documents/qa/$(id)).data.flags == get(/databases/$(database)/documents/qa/$(id)).data.flags + 1;
+        allow update, delete: if false;
+      }
     }
 
     // それ以外の場所はすべて禁止
