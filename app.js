@@ -145,7 +145,7 @@ export function visibleStores(stores, reports, { filter, product, pref, favs, it
     // 商品名で探す：最新の報告の商品名に入っていて、在庫ありのお店だけ
     if (itemQ && !(r && ["in", "low"].includes(effStatus(r)) && matchItem(r, itemQ))) return false;
     if (filter === "fav") return favs && favs.has(s.id);
-    if (filter === "stock") return r && ["in", "low"].includes(effStatus(r)) && now - r.createdAt < STALE_H * 3600e3;
+    if (filter === "stock") return r && ["in", "low"].includes(effStatus(r)) && now - r.createdAt < STAR_H * 3600e3;
     if (filter === "today") return r && r.createdAt >= startOfDay.getTime();
     return true;
   });
@@ -216,7 +216,7 @@ function updateStockStrip() {
     if ((r.flags || 0) >= HIDE_FLAGS || seen.has(r.storeId)) continue;
     if (S.product && r.product !== S.product) continue;
     seen.add(r.storeId);
-    if (!["in", "low"].includes(effStatus(r)) || now - r.createdAt > STALE_H * 3600e3) continue;
+    if (!["in", "low"].includes(effStatus(r)) || now - r.createdAt > STAR_H * 3600e3) continue;
     const s = S.stores.find((x) => x.id === r.storeId);
     if (!s) continue;
     const d = distM(me, s) / 1000;
@@ -773,7 +773,7 @@ async function openNearby() {
       if ((r.flags || 0) >= HIDE_FLAGS || seen.has(r.storeId)) continue;
       if (S.product && r.product !== S.product) continue;
       seen.add(r.storeId); // お店ごとに一番新しい報告だけ
-      if (!["in", "low"].includes(effStatus(r)) || now - r.createdAt > STALE_H * 3600e3) continue;
+      if (!["in", "low"].includes(effStatus(r)) || now - r.createdAt > STAR_H * 3600e3) continue;
       if (S.itemQ && !matchItem(r, S.itemQ)) continue;
       const s = S.stores.find((x) => x.id === r.storeId);
       if (!s) continue;
@@ -791,7 +791,7 @@ async function openNearby() {
   sortSel.onchange = () => { sort = sortSel.value; try { localStorage.setItem("opmap-near-sort", sort); } catch { /* なにもしない */ } draw(); };
   draw();
   openSheet(el("h2", { text: "📋 在庫ありの報告リスト" }),
-    el("p", { class: "sub", text: `最近${STALE_H}時間に「在庫あり」「残りわずか」と報告されたお店です（お店ごとに最新の報告）。${me ? "" : "位置情報を許可すると距離で絞りこめます。"}` }),
+    el("p", { class: "sub", text: `最近${STAR_H}時間に「在庫あり」「残りわずか」と報告されたお店です（お店ごとに最新の報告）。${me ? "" : "位置情報を許可すると距離で絞りこめます。"}` }),
     q,
     el("div", { class: "two-sel" }, el("div", {}, el("label", { text: "現在地からの距離" }), sel), el("div", {}, el("label", { text: "並び順" }), sortSel)),
     box,
@@ -879,12 +879,12 @@ function openRegions() {
     if (Math.floor((r.createdAt + 9 * 3600e3) / 864e5) === today) x.today++;
     if (seen.has(r.storeId)) continue;
     seen.add(r.storeId);
-    if (["in", "low"].includes(effStatus(r)) && now - r.createdAt < STALE_H * 3600e3) x.stock++;
+    if (["in", "low"].includes(effStatus(r)) && now - r.createdAt < STAR_H * 3600e3) x.stock++;
   }
   for (const s of S.stores) { const x = by[s.pref || "不明"]; if (x) x.stores++; }
   const list = Object.entries(by).sort((a, b) => b[1].stock - a[1].stock || b[1].today - a[1].today);
   openSheet(el("h2", { text: "📊 地域のようす" }),
-    el("p", { class: "sub", text: `都道府県ごとの「⭐在庫ありのお店（最近${STALE_H}時間）」と「今日の報告」の数です。` }),
+    el("p", { class: "sub", text: `都道府県ごとの「⭐在庫ありのお店（最近${STAR_H}時間）」と「今日の報告」の数です。` }),
     ...(list.length ? list.map(([pref, x]) => el("div", { class: "pioneer-row" },
       el("span", { class: "name", text: pref }), el("span", { class: "cnt", text: `⭐${x.stock}店` }), el("span", { class: "meta", text: `今日${x.today}件` })))
       : [el("p", { class: "small", text: "まだ報告がありません。" })]),
@@ -914,7 +914,7 @@ function renderHeat() {
   for (const r of S.reports) {
     if (seen.has(r.storeId)) continue;
     seen.add(r.storeId);
-    if (!["in", "low"].includes(effStatus(r)) || now - r.createdAt > STALE_H * 3600e3) continue;
+    if (!["in", "low"].includes(effStatus(r)) || now - r.createdAt > STAR_H * 3600e3) continue;
     const s = S.stores.find((x) => x.id === r.storeId);
     if (!s) continue;
     L.circle([s.lat, s.lng], { radius: 4000, stroke: false, fillColor: "#ef4444", fillOpacity: 0.18, interactive: false, renderer: S.canvas }).addTo(S.heatLayer);
@@ -1707,7 +1707,7 @@ function nickWithTrust(n) {
 }
 
 // ---------- 在庫ありのお店（いちばん新しい報告で判断） ----------
-function inStockStores(maxAgeH = STALE_H) {
+function inStockStores(maxAgeH = STAR_H) {
   const seen = new Set(), ok = new Map();
   const now = Date.now();
   for (const r of S.reports) {
