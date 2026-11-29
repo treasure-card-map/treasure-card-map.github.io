@@ -82,6 +82,8 @@ function getPos() {
   });
 }
 async function nearCheck(pt) {
+  // 運営者（Firebaseの admins に登録された人）だけは、距離に関係なく投稿・報告できる
+  if (S.isAdmin) return true;
   let me;
   try { me = await getPos(); } catch { toast("投稿するには位置情報の許可が必要です（設定で許可してね）"); return false; }
   const d = distM(me, pt);
