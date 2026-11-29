@@ -20,6 +20,7 @@ export const effStatus = (r) => (r && (r.gone || 0) > (r.still || 0) && ["in", "
 const PREFS = "北海道 青森県 岩手県 宮城県 秋田県 山形県 福島県 茨城県 栃木県 群馬県 埼玉県 千葉県 東京都 神奈川県 新潟県 富山県 石川県 福井県 山梨県 長野県 岐阜県 静岡県 愛知県 三重県 滋賀県 京都府 大阪府 兵庫県 奈良県 和歌山県 鳥取県 島根県 岡山県 広島県 山口県 徳島県 香川県 愛媛県 高知県 福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県 沖縄県".split(" ");
 const DAYS = 7;            // 何日前までの報告を読むか
 const STALE_H = 72;        // これより古い情報は薄く表示
+const STAR_H = 12;         // 在庫ありの⭐はこの時間まで。過ぎたら青い丸にする
 const HIDE_FLAGS = 3;      // 通報がこの数以上で非表示
 const URL_RE = /(https?:\/\/|www\.|\.com|\.jp\b|\.xyz)/i;
 // 見えない文字・向きを変える文字（なりすまし対策）。サーバーのルールと同じ
@@ -177,9 +178,11 @@ function render() {
     const stale = r && now - r.createdAt > STALE_H * 3600e3;
     const ch = chainOf(s.name);
     // 在庫あり（最近の報告）は⭐マークでひと目で分かるように
-    const star = (cls === "in" || cls === "low") && !stale;
+    const stock = cls === "in" || cls === "low";
+    const star = stock && now - r.createdAt <= STAR_H * 3600e3;
+    const aged = stock && !star; // 在庫ありの報告から12時間たったら青い丸
     const fresh = r && Date.now() - r.createdAt < 30 * 60e3; // 30分以内の報告は光らせる
-    const wrap = el("div", { class: "pinwrap" + (star ? " has-star" : "") + (fresh ? " fresh" : "") }, el("div", { class: `pin ${cls}${stale ? " stale" : ""}` }),
+    const wrap = el("div", { class: "pinwrap" + (star ? " has-star" : "") + (fresh ? " fresh" : "") }, el("div", { class: `pin ${aged ? "aged" : cls}${stale ? " stale" : ""}`, title: aged ? "在庫ありの報告から12時間以上たっています" : null }),
       star ? el("span", { class: "pin-star", text: "⭐" }) : null, ch ? cvsBadge(ch) : null,
       S.myStores.has(s.id) ? el("span", { class: "pin-mine", title: "自分が報告したお店", text: "✔" }) : null);
     const icon = L.divIcon({ className: "", html: wrap, iconSize: [26, 26], iconAnchor: [13, 26] });
