@@ -1,7 +1,7 @@
 // トレジャーカードマップ（非公式） — 画面の動き
 // 安全のための決まり：ユーザーが入力した文字は必ず textContent で表示し、HTMLとして扱わない。
 import { firebaseConfig, appCheckSiteKey } from "./firebase-config.js";
-import { getLang, setLang, startI18n } from "./i18n.js?v=9";
+import { getLang, setLang, startI18n } from "./i18n.js?v=10";
 import { haptic, treasureMoment, enableSheetSwipe } from "./ux.js?v=1";
 
 // 他のサイトの中にこのアプリをうめこんで、だまして押させる攻撃（クリックジャッキング）を防ぐ
@@ -9,7 +9,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.self.
 
 // ---------- 定数 ----------
 export const PRODUCTS = { booster: "ブースターパック", extra: "エクストラブースター", premium: "プレミアムブースター", starter: "スタートデッキ", other: "その他" };
-export const STATUS = { in: "⭐ 在庫あり", low: "⭐ 残りわずか", out: "売り切れ", soon: "入荷予定", na: "取り扱いなし" };
+export const STATUS = { in: "⭐ 在庫有り", low: "⭐ 残りわずか", out: "売り切れ", soon: "入荷予定", na: "取り扱いなし" };
 export const SALE = { pack: "バラ売り", box: "BOX", lottery: "抽選", bundle: "抱き合わせ", other: "その他" };
 export const LIMIT = { none: "制限なし", p1: "1人1パック", p2: "1人2パック", p3: "1人3パック", p5: "1人5パック", p10: "1人10パック", box1: "1人1BOX" };
 // 商品名で探す（ひらがな・カタカナ・全角半角のちがいはあまり気にしない）
@@ -218,7 +218,7 @@ function latestNearby(range) {
   }
   return list; // すでに新しい順
 }
-const STATUS_SHORT = { in: "⭐在庫あり", low: "⭐残りわずか", out: "売り切れ", soon: "入荷予定", na: "取り扱いなし" };
+const STATUS_SHORT = { in: "⭐在庫有り", low: "⭐残りわずか", out: "売り切れ", soon: "入荷予定", na: "取り扱いなし" };
 function updateStockStrip() {
   const bar = $("#stockStrip");
   if (!bar) return;

@@ -10,7 +10,7 @@ const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/
 const APP_URL = "https://treasure-card-map.github.io/";
 const STATE = "data/push-state.json";
 const HIDE_FLAGS = 3;
-const STATUS = { in: "⭐ 在庫あり", low: "⭐ 残りわずか" };
+const STATUS = { in: "⭐ 在庫有り", low: "⭐ 残りわずか" };
 const PRODUCTS = { booster: "ブースターパック", extra: "エクストラブースター", premium: "プレミアムブースター", starter: "スタートデッキ", other: "その他" };
 const val = (f) => f == null ? null : f.stringValue ?? f.timestampValue ?? (f.integerValue != null ? Number(f.integerValue) : f.doubleValue ?? null);
 
