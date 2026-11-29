@@ -73,7 +73,7 @@ const D = {
   "✅ まだあった": "✅ Still there", "❌ もうなかった": "❌ Gone", "役に立った": "Helpful", "BOX": "Box",
   "表示：自動": "Theme: Auto", "🔠 文字：ふつう": "🔠 Text: normal", "🔠 文字：大きい": "🔠 Text: large",
   "🔥 ヒート：オン": "🔥 Heatmap: on", "🔥 ヒート：オフ": "🔥 Heatmap: off",
-  "住所未登録": "No address", "⭐ 在庫有り": "⭐ In stock", "⭐在庫有り": "⭐ In stock", "🆕 最新の報告": "🆕 Latest reports", "🆕 近くの最新の報告": "🆕 Latest reports nearby", "表示する距離": "Distance", "在庫の状態": "Stock status", "在庫なし（売り切れ）": "Sold out",
+  "住所未登録": "No address", "🧪 見本モード": "🧪 Demo mode", "🧪 見本モードOFF": "🧪 Demo mode off", "OFFにする": "Turn off", "⭐ 在庫有り": "⭐ In stock", "⭐在庫有り": "⭐ In stock", "🆕 最新の報告": "🆕 Latest reports", "🆕 近くの最新の報告": "🆕 Latest reports nearby", "表示する距離": "Distance", "在庫の状態": "Stock status", "在庫なし（売り切れ）": "Sold out",
   "📈 報告履歴": "📈 My history", "📈 自分の報告履歴": "📈 My report history", "🎉 当たり報告": "🎉 Lucky pulls", "🎉 当たりを報告": "🎉 Report a lucky pull",
   "🎉 このお店の当たり報告": "🎉 Lucky pulls at this store", "💬 お店のQ&A": "💬 Store Q&A", "💬 質問する": "💬 Ask", "答える": "Answer",
   "🎉 当選した": "🎉 I won", "😢 はずれた": "😢 I lost", "📅 カレンダーに追加": "📅 Add to calendar", "受付終了": "Closed",

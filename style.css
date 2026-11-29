@@ -397,3 +397,8 @@ html[data-theme=dark] .sheet .trend{background:rgba(255,255,255,.05);border-colo
 /* 在庫ありの報告から12時間たったお店：青い丸（⭐は消える） */
 .pin.aged{background:#2f6fd6;border-radius:50%;transform:none;width:22px;height:22px;margin:2px}
 .strip-item.out{border-color:var(--out)}.strip-item.soon{border-color:var(--soon)}.strip-item.na{border-color:#6b7280}
+/* 見本モードのお知らせ（画面の下にいつも出す） */
+.demo-banner{position:fixed;left:10px;right:10px;top:104px;z-index:998;background:#fff7e0;color:#7a4b00;border:2px dashed #d97706;border-radius:12px;padding:8px 10px;font-size:13px;font-weight:800;display:flex;gap:8px;align-items:center;justify-content:space-between;box-shadow:0 4px 12px rgba(0,0,0,.25);max-width:520px;margin:0 auto}
+.demo-banner[hidden]{display:none}
+.demo-banner button{flex:none;border:0;background:#7a4b00;color:#fff;border-radius:8px;padding:6px 10px;font-weight:800}
+body.has-strip .demo-banner{top:150px}

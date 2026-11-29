@@ -1,7 +1,7 @@
 // トレジャーカードマップ（非公式） — 画面の動き
 // 安全のための決まり：ユーザーが入力した文字は必ず textContent で表示し、HTMLとして扱わない。
 import { firebaseConfig, appCheckSiteKey } from "./firebase-config.js";
-import { getLang, setLang, startI18n } from "./i18n.js?v=10";
+import { getLang, setLang, startI18n } from "./i18n.js?v=11";
 import { haptic, treasureMoment, enableSheetSwipe } from "./ux.js?v=1";
 
 // 他のサイトの中にこのアプリをうめこんで、だまして押させる攻撃（クリックジャッキング）を防ぐ
@@ -368,6 +368,7 @@ async function loadPlaces() {
 function renderPlaces() {
   if (!S.places) return;
   S.places.clearLayers();
+  renderDemo();
   if (S.placesMode === "off" || S.map.getZoom() < PLACE_MIN_ZOOM) return;
   const b = S.map.getBounds().pad(0.2);
   let n = 0;
@@ -471,6 +472,7 @@ function* dotPlaces() {
 function renderFukuoka() {
   if (!S.fk) return;
   S.fk.clearLayers();
+  renderDemo();
   const z = S.map.getZoom();
   if (S.placesMode === "off" || z >= PLACE_MIN_ZOOM) return;
   const r = z < 9 ? 2.5 : z < 11 ? 3.5 : 5;
@@ -1720,6 +1722,7 @@ function openFeed() {
       el("button", { class: "btn sec", type: "button", text: "🕘 最近見た", onclick: openRecent }),
       el("button", { class: "btn sec", type: "button", text: `🔠 文字：${bigText() ? "大きい" : "ふつう"}`, onclick: (e) => { setBigText(!bigText()); e.currentTarget.textContent = `🔠 文字：${bigText() ? "大きい" : "ふつう"}`; } }),
       el("button", { class: "btn sec", type: "button", text: "❓ 使い方", onclick: () => { closeSheet(); openGuide(); } }),
+      el("button", { class: "btn sec", type: "button", text: demoOn() ? "🧪 見本モードOFF" : "🧪 見本モード", onclick: toggleDemo }),
       el("a", { class: "btn sec", href: "about.html", style: "text-align:center;text-decoration:none", text: "📄 このアプリについて" }),
       el("button", { class: "btn sec", type: "button", text: langLabel(), onclick: toggleLang }),
       S.isAdmin ? el("button", { class: "btn sec admin", type: "button", text: "🛠 管理", onclick: openAdmin }) : null,
@@ -2504,6 +2507,47 @@ function morningToggle() {
   return el("label", { class: "check-row" }, cb, " ☀️ 毎朝7時ごろ、近くの在庫ありのまとめも届ける（下の距離を使います）");
 }
 
+// ---------- 見本モード（その人の画面だけ。保存しない・本当の報告とは別） ----------
+// 各県のお店のだいたい3分の1を、ランダムに「売り切れ（見本）」の赤丸で出す
+const DEMO_KEY = "opmap-demo";
+let demoSeed = Math.floor(Math.random() * 1e9);
+function demoOn() { try { return localStorage.getItem(DEMO_KEY) === "1"; } catch { return false; } }
+function demoPick(id) {
+  let h = demoSeed;
+  for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 2654435761) >>> 0;
+  return h % 3 === 0;
+}
+function renderDemo() {
+  if (!S.map) return;
+  if (!S.demo) S.demo = L.layerGroup().addTo(S.map);
+  S.demo.clearLayers();
+  const banner = $("#demoBanner");
+  if (banner) banner.hidden = !demoOn();
+  if (!demoOn()) return;
+  const z = S.map.getZoom();
+  const b = S.map.getBounds().pad(0.1);
+  const r = z < 9 ? 3 : z < 11 ? 4.5 : z < PLACE_MIN_ZOOM ? 6 : 9;
+  const seen = new Set();
+  let n = 0;
+  const pools = z >= PLACE_MIN_ZOOM ? [placeById.values()] : [dotPlaces()];
+  for (const pool of pools) for (const p of pool) {
+    if (seen.has(p.id) || p.kind === "station" || isRegistered(p)) continue;
+    seen.add(p.id);
+    if (!b.contains([p.lat, p.lng]) || !demoPick(p.id)) continue;
+    if (++n > 1500) break;
+    L.circleMarker([p.lat, p.lng], { renderer: S.canvas, radius: r, weight: 2, color: "#fff", fillColor: "#d62828", fillOpacity: 0.95 })
+      .on("click", () => toast("🧪 見本の表示です（本当の在庫ではありません）")).addTo(S.demo);
+  }
+}
+function toggleDemo() {
+  const on = !demoOn();
+  try { localStorage.setItem(DEMO_KEY, on ? "1" : "0"); } catch { /* なにもしない */ }
+  if (on) demoSeed = Math.floor(Math.random() * 1e9);
+  renderDemo();
+  closeSheet();
+  toast(on ? "🧪 見本モードON：赤い丸は見本です（あなたの画面だけ）" : "見本モードをOFFにしました");
+}
+
 // ---------- 英語表示の切りかえ ----------
 function langLabel() { return getLang() === "en" ? "🌐 日本語" : "🌐 English"; }
 function toggleLang() { setLang(getLang() === "en" ? "ja" : "en"); location.reload(); }
@@ -2638,6 +2682,7 @@ async function main() {
   $("#stockListBtn").onclick = openNearby;
   $("#hereBtn").onclick = openHere;
   $("#itemQChip").onclick = () => { S.itemQ = ""; syncItemChip(); render(); };
+  $("#demoBanner button").onclick = toggleDemo;
   saveRefFromUrl();
   showCountdown();
   loadTrust();
