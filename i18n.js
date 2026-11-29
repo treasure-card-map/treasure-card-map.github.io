@@ -73,7 +73,7 @@ const D = {
   "✅ まだあった": "✅ Still there", "❌ もうなかった": "❌ Gone", "役に立った": "Helpful", "BOX": "Box",
   "表示：自動": "Theme: Auto", "🔠 文字：ふつう": "🔠 Text: normal", "🔠 文字：大きい": "🔠 Text: large",
   "🔥 ヒート：オン": "🔥 Heatmap: on", "🔥 ヒート：オフ": "🔥 Heatmap: off",
-  "住所未登録": "No address",
+  "住所未登録": "No address", "🆕 最新の報告": "🆕 Latest reports", "🆕 近くの最新の報告": "🆕 Latest reports nearby", "表示する距離": "Distance",
   "📈 報告履歴": "📈 My history", "📈 自分の報告履歴": "📈 My report history", "🎉 当たり報告": "🎉 Lucky pulls", "🎉 当たりを報告": "🎉 Report a lucky pull",
   "🎉 このお店の当たり報告": "🎉 Lucky pulls at this store", "💬 お店のQ&A": "💬 Store Q&A", "💬 質問する": "💬 Ask", "答える": "Answer",
   "🎉 当選した": "🎉 I won", "😢 はずれた": "😢 I lost", "📅 カレンダーに追加": "📅 Add to calendar", "受付終了": "Closed",
@@ -93,7 +93,7 @@ const P = [
   [/^最近(\d+)日の報告（(\d+)件）$/, "Reports in the last $1 days ($2)"], [/^いま(\d+)人が向かっています$/, "$1 people on the way"],
   [/^⏰ 締切まであと(\d+)時間$/, "⏰ Closes in $1 h"], [/^締切まであと(\d+)日$/, "Closes in $1 days"],
   [/^📍 (.+)$/, null], // 住所などはそのまま
-  [/^⭐ (\d+)km以内の在庫 (\d+)件$/, "⭐ In stock within $1 km: $2"], [/^⭐ 全国の在庫 (\d+)件$/, "⭐ In stock nationwide: $1"],
+  [/^🆕 (\d+)km以内の最新報告 (\d+)件$/, "🆕 Latest within $1 km: $2"],
   [/^🧭 地図アプリで (\d+)店をまわる$/, "🧭 Visit $1 stores in Maps"],
   [/^👍 役に立った (\d+)$/, "👍 Helpful $1"], [/^✅ まだあった (\d+)$/, "✅ Still there $1"], [/^❌ もうなかった (\d+)$/, "❌ Gone $1"],
   [/^🌙 表示：自動$/, "🌙 Theme: Auto"], [/^🌙 表示：ライト$/, "🌙 Theme: Light"], [/^🌙 表示：ダーク$/, "🌙 Theme: Dark"],

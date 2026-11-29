@@ -1,7 +1,7 @@
 // トレジャーカードマップ（非公式） — 画面の動き
 // 安全のための決まり：ユーザーが入力した文字は必ず textContent で表示し、HTMLとして扱わない。
 import { firebaseConfig, appCheckSiteKey } from "./firebase-config.js";
-import { getLang, setLang, startI18n } from "./i18n.js?v=8";
+import { getLang, setLang, startI18n } from "./i18n.js?v=9";
 import { haptic, treasureMoment, enableSheetSwipe } from "./ux.js?v=1";
 
 // 他のサイトの中にこのアプリをうめこんで、だまして押させる攻撃（クリックジャッキング）を防ぐ
@@ -196,42 +196,65 @@ function render() {
 }
 
 // ---------- 画面の上に「100km以内の在庫あり」を近い順に並べる ----------
-// 上の在庫バーの距離は、在庫リストで選んだ距離と同じ（まだ選んでいないときは100km）
+// 上のバー：近くの最新の報告（新しい順・お店ごとに最新の1件）。距離は5〜50km（5km単位・最初は50km）
+const STRIP_KEY = "opmap-strip-km";
+const STRIP_OPTIONS = Array.from({ length: 10 }, (_, i) => (i + 1) * 5);
 function stripKm() {
-  try {
-    const v = localStorage.getItem("opmap-near-km");
-    if (v === "all") return "all";
-    if (v) return Math.min(300, Math.max(10, Number(v) || 100));
-  } catch { /* なにもしない */ }
-  return 100;
+  try { const v = Number(localStorage.getItem(STRIP_KEY)); if (STRIP_OPTIONS.includes(v)) return v; } catch { /* なにもしない */ }
+  return 50;
 }
-function updateStockStrip() {
-  const bar = $("#stockStrip");
-  if (!bar) return;
+function latestNearby(range) {
   const me = S.myPos;
-  if (!me) { bar.hidden = true; document.body.classList.remove("has-strip"); return; }
-  const now = Date.now(), seen = new Set(), list = [];
-  const range = stripKm();
+  if (!me) return [];
+  const seen = new Set(), list = [];
   for (const r of S.reports) { // 新しい順
     if ((r.flags || 0) >= HIDE_FLAGS || seen.has(r.storeId)) continue;
     if (S.product && r.product !== S.product) continue;
     seen.add(r.storeId);
-    if (!["in", "low"].includes(effStatus(r)) || now - r.createdAt > STAR_H * 3600e3) continue;
     const s = S.stores.find((x) => x.id === r.storeId);
     if (!s) continue;
     const d = distM(me, s) / 1000;
-    if (range === "all" || d <= range) list.push({ s, r, d });
+    if (d <= range) list.push({ s, r, d });
   }
-  list.sort((a, b) => a.d - b.d);
-  if (!list.length) { bar.hidden = true; document.body.classList.remove("has-strip"); return; }
-  const km = (d) => (d < 1 ? `${Math.round(d * 1000)}m` : `${d.toFixed(d < 10 ? 1 : 0)}km`);
+  return list; // すでに新しい順
+}
+const STATUS_SHORT = { in: "⭐在庫あり", low: "⭐残りわずか", out: "売り切れ", soon: "入荷予定", na: "取り扱いなし" };
+function updateStockStrip() {
+  const bar = $("#stockStrip");
+  if (!bar) return;
+  const range = stripKm();
+  const list = latestNearby(range);
+  if (!S.myPos || !list.length) { bar.hidden = true; document.body.classList.remove("has-strip"); return; }
   bar.replaceChildren(
-    el("button", { class: "strip-head", type: "button", text: `⭐ ${range === "all" ? "全国" : range + "km以内"}の在庫 ${list.length}件`, onclick: openNearby }),
-    ...list.slice(0, 15).map((x) => el("button", { class: `strip-item ${effStatus(x.r)}`, type: "button",
-      onclick: () => { S.map.setView([x.s.lat, x.s.lng], 16); openStore(x.s.id); } },
-      el("b", { text: x.s.name }), el("span", { text: ` ${km(x.d)}・${timeAgo(x.r.createdAt)}` }))));
+    el("button", { class: "strip-head", type: "button", text: `🆕 ${range}km以内の最新報告 ${list.length}件`, onclick: openLatest }),
+    ...list.slice(0, 15).map((x) => {
+      const st = effStatus(x.r);
+      return el("button", { class: `strip-item ${st}`, type: "button",
+        onclick: () => { S.map.setView([x.s.lat, x.s.lng], 16); openStore(x.s.id); } },
+        el("b", { text: x.s.name }), el("span", { text: ` ${STATUS_SHORT[st] || ""}・${timeAgo(x.r.createdAt)}` }));
+    }));
   bar.hidden = false;
   document.body.classList.add("has-strip");
+}
+// 最新の報告の一覧と、距離の設定
+async function openLatest() {
+  if (!S.myPos) { try { await getPos(); } catch { return toast("近くの報告を出すには、位置情報を許可してね"); } }
+  const sel = el("select", { class: "range-sel", "aria-label": "表示する距離" },
+    ...STRIP_OPTIONS.map((v) => el("option", { value: String(v), text: `${v}km以内`, selected: v === stripKm() })));
+  const box = el("div");
+  const draw = () => {
+    const list = latestNearby(stripKm());
+    box.replaceChildren(
+      el("p", { class: "meta", text: `${list.length}件${list.length > 50 ? "（50件まで表示）" : ""}` }),
+      ...(list.length ? list.slice(0, 50).map((x) => storeRow(x.s, x.r, x.d))
+        : [el("p", { class: "small", text: `${stripKm()}km以内の最近の報告はまだありません。距離を広げるか、お店で見つけたら報告してね！` })]));
+  };
+  sel.onchange = () => { try { localStorage.setItem(STRIP_KEY, sel.value); } catch { /* なにもしない */ } draw(); updateStockStrip(); };
+  draw();
+  openSheet(el("h2", { text: "🆕 近くの最新の報告" }),
+    el("p", { class: "sub", text: "最近7日間の報告を、新しい順に出しています（お店ごとにいちばん新しい報告）。この距離は上のバーにも使われます。" }),
+    el("label", { text: "表示する距離" }), sel, box,
+    el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: closeSheet }));
 }
 
 // ---------- 周辺のお店・駅（OpenStreetMap） ----------
@@ -787,7 +810,7 @@ async function openNearby() {
       ...(list.length ? list.slice(0, 50).map((x) => storeRow(x.s, x.r, x.d))
         : [el("p", { class: "small", text: `${km === "all" ? "全国" : km + "km以内"}の在庫情報はまだありません。範囲を広げるか、見つけたら報告してね！` })]));
   };
-  sel.onchange = () => { km = sel.value === "all" ? "all" : Number(sel.value); try { localStorage.setItem("opmap-near-km", String(km)); } catch { /* なにもしない */ } draw(); updateStockStrip(); };
+  sel.onchange = () => { km = sel.value === "all" ? "all" : Number(sel.value); try { localStorage.setItem("opmap-near-km", String(km)); } catch { /* なにもしない */ } draw(); };
   sortSel.onchange = () => { sort = sortSel.value; try { localStorage.setItem("opmap-near-sort", sort); } catch { /* なにもしない */ } draw(); };
   draw();
   openSheet(el("h2", { text: "📋 在庫ありの報告リスト" }),
@@ -1656,6 +1679,7 @@ function openFeed() {
       el("button", { class: "btn sec", type: "button", text: "📋 在庫リスト", onclick: openNearby }),
       el("button", { class: "btn sec", type: "button", text: "❤️ お気に入り", onclick: openFavorites }),
       el("button", { class: "btn sec", type: "button", text: "📅 発売日", onclick: openCalendar }),
+      el("button", { class: "btn sec", type: "button", text: "🆕 最新の報告", onclick: openLatest }),
       el("button", { class: "btn sec", type: "button", text: "🔔 在庫の通知", onclick: openNotify }),
       el("button", { class: "btn sec", type: "button", text: "🎯 今日のミッション", onclick: openMissions }),
       el("button", { class: "btn sec", type: "button", text: "📈 報告履歴", onclick: openHistory }),

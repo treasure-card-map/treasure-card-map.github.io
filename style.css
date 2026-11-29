@@ -396,3 +396,4 @@ html[data-theme=dark] .fab.small,html[data-theme=dark] .fab.light{background:#1c
 html[data-theme=dark] .sheet .trend{background:rgba(255,255,255,.05);border-color:#3b4a55;color:var(--ink)}
 /* 在庫ありの報告から12時間たったお店：青い丸（⭐は消える） */
 .pin.aged{background:#2f6fd6;border-radius:50%;transform:none;width:22px;height:22px;margin:2px}
+.strip-item.out{border-color:var(--out)}.strip-item.soon{border-color:var(--soon)}.strip-item.na{border-color:#6b7280}
