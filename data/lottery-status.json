@@ -1,6 +1,18 @@
 {
-  "checkedAt": "2026-12-05T12:37:53.640Z",
+  "checkedAt": "2026-12-05T12:39:54.694Z",
   "links": [
+    {
+      "name": "ONE PIECEカードゲーム 公式サイト",
+      "url": "https://www.onepiece-cardgame.com/",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "name": "プレミアムバンダイ（公式通販）",
+      "url": "https://p-bandai.jp/",
+      "ok": true,
+      "status": 200
+    },
     {
       "name": "抽選・再販の情報まとめ（altema）",
       "url": "https://altema.jp/onepiececard/kesen-tyusen",
