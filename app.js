@@ -2645,6 +2645,7 @@ async function main() {
   startI18n();
   initMap();
   initFilters();
+  initLotBanner();
   // 現在地：青い点で表示（ボタンを押したとき＋アプリを開いたとき）
   const showMe = (p) => {
     const ll = [p.coords.latitude, p.coords.longitude];
@@ -2754,3 +2755,21 @@ async function main() {
   setInterval(() => { if (document.visibilityState === "visible" && $("#sheet").hidden) loadData(); }, 120000);
 }
 if (typeof window !== "undefined" && !window.__TEST__) main();
+
+// 今日締切の抽選を、地図の上に細い帯で出す（data/today-lottery.json を読む。締切が過ぎたものは出さない）
+async function initLotBanner() {
+  const bar = $("#lotBanner");
+  if (!bar) return;
+  try {
+    const res = await fetch("data/today-lottery.json", { cache: "no-cache" });
+    if (!res.ok) return;
+    const d = await res.json();
+    const now = Date.now();
+    const list = (d.items || []).filter((x) => Date.parse(x.end) > now).sort((a, b) => Date.parse(a.end) - Date.parse(b.end));
+    if (!list.length) return;
+    const when = new Date(Date.parse(list[0].end)).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    bar.textContent = `🎟 今日締切の抽選 ${list.length}件｜最初の締切 ${when}`;
+    bar.onclick = () => { location.href = "lottery.html"; };
+    bar.hidden = false;
+  } catch { /* 読めなければ帯は出さない */ }
+}
