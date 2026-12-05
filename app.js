@@ -2756,7 +2756,7 @@ async function main() {
 }
 if (typeof window !== "undefined" && !window.__TEST__) main();
 
-// 今日締切の抽選を、地図の上に細い帯で出す（data/today-lottery.json を読む。締切が過ぎたものは出さない）
+// 締切が1か月以内の抽選を、地図の上に細い帯で出す（data/today-lottery.json を読む。締切が過ぎたものは出さない）
 async function initLotBanner() {
   const bar = $("#lotBanner");
   if (!bar) return;
@@ -2765,10 +2765,11 @@ async function initLotBanner() {
     if (!res.ok) return;
     const d = await res.json();
     const now = Date.now();
-    const list = (d.items || []).filter((x) => Date.parse(x.end) > now).sort((a, b) => Date.parse(a.end) - Date.parse(b.end));
+    const limit = now + 31 * 864e5; // 締切が1か月以内のものだけ
+    const list = (d.items || []).filter((x) => Date.parse(x.end) > now && Date.parse(x.end) <= limit).sort((a, b) => Date.parse(a.end) - Date.parse(b.end));
     if (!list.length) return;
     const when = new Date(Date.parse(list[0].end)).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
-    bar.textContent = `🎟 今日締切の抽選 ${list.length}件｜最初の締切 ${when}`;
+    bar.textContent = `🎟 締切1か月以内の抽選 ${list.length}件｜最初の締切 ${when}`;
     bar.onclick = () => { location.href = "lottery.html"; };
     bar.hidden = false;
   } catch { /* 読めなければ帯は出さない */ }
