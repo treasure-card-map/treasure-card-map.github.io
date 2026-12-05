@@ -34,6 +34,10 @@
     <li><a href="https://p-bandai.jp/" rel="noopener" target="_blank">プレミアムバンダイ（バンダイナムコグループ公式通販）</a>：抽選販売の応募ページがあります。受付日時と応募条件は、商品ページで確認してください。</li>
   </ul>
 
+  <h2>公式のお知らせ（自動で集めた見出し）</h2>
+  <p class="small" id="candStatus">読み込み中…</p>
+  <ul id="officialNews"></ul>
+
   <h2>まとめサイト（非公式・参考）</h2>
   <ul>
     <li><a href="https://altema.jp/onepiececard/kesen-tyusen" rel="noopener" target="_blank">抽選・再販の情報まとめ（altema）</a>：店舗ごとの抽選情報がまとめられています。</li>
@@ -62,6 +66,25 @@ fetch("data/lottery-status.json", { cache: "no-cache" }).then(r => r.ok ? r.json
   const ok = d.links.filter(l => l.ok).length;
   const day = new Date(d.checkedAt).toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" });
   el.textContent = `リンクの確認結果：${day}に確認、${ok}/${d.links.length}件が開けました`;
+}).catch(() => {});
+</script>
+// 公式のお知らせから自動で集めた見出し（文章は取っていません。見出しとリンクだけ）
+fetch("data/lottery-candidates.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).then(d => {
+  const st = document.getElementById("candStatus");
+  const ul = document.getElementById("officialNews");
+  if (!d) { st.textContent = "まだ集めた情報はありません。"; return; }
+  const day = new Date(d.checkedAt).toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" });
+  if (d.status !== "ok" || !d.items.length) {
+    st.textContent = `${day}に確認しましたが、新しい抽選・再販のお知らせは見つかりませんでした。`;
+    return;
+  }
+  st.textContent = `${day}に公式サイトから自動で集めました（${d.items.length}件）。`;
+  for (const it of d.items.slice(0, 10)) {
+    const li = document.createElement("li");
+    const a = document.createElement("a");
+    a.href = it.url; a.rel = "noopener"; a.target = "_blank"; a.textContent = it.title;
+    li.appendChild(a); ul.appendChild(li);
+  }
 }).catch(() => {});
 </script>
 </body>
