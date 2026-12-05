@@ -1547,6 +1547,13 @@ const PACK_TITLES = [
   "メモリアルコレクション【EB-01】", "EGGHEAD CRISIS【EB-04】", "ヒロインズエディション vol.2【EB-05】", "EAST BLUE【EB-06】",
   "Anime 25th collection【EP-02】", "ONE PIECE CARD THE BEST【PRB-01】",
   "スタートデッキ 砂漠の王女と海賊たち【ST-37】", "スタートデッキ バロックワークス【ST-38】",
+  "エクストラブースター Heroines Edition", "ONE PIECE HEROINES PRECIOUS BOX",
+  "スタートデッキ 紫 シャーロット・カタクリ", "スタートデッキ 赤 モンキー・D・ルフィ", "スタートデッキ 緑 ロロノア・ゾロ",
+  "スタートデッキ 黄 ユースタス・キッド", "スタートデッキ 青 クザン", "スタートデッキ 赤黒 サボ",
+  "スタートデッキEX ルフィ&エース", "スタートデッキ EGGHEAD", "スタートデッキ 青 バギー", "スタートデッキ 緑黄 ヤマト",
+  "スタートデッキ 赤シャンクス", "スタートデッキ 緑ボニー", "スタートデッキ 紫黒ルフィ", "スタートデッキ 黒ティーチ",
+  "スタートデッキ エース&ニューゲート", "スタートデッキ 3D2Y", "スタートデッキEX ギア5",
+  "プレミアムブースター ONE PIECE CARD THE BEST vol.2", "プレミアムブースター ONE PIECE CARD THE BEST ストレージボックスセット",
 ];
 function itemSuggestions(typed) {
   const score = new Map();
