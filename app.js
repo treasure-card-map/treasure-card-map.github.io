@@ -9,7 +9,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.self.
 
 // ---------- 定数 ----------
 export const PRODUCTS = { booster: "ブースターパック", extra: "エクストラブースター", premium: "プレミアムブースター", starter: "スタートデッキ", other: "その他" };
-export const STATUS = { in: "⭐ 在庫有り", low: "⭐ 残りわずか", out: "売り切れ", soon: "入荷予定", na: "取り扱いなし" };
+export const STATUS = { in: "🟦 在庫有り", low: "⭐ 残りわずか", out: "売り切れ", soon: "入荷予定", na: "取り扱いなし" };
 export const SALE = { pack: "バラ売り", box: "BOX", lottery: "抽選", bundle: "抱き合わせ", other: "その他" };
 export const LIMIT = { none: "制限なし", p1: "1人1パック", p2: "1人2パック", p3: "1人3パック", p5: "1人5パック", p10: "1人10パック", box1: "1人1BOX" };
 // 商品名で探す（ひらがな・カタカナ・全角半角のちがいはあまり気にしない）
@@ -185,7 +185,7 @@ function render() {
     const aged = stock && !star; // 在庫ありの報告から12時間たったら青い丸
     const fresh = r && Date.now() - r.createdAt < 30 * 60e3; // 30分以内の報告は光らせる
     const wrap = el("div", { class: "pinwrap" + (star ? " has-star" : "") + (fresh ? " fresh" : "") }, el("div", { class: `pin ${aged ? "aged" : cls}${stale ? " stale" : ""}`, title: aged ? "在庫ありの報告から12時間以上たっています" : null }),
-      star ? el("span", { class: "pin-star", text: "⭐" }) : null, ch ? cvsBadge(ch) : null,
+      star ? el("span", { class: "pin-star", text: "🟦" }) : null, ch ? cvsBadge(ch) : null,
       S.myStores.has(s.id) ? el("span", { class: "pin-mine", title: "自分が報告したお店", text: "✔" }) : null);
     const icon = L.divIcon({ className: "", html: wrap, iconSize: [26, 26], iconAnchor: [13, 26] });
     if (star && !S.map.getPane("stock")) S.map.createPane("stock").style.zIndex = 660; // 在庫ありはほかのお店より前に出す
@@ -208,7 +208,7 @@ function stripKm() {
 // 最新の報告は24時間以内だけ。在庫の状態でもしぼりこめる（すべて／在庫有り／在庫なし／取り扱いなし）
 const LATEST_H = 24;
 const STRIP_ST_KEY = "opmap-strip-status";
-const STRIP_STATUS = [["all", "すべて"], ["in", "⭐在庫有り"], ["out", "在庫なし（売り切れ）"], ["na", "取り扱いなし"]];
+const STRIP_STATUS = [["all", "すべて"], ["in", "🟦在庫有り"], ["out", "在庫なし（売り切れ）"], ["na", "取り扱いなし"]];
 const STATUS_GROUP = { in: ["in", "low"], out: ["out"], na: ["na"] };
 function stripStatus() {
   try { const v = localStorage.getItem(STRIP_ST_KEY); if (STRIP_STATUS.some(([k]) => k === v)) return v; } catch { /* なにもしない */ }
@@ -233,7 +233,7 @@ function latestNearby(range, status = stripStatus()) {
   }
   return list; // すでに新しい順
 }
-const STATUS_SHORT = { in: "⭐在庫有り", low: "⭐残りわずか", out: "売り切れ", soon: "入荷予定", na: "取り扱いなし" };
+const STATUS_SHORT = { in: "🟦在庫有り", low: "⭐残りわずか", out: "売り切れ", soon: "入荷予定", na: "取り扱いなし" };
 function updateStockStrip() {
   const bar = $("#stockStrip");
   if (!bar) return;
@@ -928,9 +928,9 @@ function openRegions() {
   for (const s of S.stores) { const x = by[s.pref || "不明"]; if (x) x.stores++; }
   const list = Object.entries(by).sort((a, b) => b[1].stock - a[1].stock || b[1].today - a[1].today);
   openSheet(el("h2", { text: "📊 地域のようす" }),
-    el("p", { class: "sub", text: `都道府県ごとの「⭐在庫ありのお店（最近${STAR_H}時間）」と「今日の報告」の数です。` }),
+    el("p", { class: "sub", text: `都道府県ごとの「🟦在庫ありのお店（最近${STAR_H}時間）」と「今日の報告」の数です。` }),
     ...(list.length ? list.map(([pref, x]) => el("div", { class: "pioneer-row" },
-      el("span", { class: "name", text: pref }), el("span", { class: "cnt", text: `⭐${x.stock}店` }), el("span", { class: "meta", text: `今日${x.today}件` })))
+      el("span", { class: "name", text: pref }), el("span", { class: "cnt", text: `🟦${x.stock}店` }), el("span", { class: "meta", text: `今日${x.today}件` })))
       : [el("p", { class: "small", text: "まだ報告がありません。" })]),
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
 }
@@ -1059,7 +1059,7 @@ async function openHere() {
     const box = el("div", { class: "here-card" },
       el("div", { class: "row" }, el("b", { text: name }), el("span", { class: "meta", text: `${Math.round(x.d)}m` })),
       el("div", { class: "here-btns" },
-        ...[["in", "⭐ あった"], ["low", "⭐ 残りわずか"], ["out", "❌ なかった"]].map(([st, label]) => {
+        ...[["in", "🟦 あった"], ["low", "⭐ 残りわずか"], ["out", "❌ なかった"]].map(([st, label]) => {
           const b = el("button", { class: `btn here ${st}`, type: "button", text: label });
           b.onclick = busy(b, () => quickReport(x, st));
           return b;
@@ -1147,7 +1147,7 @@ function showFavNews() {
   if (!news.length) return;
   const stock = news.filter((r) => ["in", "low"].includes(effStatus(r))).length;
   const b = $("#favNews");
-  b.querySelector("span").textContent = `❤️ お気に入りのお店に新しい報告が${news.length}件${stock ? `（⭐在庫あり${stock}件）` : ""}`;
+  b.querySelector("span").textContent = `❤️ お気に入りのお店に新しい報告が${news.length}件${stock ? `（🟦在庫あり${stock}件）` : ""}`;
   b.hidden = false;
   b.querySelector("span").onclick = () => { b.hidden = true; markFavSeen(); openFavorites(); };
   b.querySelector("button").onclick = () => { b.hidden = true; markFavSeen(); };
@@ -1156,7 +1156,7 @@ function showFavNews() {
 // ---------- (5) はじめての人向けガイド ----------
 const GUIDE_KEY = "opmap-guide-done";
 const GUIDE = [
-  { icon: "🗺", title: "在庫が地図でひと目で分かる", text: "⭐がついたピンは「在庫あり」のお店です。上の黄色い帯には、100km以内の在庫ありのお店が近い順に出ます。" },
+  { icon: "🗺", title: "在庫が地図でひと目で分かる", text: "🟦がついたピンは「在庫あり」のお店です。上の黄色い帯には、100km以内の在庫ありのお店が近い順に出ます。" },
   { icon: "📍", title: "見つけたらワンタップで報告", text: "お店で「📍 いるお店で報告」を押して「あった／なかった」を選ぶだけ。ログインが必要です（無料）。" },
   { icon: "🏆", title: "報告でポイント・称号がもらえる", text: "報告10pt・👍5pt・開拓20pt。月間ランキングで表彰されます。右下の🧭メニューから、いろいろな機能を使えます。" },
 ];
@@ -1807,7 +1807,7 @@ function drawWeekly(w) {
   g.fillStyle = "#ffd166"; g.font = font(30); g.fillText(`📅 ${md(start)}〜${md(end)}`, 60, 80);
   g.fillStyle = "#fff"; g.font = font(58); g.fillText("今週のワンピカ入荷まとめ", 60, 160);
   g.font = font(34, false); g.fillStyle = "#e5e7eb";
-  g.fillText(`報告 ${w.total}件 ／ ⭐在庫ありの報告 ${w.stock}件`, 60, 220);
+  g.fillText(`報告 ${w.total}件 ／ 🟦在庫ありの報告 ${w.stock}件`, 60, 220);
   g.fillStyle = "#ffd166"; g.font = font(34); g.fillText("🏆 入荷が多かった地域", 60, 300);
   g.fillStyle = "#fff"; g.font = font(32, false);
   (w.prefs.length ? w.prefs : [["まだ報告がありません", 0]]).forEach(([p, n], i) => g.fillText(`${i + 1}位　${p}${n ? `（${n}件）` : ""}`, 80, 350 + i * 46));
@@ -2266,7 +2266,7 @@ async function drawFlyer(url) {
   g.strokeStyle = "#14213d"; g.lineWidth = 6; g.strokeRect(qx - 3, qy - 3, qs + 6, qs + 6);
   g.fillStyle = "#e63946"; g.font = font(44); g.fillText("📱 スマホのカメラで読み取ってね", W / 2, qy + qs + 80);
   g.textAlign = "left"; g.fillStyle = "#14213d"; g.font = font(40, false);
-  ["⭐ 在庫ありのお店が地図でわかる", "🔔 お気に入りのお店の入荷を通知", "🏆 報告でポイント・月間ランキング"].forEach((t, i) => g.fillText(t, 200, qy + qs + 170 + i * 66));
+  ["🟦 在庫ありのお店が地図でわかる", "🔔 お気に入りのお店の入荷を通知", "🏆 報告でポイント・月間ランキング"].forEach((t, i) => g.fillText(t, 200, qy + qs + 170 + i * 66));
   g.fillStyle = "#14213d"; g.fillRect(0, H - 110, W, 110);
   g.fillStyle = "#fff"; g.textAlign = "center"; g.font = font(30, false);
   g.fillText("無料・登録なしで見られます／ファンが作った非公式アプリです", W / 2, H - 45);
@@ -2528,7 +2528,7 @@ let demoSeed = Math.floor(Math.random() * 1e9);
 function demoOn() { try { return localStorage.getItem(DEMO_KEY) === "1"; } catch { return false; } }
 // 在庫有り50%・売り切れ30%・取り扱いなし20%の割合でランダムに割り当て
 const DEMO_STATES = [
-  { fill: "#f2c12e", label: "⭐ 在庫有り（見本）" },
+  { fill: "#3f7fd6", label: "🟦 在庫有り（見本）" },
   { fill: "#d62828", label: "売り切れ（見本）" },
   { fill: "#7d7d7d", label: "取り扱いなし（見本）" },
 ];
