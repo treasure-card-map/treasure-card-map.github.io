@@ -1944,7 +1944,7 @@ async function openLotteries() {
   const list = (await loadLotteries(true)).filter((x) => x.kind !== "event" && x.end >= Date.now() && (x.flags || 0) < HIDE_FLAGS).filter((x) => {
     const s = S.stores.find((v) => v.id === x.storeId);
     return s && (!S.pref || s.pref === S.pref);
-  .sort((a, b) => a.end - b.end); // 締切が近い順
+  }).sort((a, b) => a.end - b.end); // 締切が近い順
   box.replaceChildren(...(list.length ? [el("p", { class: "small", text: `受付中・これからの抽選：${list.length}件（締切が近い順）` }), ...list.map((x) => lotteryItem(x))] : [el("p", { class: "small", text: "いま登録されている抽選・予約はありません。お店で見つけたら登録してみよう！" })]));
 }
 function dateInput(v) { return el("input", { type: "date", value: new Date(v + 9 * 3600e3).toISOString().slice(0, 10) }); }
