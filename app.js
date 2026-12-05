@@ -2712,10 +2712,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition(showMe, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261205b");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261206a");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261205b");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261206a");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
