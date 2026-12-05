@@ -495,7 +495,7 @@ function quickButtons(onPick) {
   return el("div", { class: "quick" },
     el("p", { class: "quick-q", text: "ワンピースカード、あった？" }),
     el("div", { class: "quick-row" },
-      ...[["in", "✅ あった"], ["low", "⚠️ 少しあった"], ["out", "❌ 売り切れ"], ["na", "🚫 取り扱いなし"]].map(([k, t]) =>
+      ...[["in", "🟦 あった"], ["low", "⚠️ 少しあった"], ["out", "❌ 売り切れ"], ["na", "🚫 取り扱いなし"]].map(([k, t]) =>
         el("button", { type: "button", class: `q ${k}`, text: t, onclick: () => { haptic(); if (ready()) onPick(k); } }))));
 }
 // 未登録のお店を、報告や写真のときに自動で登録する（都道府県がわからなければ null）

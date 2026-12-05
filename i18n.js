@@ -70,7 +70,7 @@ const D = {
   "いま登録されている抽選・予約はありません。お店で見つけたら登録してみよう！": "No lotteries or pre-orders yet. Add one when you see it in a store!",
   "メニュー（新着・近くの在庫・お気に入り・発売日・ランキング）": "Menu (latest, nearby stock, favorites, releases, ranking)",
   "まだ在庫の報告がありません。見かけたら最初の報告をしてみよう！": "No stock reports yet. Be the first to report!",
-  "✅ まだあった": "✅ Still there", "❌ もうなかった": "❌ Gone", "役に立った": "Helpful", "BOX": "Box",
+  "🟦 あった": "🟦 Found", "✅ まだあった": "✅ Still there", "❌ もうなかった": "❌ Gone", "役に立った": "Helpful", "BOX": "Box",
   "表示：自動": "Theme: Auto", "🔠 文字：ふつう": "🔠 Text: normal", "🔠 文字：大きい": "🔠 Text: large",
   "🔥 ヒート：オン": "🔥 Heatmap: on", "🔥 ヒート：オフ": "🔥 Heatmap: off",
   "住所未登録": "No address", "🧪 見本モード": "🧪 Demo mode", "🧪 見本モードOFF": "🧪 Demo mode off", "OFFにする": "Turn off", "🟦 在庫有り": "🟦 In stock", "🟦在庫有り": "🟦 In stock", "🆕 最新の報告": "🆕 Latest reports", "🆕 近くの最新の報告": "🆕 Latest reports nearby", "表示する距離": "Distance", "在庫の状態": "Stock status", "在庫なし（売り切れ）": "Sold out",
