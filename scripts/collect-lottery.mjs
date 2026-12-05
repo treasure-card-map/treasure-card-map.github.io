@@ -19,6 +19,8 @@ function save(obj) {
 async function allowedByRobots() {
   try {
     const res = await fetch(`${BASE}/robots.txt`, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(15000) });
+    // robots.txt がない（404）は「禁止なし」として扱う。それ以外で読めないときは集めない
+    if (res.status === 404) return { ok: true, reason: "" };
     if (!res.ok) return { ok: false, reason: `robots.txt を読めませんでした（${res.status}）` };
     const text = await res.text();
     // User-agent: * のブロックだけを見る（簡易チェック）
