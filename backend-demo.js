@@ -85,6 +85,13 @@ export function createDemoBackend() {
     },
     async isAdmin() { return !!d.user; },
     async adminFlagged() { return { reports: d.reports.filter((r) => (r.flags || 0) >= 1), photos: [] }; },
+    async adminSummary() {
+      const jstDayStart = Math.floor((Date.now() + 9 * 3600e3) / 864e5) * 864e5 - 9 * 3600e3;
+      return {
+        reporters: new Set(d.reports.map((r) => r.uid).filter(Boolean)).size,
+        todayReports: d.reports.filter((r) => Date.parse(r.createdAt) >= jstDayStart).length,
+      };
+    },
     async adminDeleteStore(id) { d.stores = d.stores.filter((s) => s.id !== id); save(); },
     async goingCount(storeId) { const g = (d.goings || {})[storeId] || { n: 0, mine: false }; return g; },
     async goTo(storeId) {

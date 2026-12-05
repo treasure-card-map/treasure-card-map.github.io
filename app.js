@@ -991,6 +991,8 @@ async function openAdmin() {
   let f = { reports: [], photos: [] }, st = null;
   try { f = await S.backend.adminFlagged(); } catch (e) { console.warn(e); }
   try { const res = await fetch("data/stats.json", { cache: "no-cache" }); if (res.ok) st = await res.json(); } catch { /* まだない */ }
+  let sum = null;
+  try { sum = await S.backend.adminSummary(); } catch (e) { console.warn(e); }
   const repRow = (r) => {
     const s = S.stores.find((x) => x.id === r.storeId);
     const del = el("button", { class: "btn ghost danger", type: "button", text: "🗑 この報告を削除" });
@@ -1012,16 +1014,21 @@ async function openAdmin() {
   const days = (st?.days || []).slice(-14);
   const max = Math.max(1, ...days.map((d) => d.reports));
   openSheet(el("h2", { text: "🛠 運営者の管理画面" }),
+    el("h3", { class: "mini-h", text: "📊 いまの数字（運営者だけ）" }),
+    el("div", { class: "admin-stats" },
+      el("div", { class: "admin-stat" }, el("span", { class: "k", text: "報告した人（最近60日）" }), el("b", { text: sum ? `${sum.reporters}人` : "-" })),
+      el("div", { class: "admin-stat" }, el("span", { class: "k", text: "本日の報告件数（日本時間）" }), el("b", { text: sum ? `${sum.todayReports}件` : "-" }))),
     el("h3", { class: "mini-h", text: `🚩 通報された報告（${f.reports.length}件）` }),
     ...(f.reports.length ? f.reports.map(repRow) : [el("p", { class: "small", text: "通報された報告はありません。" })]),
     el("h3", { class: "mini-h", text: `🚩 通報された写真（${f.photos.length}件）` }),
     ...(f.photos.length ? f.photos.map(phRow) : [el("p", { class: "small", text: "通報された写真はありません。" })]),
     el("h3", { class: "mini-h", text: "📊 利用状況（最近14日）" }),
-    st ? el("p", { class: "meta", text: `合計：報告${st.total?.reports ?? "-"}件・報告があったお店${st.total?.stores ?? "-"}店・報告した人${st.total?.reporters ?? "-"}人（最近60日）` }) : null,
+    st ? el("p", { class: "meta", text: `合計：報告${st.total?.reports ?? "-"}件・報告があったお店${st.total?.stores ?? "-"}店` }) : null,
+    sum ? el("p", { class: "meta", text: `報告した人：${sum.reporters}人（最近60日）` }) : null,
     ...(days.length ? days.map((d) => el("div", { class: "stat-bar" },
       el("span", { class: "d", text: d.date.slice(5).replace("-", "/") }),
       el("span", { class: "bar", style: `width:${Math.round((d.reports / max) * 100)}%` }),
-      el("span", { class: "v", text: `${d.reports}件・${d.reporters}人` })))
+      el("span", { class: "v", text: `${d.reports}件` })))
       : [el("p", { class: "small", text: "利用状況は6時間ごとに集計されます。" })]),
     el("button", { class: "btn ghost", type: "button", text: "閉じる", onclick: closeSheet }));
 }
@@ -1272,7 +1279,7 @@ async function openRanking() {
     `\n在庫報告ありがとうございました！\n${TAGS}`, APP_URL) : null;
   openSheet(el("h2", { text: "🏆 月間ランキング" }),
     el("p", { class: "sub", text: `報告1回＝10pt・👍1つ＝5pt・開拓1店＝20pt。毎月1日にリセット。上位の人は毎月ここで表彰します（賞品なし・名誉だけ）。${upd ? `（${upd.getMonth() + 1}/${upd.getDate()} ${upd.getHours()}時 更新）` : ""}` }),
-    el("h3", { text: `${monthLabel(cur.month)}（${cur.players || 0}人が参加中）` }),
+    el("h3", { text: monthLabel(cur.month) }),
     me ? el("p", { class: "pioneer-me", text: myIdx >= 0 ? `あなた（${me}）：${myIdx + 1}位・${cur.top[myIdx].pt}pt` : `あなた（${me}）：まだランク外。報告や開拓でポイントをためよう！` }) : null,
     ...(cur.top.length ? rankRows(cur.top, me) : [el("p", { class: "small", text: "今月はまだだれもポイントを持っていません。一番乗りのチャンス！" })]),
     last.top.length ? el("h3", { text: `🎉 ${monthLabel(last.month)}の表彰` }) : null,
@@ -2508,14 +2515,21 @@ function morningToggle() {
 }
 
 // ---------- 見本モード（その人の画面だけ。保存しない・本当の報告とは別） ----------
-// 各県のお店のだいたい3分の1を、ランダムに「売り切れ（見本）」の赤丸で出す
+// 各県のお店を、在庫有り・売り切れ・取り扱いなしの見本の丸で出す（ランダム）
 const DEMO_KEY = "opmap-demo";
 let demoSeed = Math.floor(Math.random() * 1e9);
 function demoOn() { try { return localStorage.getItem(DEMO_KEY) === "1"; } catch { return false; } }
+// 在庫有り50%・売り切れ30%・取り扱いなし20%の割合でランダムに割り当て
+const DEMO_STATES = [
+  { fill: "#f2c12e", label: "⭐ 在庫有り（見本）" },
+  { fill: "#d62828", label: "売り切れ（見本）" },
+  { fill: "#7d7d7d", label: "取り扱いなし（見本）" },
+];
 function demoPick(id) {
   let h = demoSeed;
   for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 2654435761) >>> 0;
-  return h % 3 === 0;
+  const k = h % 10;
+  return k < 5 ? 0 : k < 8 ? 1 : 2;
 }
 function renderDemo() {
   if (!S.map) return;
@@ -2533,10 +2547,11 @@ function renderDemo() {
   for (const pool of pools) for (const p of pool) {
     if (seen.has(p.id) || p.kind === "station" || isRegistered(p)) continue;
     seen.add(p.id);
-    if (!b.contains([p.lat, p.lng]) || !demoPick(p.id)) continue;
+    if (!b.contains([p.lat, p.lng])) continue;
+    const st = DEMO_STATES[demoPick(p.id)];
     if (++n > 1500) break;
-    L.circleMarker([p.lat, p.lng], { renderer: S.canvas, radius: r, weight: 2, color: "#fff", fillColor: "#d62828", fillOpacity: 0.95 })
-      .on("click", () => toast("🧪 見本の表示です（本当の在庫ではありません）")).addTo(S.demo);
+    L.circleMarker([p.lat, p.lng], { renderer: S.canvas, radius: r, weight: 2, color: "#fff", fillColor: st.fill, fillOpacity: 0.95 })
+      .on("click", () => toast("🧪 " + st.label + "：見本です（本当の在庫ではありません）")).addTo(S.demo);
   }
 }
 function toggleDemo() {
@@ -2545,7 +2560,7 @@ function toggleDemo() {
   if (on) demoSeed = Math.floor(Math.random() * 1e9);
   renderDemo();
   closeSheet();
-  toast(on ? "🧪 見本モードON：赤い丸は見本です（あなたの画面だけ）" : "見本モードをOFFにしました");
+  toast(on ? "🧪 見本モードON：丸はすべて見本です（あなたの画面だけ）" : "見本モードをOFFにしました");
 }
 
 // ---------- 英語表示の切りかえ ----------

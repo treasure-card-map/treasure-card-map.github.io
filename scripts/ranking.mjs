@@ -96,7 +96,8 @@ async function rank(y, m) {
     .filter((x) => x.pt > 0)
     .sort((a, b) => b.pt - a.pt || b.reports - a.reports);
   console.log(`${key(y, m)}: 報告${reports.length}件・新しいお店${stores.length}店・参加者${list.length}人`);
-  return { month: key(y, m), players: list.length, top: list.slice(0, TOP) };
+  // 参加者数は公開しない（「〇人が参加中」の表示をやめた）
+  return { month: key(y, m), top: list.slice(0, TOP) };
 }
 
 // ---- 入荷しやすい曜日・時間帯（最近60日の「在庫あり・残りわずか」の報告から） ----
@@ -154,17 +155,17 @@ async function trends() {
 const STATS_OUT = "data/stats.json";
 async function stats(reps, from, to) {
   const day = (iso) => new Date(Date.parse(iso) + 9 * 3600e3).toISOString().slice(0, 10);
+  // 公開ファイルには「報告した人数」は入れない（人数は運営者の管理画面だけで見る）
   const byDay = new Map();
-  for (let t = Date.parse(from) + 9 * 3600e3; t <= Date.parse(to) + 9 * 3600e3; t += 864e5) byDay.set(new Date(t).toISOString().slice(0, 10), { reports: 0, users: new Set() });
-  const all = new Set(), stores = new Set();
+  for (let t = Date.parse(from) + 9 * 3600e3; t <= Date.parse(to) + 9 * 3600e3; t += 864e5) byDay.set(new Date(t).toISOString().slice(0, 10), { reports: 0 });
+  const stores = new Set();
   for (const r of reps) {
     const x = byDay.get(day(r.createdAt));
-    if (x) { x.reports++; if (r.uid) x.users.add(r.uid); }
-    if (r.uid) all.add(r.uid);
+    if (x) x.reports++;
     if (r.storeId) stores.add(r.storeId);
   }
-  const days = [...byDay.entries()].map(([date, x]) => ({ date, reports: x.reports, reporters: x.users.size })).slice(-30);
-  const body = { total: { reports: reps.length, reporters: all.size, stores: stores.size }, days };
+  const days = [...byDay.entries()].map(([date, x]) => ({ date, reports: x.reports })).slice(-30);
+  const body = { total: { reports: reps.length, stores: stores.size }, days };
   let old = {};
   try { old = JSON.parse(readFileSync(STATS_OUT, "utf8")); } catch { /* はじめて */ }
   if (JSON.stringify({ total: old.total, days: old.days }) === JSON.stringify(body)) return;

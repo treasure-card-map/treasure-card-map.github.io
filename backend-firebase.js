@@ -339,6 +339,22 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
       return { reports: map(rs), photos: map(ps) };
     },
     async adminDeleteStore(id) { await F.deleteDoc(F.doc(db, "stores", id)); },
+    // 管理画面の数字：直近60日に報告した人の数と、今日（日本時間0時から）の報告件数
+    async adminSummary() {
+      const now = Date.now();
+      const jstDayStart = Math.floor((now + 9 * 3600e3) / 864e5) * 864e5 - 9 * 3600e3;
+      const since = new Date(Math.min(now - 60 * 864e5, jstDayStart));
+      const snap = await F.getDocs(F.query(F.collection(db, "reports"), F.where("createdAt", ">=", since), F.limit(5000)));
+      const uids = new Set();
+      let todayReports = 0;
+      snap.docs.forEach((d) => {
+        const x = d.data();
+        const t = ts(x.createdAt);
+        if (x.uid && t >= new Date(now - 60 * 864e5)) uids.add(x.uid);
+        if (t >= new Date(jstDayStart)) todayReports++;
+      });
+      return { reporters: uids.size, todayReports };
+    },
     // ---- これから行く（2時間ごとの人数） ----
     async goingCount(storeId) {
       const slot = Math.floor(Date.now() / 7200000);
