@@ -1719,7 +1719,6 @@ function openFeed() {
       el("button", { class: "btn sec", type: "button", text: "🎯 今日のミッション", onclick: openMissions }),
       el("button", { class: "btn sec", type: "button", text: "📈 報告履歴", onclick: openHistory }),
       el("button", { class: "btn sec", type: "button", text: "🎉 当たり報告", onclick: openPulls }),
-      el("button", { class: "btn sec", type: "button", text: "🎟 抽選・予約", onclick: openLotteries }),
       el("button", { class: "btn sec", type: "button", text: "🏆 大会・イベント", onclick: openEvents }),
       el("button", { class: "btn sec", type: "button", text: "🚗 まわる順番", onclick: openRoute }),
       el("button", { class: "btn sec", type: "button", text: "🖼 今週のまとめ", onclick: openWeekly }),
@@ -1739,6 +1738,7 @@ function openFeed() {
       el("button", { class: "btn sec", type: "button", text: demoOn() ? "🧪 見本モードOFF" : "🧪 見本モード", onclick: toggleDemo }),
       el("a", { class: "btn sec", href: "about.html", style: "text-align:center;text-decoration:none", text: "📄 このアプリについて" }),
       el("button", { class: "btn sec", type: "button", text: langLabel(), onclick: toggleLang }),
+      el("button", { class: "btn sec", type: "button", text: "🎟 抽選・予約", onclick: openLotteries }),
       S.isAdmin ? el("button", { class: "btn sec admin", type: "button", text: "🛠 管理", onclick: openAdmin }) : null,
       releaseMode ? el("button", { class: "btn sec release", type: "button", text: "🎉 発売日モード", onclick: openReleaseDay }) : null),
     el("h3", { class: "mini-h", text: "🆕 新着の報告" }),
@@ -1944,8 +1944,8 @@ async function openLotteries() {
   const list = (await loadLotteries(true)).filter((x) => x.kind !== "event" && x.end >= Date.now() && (x.flags || 0) < HIDE_FLAGS).filter((x) => {
     const s = S.stores.find((v) => v.id === x.storeId);
     return s && (!S.pref || s.pref === S.pref);
-  });
-  box.replaceChildren(...(list.length ? list.map((x) => lotteryItem(x)) : [el("p", { class: "small", text: "いま登録されている抽選・予約はありません。お店で見つけたら登録してみよう！" })]));
+  .sort((a, b) => a.end - b.end); // 締切が近い順
+  box.replaceChildren(...(list.length ? [el("p", { class: "small", text: `受付中・これからの抽選：${list.length}件（締切が近い順）` }), ...list.map((x) => lotteryItem(x))] : [el("p", { class: "small", text: "いま登録されている抽選・予約はありません。お店で見つけたら登録してみよう！" })]));
 }
 function dateInput(v) { return el("input", { type: "date", value: new Date(v + 9 * 3600e3).toISOString().slice(0, 10) }); }
 function openLotteryForm(s) {
