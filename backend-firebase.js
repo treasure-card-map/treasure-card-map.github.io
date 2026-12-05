@@ -339,6 +339,17 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
       return { reports: map(rs), photos: map(ps) };
     },
     async adminDeleteStore(id) { await F.deleteDoc(F.doc(db, "stores", id)); },
+    // 管理画面：登録者数（ニックネームを決めた人）と、今日（日本時間0時から）の新規登録数。運営者だけが読める
+    async adminUserCounts() {
+      const now = Date.now();
+      const jstDayStart = Math.floor((now + 9 * 3600e3) / 864e5) * 864e5 - 9 * 3600e3;
+      const col = F.collection(db, "users");
+      const [all, today] = await Promise.all([
+        F.getCountFromServer(col),
+        F.getCountFromServer(F.query(col, F.where("createdAt", ">=", new Date(jstDayStart)))),
+      ]);
+      return { total: all.data().count, today: today.data().count };
+    },
     // 管理画面の数字：直近60日に報告した人の数と、今日（日本時間0時から）の報告件数
     async adminSummary() {
       const now = Date.now();

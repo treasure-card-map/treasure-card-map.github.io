@@ -85,6 +85,7 @@ export function createDemoBackend() {
     },
     async isAdmin() { return !!d.user; },
     async adminFlagged() { return { reports: d.reports.filter((r) => (r.flags || 0) >= 1), photos: [] }; },
+    async adminUserCounts() { return { total: null, today: null }; },
     async adminSummary() {
       const jstDayStart = Math.floor((Date.now() + 9 * 3600e3) / 864e5) * 864e5 - 9 * 3600e3;
       return {

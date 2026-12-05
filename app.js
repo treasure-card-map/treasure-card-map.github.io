@@ -991,8 +991,9 @@ async function openAdmin() {
   let f = { reports: [], photos: [] }, st = null;
   try { f = await S.backend.adminFlagged(); } catch (e) { console.warn(e); }
   try { const res = await fetch("data/stats.json", { cache: "no-cache" }); if (res.ok) st = await res.json(); } catch { /* まだない */ }
-  let sum = null;
+  let sum = null, uc = null;
   try { sum = await S.backend.adminSummary(); } catch (e) { console.warn(e); }
+  try { uc = await S.backend.adminUserCounts(); } catch (e) { console.warn(e); }
   const repRow = (r) => {
     const s = S.stores.find((x) => x.id === r.storeId);
     const del = el("button", { class: "btn ghost danger", type: "button", text: "🗑 この報告を削除" });
@@ -1016,6 +1017,8 @@ async function openAdmin() {
   openSheet(el("h2", { text: "🛠 運営者の管理画面" }),
     el("h3", { class: "mini-h", text: "📊 いまの数字（運営者だけ）" }),
     el("div", { class: "admin-stats" },
+      el("div", { class: "admin-stat" }, el("span", { class: "k", text: "アプリの登録者数" }), el("b", { text: uc && uc.total != null ? `${uc.total}人` : "-" })),
+      el("div", { class: "admin-stat" }, el("span", { class: "k", text: "本日の新規登録（日本時間）" }), el("b", { text: uc && uc.today != null ? `${uc.today}人` : "-" })),
       el("div", { class: "admin-stat" }, el("span", { class: "k", text: "報告した人（最近60日）" }), el("b", { text: sum ? `${sum.reporters}人` : "-" })),
       el("div", { class: "admin-stat" }, el("span", { class: "k", text: "本日の報告件数（日本時間）" }), el("b", { text: sum ? `${sum.todayReports}件` : "-" }))),
     el("h3", { class: "mini-h", text: `🚩 通報された報告（${f.reports.length}件）` }),

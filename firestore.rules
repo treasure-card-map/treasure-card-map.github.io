@@ -38,7 +38,7 @@ service cloud.firestore {
 
     // ---------- ユーザー（ニックネーム） ----------
     match /users/{uid} {
-      allow read: if isMe(uid);
+      allow read: if isMe(uid) || isAdmin();
       allow create: if verified() && isMe(uid)
         && exactKeys(request.resource.data, ['nickname', 'createdAt'])
         && str(request.resource.data.nickname, 1, 20) && okNick(request.resource.data.nickname)
