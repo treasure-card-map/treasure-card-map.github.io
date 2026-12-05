@@ -1960,11 +1960,28 @@ async function openLotteries() {
   openSheet(el("h2", { text: "🎟 抽選・予約ボード" }),
     el("p", { class: "sub", text: `${S.pref || "全国"}の、受付中・これからの抽選や予約です。お店のページから登録できます。` }), box,
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
+  // 公式・まとめの抽選（締切1か月以内、data/today-lottery.json）を先に出す。締切が過ぎたものは出さない
+  let webNodes = [];
+  try {
+    const res = await fetch("data/today-lottery.json", { cache: "no-cache" });
+    if (res.ok) {
+      const d = await res.json();
+      const now = Date.now();
+      const limit = now + 31 * 864e5;
+      const web = (d.items || []).filter((x) => Date.parse(x.end) > now && Date.parse(x.end) <= limit).sort((a, b) => Date.parse(a.end) - Date.parse(b.end));
+      if (web.length) {
+        webNodes = [el("p", { class: "small", text: `公式・まとめの抽選：${web.length}件（締切が近い順・締切1か月以内）` }),
+          ...web.map((x) => el("div", { class: "lot-web" },
+            el("a", { href: x.url, target: "_blank", rel: "noopener", text: x.name }),
+            el("p", { class: "meta", text: `締切 ${new Date(Date.parse(x.end)).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}` })))];
+      }
+    }
+  } catch { /* 読めなくても、お店の抽選は出す */ }
   const list = (await loadLotteries(true)).filter((x) => x.kind !== "event" && x.end >= Date.now() && (x.flags || 0) < HIDE_FLAGS).filter((x) => {
     const s = S.stores.find((v) => v.id === x.storeId);
     return s && (!S.pref || s.pref === S.pref);
   }).sort((a, b) => a.end - b.end); // 締切が近い順
-  box.replaceChildren(...(list.length ? [el("p", { class: "small", text: `受付中・これからの抽選：${list.length}件（締切が近い順）` }), ...list.map((x) => lotteryItem(x))] : [el("p", { class: "small", text: "いま登録されている抽選・予約はありません。お店で見つけたら登録してみよう！" })]));
+  box.replaceChildren(...webNodes, ...(list.length ? [el("p", { class: "small", text: `お店で登録された抽選：${list.length}件（締切が近い順）` }), ...list.map((x) => lotteryItem(x))] : [el("p", { class: "small", text: "お店で登録された抽選・予約はまだありません。お店で見つけたら登録してみよう！" })]));
 }
 function dateInput(v) { return el("input", { type: "date", value: new Date(v + 9 * 3600e3).toISOString().slice(0, 10) }); }
 function openLotteryForm(s) {
