@@ -1,0 +1,29 @@
+{
+  "checkedAt": "2026-12-05T12:37:53.640Z",
+  "links": [
+    {
+      "name": "抽選・再販の情報まとめ（altema）",
+      "url": "https://altema.jp/onepiececard/kesen-tyusen",
+      "ok": false,
+      "status": 403
+    },
+    {
+      "name": "受け継がれる意志の情報まとめ（altema）",
+      "url": "https://altema.jp/onepiececard/uketugarerutyusen",
+      "ok": false,
+      "status": 403
+    },
+    {
+      "name": "蒼海の七傑の情報まとめ（altema）",
+      "url": "https://altema.jp/onepiececard/soukaityuusen",
+      "ok": false,
+      "status": 403
+    },
+    {
+      "name": "エッグヘッドクライシスの情報まとめ（altema）",
+      "url": "https://altema.jp/onepiececard/eggheadtyusen",
+      "ok": false,
+      "status": 403
+    }
+  ]
+}
