@@ -2703,6 +2703,7 @@ async function main() {
   $("#feedBtn").onclick = openFeed;
   $("#stockListBtn").onclick = openNearby;
   $("#hereBtn").onclick = openHere;
+  $("#lotChip").onclick = openLotteries;
   $("#itemQChip").onclick = () => { S.itemQ = ""; syncItemChip(); render(); };
   $("#demoBanner button").onclick = toggleDemo;
   saveRefFromUrl();
