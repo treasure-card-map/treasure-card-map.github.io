@@ -3,6 +3,8 @@
 import { writeFileSync } from "node:fs";
 
 const LINKS = [
+  { name: "ONE PIECEカードゲーム 公式サイト", url: "https://www.onepiece-cardgame.com/" },
+  { name: "プレミアムバンダイ（公式通販）", url: "https://p-bandai.jp/" },
   { name: "抽選・再販の情報まとめ（altema）", url: "https://altema.jp/onepiececard/kesen-tyusen" },
   { name: "受け継がれる意志の情報まとめ（altema）", url: "https://altema.jp/onepiececard/uketugarerutyusen" },
   { name: "蒼海の七傑の情報まとめ（altema）", url: "https://altema.jp/onepiececard/soukaityuusen" },
