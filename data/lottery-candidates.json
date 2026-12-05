@@ -1,7 +1,7 @@
 {
-  "checkedAt": "2026-12-05T15:13:59.253Z",
+  "checkedAt": "2026-12-05T15:15:44.800Z",
   "source": "https://www.onepiece-cardgame.com/news/",
-  "status": "skipped",
-  "reason": "robots.txt を読めませんでした（404）",
+  "status": "ok",
+  "reason": "",
   "items": []
 }
