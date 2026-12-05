@@ -126,5 +126,24 @@ fetch("data/lottery-candidates.json", { cache: "no-cache" }).then(r => r.ok ? r.
   });
 })();
 </script>
+<script>
+// 抽選ごとに「Xで投稿」ボタンを付ける（押すと投稿画面が開く。自動投稿はしない）
+document.querySelectorAll("li[data-end]").forEach((li) => {
+  const a = li.querySelector("a");
+  if (!a) return;
+  const m = li.textContent.match(/締切\s*(.+)$/);
+  const deadline = m ? m[1].trim() : "";
+  const name = a.textContent.trim();
+  const text = "【抽選情報】" + name + "\n締切 " + deadline + "\n#ワンピースカード #トレジャーカードマップ";
+  const x = document.createElement("a");
+  x.href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(a.href);
+  x.target = "_blank";
+  x.rel = "noopener";
+  x.className = "x-share";
+  x.textContent = "Xで投稿";
+  li.appendChild(document.createTextNode(" "));
+  li.appendChild(x);
+});
+</script>
 </body>
 </html>

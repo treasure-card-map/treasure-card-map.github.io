@@ -1955,6 +1955,11 @@ function lotteryItem(x, { withStore = true } = {}) {
     lotteryResultRow(x),
     el("div", { class: "acts" }, flag, del));
 }
+// Xの投稿画面を開く（自動投稿はしない。押した人が最後に確認して投稿する）
+function xShareUrl(name, deadline, url) {
+  const text = `【抽選情報】${name}\n締切 ${deadline}\n#ワンピースカード #トレジャーカードマップ`;
+  return `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
+}
 async function openLotteries() {
   const box = el("div", {}, el("p", { class: "small", text: "読み込み中…" }));
   openSheet(el("h2", { text: "🎟 抽選・予約ボード" }),
@@ -1971,9 +1976,13 @@ async function openLotteries() {
       const web = (d.items || []).filter((x) => Date.parse(x.end) > now && Date.parse(x.end) <= limit).sort((a, b) => Date.parse(a.end) - Date.parse(b.end));
       if (web.length) {
         webNodes = [el("p", { class: "small", text: `公式・まとめの抽選：${web.length}件（締切が近い順・締切1か月以内）` }),
-          ...web.map((x) => el("div", { class: "lot-web" },
-            el("a", { href: x.url, target: "_blank", rel: "noopener", text: x.name }),
-            el("p", { class: "meta", text: `締切 ${new Date(Date.parse(x.end)).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}` })))];
+          ...web.map((x) => {
+            const deadline = new Date(Date.parse(x.end)).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+            return el("div", { class: "lot-web" },
+              el("a", { href: x.url, target: "_blank", rel: "noopener", text: x.name }),
+              el("p", { class: "meta", text: `締切 ${deadline}` }),
+              el("a", { class: "btn ghost lot-x", href: xShareUrl(x.name, deadline, x.url), target: "_blank", rel: "noopener", text: "Xで投稿" }));
+          })];
       }
     }
   } catch { /* 読めなくても、お店の抽選は出す */ }
@@ -2712,10 +2721,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition(showMe, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261206a");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261206b");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261206a");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261206b");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
