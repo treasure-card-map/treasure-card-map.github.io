@@ -991,9 +991,9 @@ async function openAdmin() {
   let f = { reports: [], photos: [] }, st = null;
   try { f = await S.backend.adminFlagged(); } catch (e) { console.warn(e); }
   try { const res = await fetch("data/stats.json", { cache: "no-cache" }); if (res.ok) st = await res.json(); } catch { /* まだない */ }
-  let sum = null, uc = null;
-  try { sum = await S.backend.adminSummary(); } catch (e) { console.warn(e); }
-  try { uc = await S.backend.adminUserCounts(); } catch (e) { console.warn(e); }
+  let sum = null, uc = null, ucErr = false, sumErr = false;
+  try { sum = await S.backend.adminSummary(); } catch (e) { console.warn(e); sumErr = true; }
+  try { uc = await S.backend.adminUserCounts(); } catch (e) { console.warn(e); ucErr = true; }
   const repRow = (r) => {
     const s = S.stores.find((x) => x.id === r.storeId);
     const del = el("button", { class: "btn ghost danger", type: "button", text: "🗑 この報告を削除" });
@@ -1017,10 +1017,14 @@ async function openAdmin() {
   openSheet(el("h2", { text: "🛠 運営者の管理画面" }),
     el("h3", { class: "mini-h", text: "📊 いまの数字（運営者だけ）" }),
     el("div", { class: "admin-stats" },
-      el("div", { class: "admin-stat" }, el("span", { class: "k", text: "アプリの登録者数" }), el("b", { text: uc && uc.total != null ? `${uc.total}人` : "-" })),
-      el("div", { class: "admin-stat" }, el("span", { class: "k", text: "本日の新規登録（日本時間）" }), el("b", { text: uc && uc.today != null ? `${uc.today}人` : "-" })),
-      el("div", { class: "admin-stat" }, el("span", { class: "k", text: "報告した人（最近60日）" }), el("b", { text: sum ? `${sum.reporters}人` : "-" })),
-      el("div", { class: "admin-stat" }, el("span", { class: "k", text: "本日の報告件数（日本時間）" }), el("b", { text: sum ? `${sum.todayReports}件` : "-" }))),
+      el("div", { class: "admin-stat admin-total" }, el("span", { class: "k", text: "登録者数（合計）" }),
+        el("b", { text: ucErr ? "取得できません" : uc && uc.total != null ? `${uc.total}人` : "-" }),
+        el("span", { class: "k", text: "ニックネームを決めた人の数" })),
+      el("div", { class: "admin-stat" }, el("span", { class: "k", text: "本日の新規登録（日本時間0時から）" }),
+        el("b", { text: ucErr ? "取得できません" : uc && uc.today != null ? `${uc.today}人` : "-" })),
+      el("div", { class: "admin-stat" }, el("span", { class: "k", text: "報告した人（最近60日）" }), el("b", { text: sumErr ? "取得できません" : sum ? `${sum.reporters}人` : "-" })),
+      el("div", { class: "admin-stat" }, el("span", { class: "k", text: "本日の報告件数（日本時間0時から）" }), el("b", { text: sumErr ? "取得できません" : sum ? `${sum.todayReports}件` : "-" }))),
+    (ucErr || sumErr) ? el("p", { class: "small", text: "取得できない数字があります。通信状態と、運営者としてログインしているかを確認してください。" }) : null,
     el("h3", { class: "mini-h", text: `🚩 通報された報告（${f.reports.length}件）` }),
     ...(f.reports.length ? f.reports.map(repRow) : [el("p", { class: "small", text: "通報された報告はありません。" })]),
     el("h3", { class: "mini-h", text: `🚩 通報された写真（${f.photos.length}件）` }),
