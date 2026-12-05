@@ -1538,8 +1538,19 @@ function rememberItem(name) {
   try { localStorage.setItem(ITEM_KEY, JSON.stringify([name, ...myItems().filter((x) => x !== name)].slice(0, 10))); } catch { /* 保存できなくても動かす */ }
 }
 // みんなの報告で多く使われた商品名ほど上に出す（自分が最近入れた名前は少し優先）
+// これまでに出た ONE PIECE カードのパックの名前（候補として必ず出す）
+const PACK_TITLES = [
+  "ロマンスドーン【OP-01】", "頂上決戦【OP-02】", "強大な敵【OP-03】", "謎の出撃【OP-04】", "新時代の主役【OP-05】",
+  "双璧の覇者【OP-06】", "500年後の未来【OP-07】", "二つの伝説【OP-08】", "新たなる皇帝【OP-09】", "王族の血統【OP-10】",
+  "神速の拳【OP-11】", "師弟の絆【OP-12】", "受け継がれる意志【OP-13】", "蒼海の七傑【OP-14】", "神の島の冒険【OP-15】",
+  "決戦の刻【OP-16】", "世界最強の戦士【OP-17】", "神の支配【OP-18】",
+  "メモリアルコレクション【EB-01】", "EGGHEAD CRISIS【EB-04】", "ヒロインズエディション vol.2【EB-05】", "EAST BLUE【EB-06】",
+  "Anime 25th collection【EP-02】", "ONE PIECE CARD THE BEST【PRB-01】",
+  "スタートデッキ 砂漠の王女と海賊たち【ST-37】", "スタートデッキ バロックワークス【ST-38】",
+];
 function itemSuggestions(typed) {
   const score = new Map();
+  for (const n of PACK_TITLES) score.set(n, 0.5); // パック名は全部候補に入れる（よく使う名前を上に）
   for (const r of S.reports) {
     const n = normItem(r.itemName);
     if (n) score.set(n, (score.get(n) || 0) + 1);
@@ -1548,7 +1559,7 @@ function itemSuggestions(typed) {
   const q = normItem(typed).toLowerCase();
   return [...score.entries()]
     .filter(([n]) => !q || (n.toLowerCase().includes(q) && n.toLowerCase() !== q))
-    .sort((a, b) => b[1] - a[1]).slice(0, 8).map(([n]) => n);
+    .sort((a, b) => b[1] - a[1]).slice(0, 60).map(([n]) => n);
 }
 // カードが置いてある場所のよくある例（タップでメモに入る）
 const PLACE_HINTS = ["レジ横", "レジの後ろの棚", "カード売り場", "店員さんに聞く", "入口の近く", "おもちゃ売り場"];
