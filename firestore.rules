@@ -304,6 +304,22 @@ service cloud.firestore {
       }
     }
 
+    // ---------- みんなの抽選情報（タイトル・締切・URLだけ。承認なしで一覧に出す） ----------
+    match /userLotteries/{id} {
+      function d() { return request.resource.data; }
+      allow read: if true;
+      allow create: if verified()
+        && exactKeys(d(), ['title', 'end', 'url', 'uid', 'nickname', 'createdAt'])
+        && d().uid == request.auth.uid
+        && d().nickname == myNickname()
+        && str(d().title, 1, 60) && okText(d().title)
+        && str(d().url, 12, 300) && d().url.matches('https://.*')
+        && d().end is timestamp && d().end > request.time && d().end < request.time + duration.value(60, 'd')
+        && d().createdAt == request.time;
+      allow update: if false;
+      allow delete: if (verified() && resource.data.uid == request.auth.uid) || isAdmin();
+    }
+
     // ---------- 招待（はじめてニックネームを作ってから1日以内に1回だけ。だれに招待されたか） ----------
     match /invites/{uid} {
       allow read: if true;

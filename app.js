@@ -1960,6 +1960,38 @@ function xShareUrl(name, deadline, url) {
   const text = `【抽選情報】${name}\n締切 ${deadline}\n#ワンピースカード #トレジャーカードマップ`;
   return `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
 }
+function openUserLotteryForm() {
+  if (!ready()) return;
+  const title = el("input", { type: "text", maxlength: "60", placeholder: "例：砂漠の王女と海賊たち（〇〇店）" });
+  const end = el("input", { type: "datetime-local" });
+  const url = el("input", { type: "url", placeholder: "https://..." });
+  const msg = el("p", { class: "small", text: "" });
+  const save = el("button", { class: "btn", type: "button", text: "登録する", onclick: async () => {
+    const t = title.value.trim();
+    const u = url.value.trim();
+    const e = end.value ? Date.parse(end.value + ":00+09:00") : NaN;
+    if (!t) return (msg.textContent = "タイトルを入力してください");
+    if (!e) return (msg.textContent = "締切を入力してください");
+    if (e <= Date.now() || e > Date.now() + 60 * 864e5) return (msg.textContent = "締切は今から60日以内にしてください");
+    if (!/^https:\/\/.{8,}/.test(u)) return (msg.textContent = "URLは https:// で始まるものを入れてください");
+    save.disabled = true;
+    try {
+      await S.backend.addUserLottery({ title: t, end: e, url: u });
+      toast("登録しました");
+      openLotteries();
+    } catch (err) {
+      console.warn(err);
+      save.disabled = false;
+      msg.textContent = "登録できませんでした。ログインと締切の日付を確かめてください。";
+    }
+  } });
+  openSheet(el("h2", { text: "＋ 抽選情報を追加" }),
+    el("p", { class: "sub", text: "タイトル・締切・URLを入れると、みんなに表示されます。公式のページのURLを入れてください。" }),
+    el("label", { text: "タイトル（商品名・店名など）" }), title,
+    el("label", { text: "締切（日本時間）" }), end,
+    el("label", { text: "URL" }), url, msg, save,
+    el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openLotteries }));
+}
 async function openLotteries() {
   const box = el("div", {}, el("p", { class: "small", text: "読み込み中…" }));
   openSheet(el("h2", { text: "🎟 抽選・予約ボード" }),
@@ -1986,11 +2018,34 @@ async function openLotteries() {
       }
     }
   } catch { /* 読めなくても、お店の抽選は出す */ }
+  // みんなの投稿（タイトル・締切・URL。承認なし）
+  let userNodes = [];
+  try {
+    const now = Date.now();
+    const mine = (await S.backend.listUserLotteries()).filter((x) => x.end > now && x.end <= now + 31 * 864e5);
+    if (mine.length) {
+      userNodes = [el("p", { class: "small", text: `みんなの投稿：${mine.length}件（承認なし・締切が近い順）` }),
+        ...mine.map((x) => {
+          const deadline = new Date(x.end).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+          const own = S.user && x.uid === (S.backend.isDemo ? "me" : S.user.uid);
+          const del = own || S.isAdmin ? el("button", { class: "btn ghost", type: "button", text: "🗑 削除", onclick: async () => {
+            if (!confirm("この投稿を削除しますか？")) return;
+            try { await S.backend.deleteUserLottery(x.id); openLotteries(); } catch { toast("削除できませんでした"); }
+          } }) : null;
+          return el("div", { class: "lot-web" },
+            el("a", { href: x.url, target: "_blank", rel: "noopener", text: x.title }),
+            el("p", { class: "meta", text: `締切 ${deadline}・${x.nickname || "ユーザー"}さんの投稿（運営は確認していません）` }),
+            el("a", { class: "btn ghost lot-x", href: xShareUrl(x.title, deadline, x.url), target: "_blank", rel: "noopener", text: "Xで投稿" }),
+            del);
+        })];
+    }
+  } catch (e) { console.warn(e); }
+  const addBtn = el("button", { class: "btn sec", type: "button", text: "＋ 抽選情報を追加", onclick: () => openUserLotteryForm() });
   const list = (await loadLotteries(true)).filter((x) => x.kind !== "event" && x.end >= Date.now() && (x.flags || 0) < HIDE_FLAGS).filter((x) => {
     const s = S.stores.find((v) => v.id === x.storeId);
     return s && (!S.pref || s.pref === S.pref);
   }).sort((a, b) => a.end - b.end); // 締切が近い順
-  box.replaceChildren(...webNodes, ...(list.length ? [el("p", { class: "small", text: `お店で登録された抽選：${list.length}件（締切が近い順）` }), ...list.map((x) => lotteryItem(x))] : [el("p", { class: "small", text: "お店で登録された抽選・予約はまだありません。お店で見つけたら登録してみよう！" })]));
+  box.replaceChildren(addBtn, ...webNodes, ...userNodes, ...(list.length ? [el("p", { class: "small", text: `お店で登録された抽選：${list.length}件（締切が近い順）` }), ...list.map((x) => lotteryItem(x))] : [el("p", { class: "small", text: "お店で登録された抽選・予約はまだありません。お店で見つけたら登録してみよう！" })]));
 }
 function dateInput(v) { return el("input", { type: "date", value: new Date(v + 9 * 3600e3).toISOString().slice(0, 10) }); }
 function openLotteryForm(s) {
@@ -2721,10 +2776,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition(showMe, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261206b");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261206c");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261206b");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261206c");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }

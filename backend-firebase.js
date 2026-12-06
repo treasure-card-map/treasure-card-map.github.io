@@ -225,6 +225,17 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
       await b.commit();
       return { id: ref.id, ...x, uid, nickname: profile.nickname, flags: 0, createdAt: Date.now() };
     },
+    async listUserLotteries() {
+      const q = F.query(F.collection(db, "userLotteries"), F.where("end", ">=", F.Timestamp.fromMillis(Date.now() - 864e5)), F.orderBy("end", "asc"), F.limit(300));
+      const snap = await F.getDocs(q);
+      return snap.docs.map((d) => { const x = d.data(); return { id: d.id, ...x, end: ts(x.end) }; });
+    },
+    async addUserLottery(x) {
+      const uid = auth.currentUser.uid;
+      const ref = F.doc(F.collection(db, "userLotteries"));
+      await F.setDoc(ref, { title: x.title, end: F.Timestamp.fromMillis(x.end), url: x.url, uid, nickname: profile.nickname, createdAt: F.serverTimestamp() });
+    },
+    async deleteUserLottery(id) { await F.deleteDoc(F.doc(db, "userLotteries", id)); },
     async deleteLottery(id) { await F.deleteDoc(F.doc(db, "lotteries", id)); },
     async flagLottery(id) {
       const uid = auth.currentUser.uid;
