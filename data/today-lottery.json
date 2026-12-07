@@ -1,66 +1,116 @@
 {
-  "updatedAt": "2026-12-06T00:50:00+09:00",
-  "note": "まとめサイト・記事の情報。締切と条件は各店舗の公式ページで確認してください。",
-  "items": [
+  "items" : [
     {
-      "name": "砂漠の王女と海賊たち（フタバ図書TSUTAYA Alti福山店）",
-      "end": "2026-12-06T21:00:00+09:00",
-      "url": "https://livepocket.jp/e/33mqu"
+      "end" : "2026-12-09T22:59:00+09:00",
+      "name" : "砂漠の王女と海賊たち（スーパーブックス新白河店）",
+      "url" : "https:\/\/livepocket.jp\/e\/02n4j"
     },
     {
-      "name": "バロックワークス（フタバ図書TSUTAYA Alti福山店）",
-      "end": "2026-12-06T21:00:00+09:00",
-      "url": "https://livepocket.jp/e/ng1o2"
+      "end" : "2026-12-10T23:00:00+09:00",
+      "name" : "神の支配（プレミアムバンダイ）",
+      "url" : "https:\/\/p-bandai.jp\/item\/item-1000262408\/"
     },
     {
-      "name": "砂漠の王女と海賊たち（TSUTAYA Trading Card 錦糸町店）",
-      "end": "2026-12-06T21:00:00+09:00",
-      "url": "https://livepocket.jp/e/196wi"
+      "end" : "2026-12-10T23:59:00+09:00",
+      "name" : "EAST BLUE（ファミマオンライン）",
+      "url" : "https:\/\/famima-online.family.co.jp\/item?itemCode=100164041879616010"
     },
     {
-      "name": "砂漠の王女と海賊たち（蔦屋書店茂原店）",
-      "end": "2026-12-06T22:00:00+09:00",
-      "url": "https://livepocket.jp/e/o4ina"
+      "end" : "2026-12-11T23:59:00+09:00",
+      "name" : "砂漠の王女と海賊たち（竜のしっぽ姫路店）",
+      "url" : "https:\/\/ryuunoshippo.membercard.jp\/"
     },
     {
-      "name": "神の支配（古本市場柏豊四季店）",
-      "end": "2026-12-06T22:00:00+09:00",
-      "url": "https://livepocket.jp/e/j007w"
+      "end" : "2026-12-11T23:59:00+09:00",
+      "name" : "バロックワークス（竜のしっぽ姫路店）",
+      "url" : "https:\/\/ryuunoshippo.membercard.jp\/"
     },
     {
-      "name": "受け継がれる意志（TSUTAYA Trading Card 伊勢丘）",
-      "end": "2026-12-06T23:00:00+09:00",
-      "url": "https://livepocket.jp/e/7iznf"
+      "end" : "2026-12-11T23:59:00+09:00",
+      "name" : "砂漠の王女と海賊たち（竜のしっぽ大阪梅田店）",
+      "url" : "https:\/\/ryuunoshippo.membercard.jp\/"
     },
     {
-      "name": "ヒロインズエディション vol.2（トレカステーションTSUTAYAハレノテラス東大宮店）",
-      "end": "2026-12-06T23:59:00+09:00",
-      "url": "https://livepocket.jp/e/0o0i8"
+      "end" : "2026-12-11T23:59:00+09:00",
+      "name" : "バロックワークス（竜のしっぽ大阪梅田店）",
+      "url" : "https:\/\/ryuunoshippo.membercard.jp\/"
     },
     {
-      "name": "砂漠の王女と海賊たち（麦わらストア 熊本店）",
-      "end": "2026-12-06T23:59:00+09:00",
-      "url": "https://livepocket.jp/e/p_4yt"
+      "end" : "2026-12-11T23:59:00+09:00",
+      "name" : "砂漠の王女と海賊たち（竜のしっぽ梅田NU茶屋町店）",
+      "url" : "https:\/\/ryuunoshippo.membercard.jp\/"
     },
     {
-      "name": "バロックワークス（麦わらストア あべの店）",
-      "end": "2026-12-06T23:59:00+09:00",
-      "url": "https://livepocket.jp/e/8kwy2"
+      "end" : "2026-12-11T23:59:00+09:00",
+      "name" : "バロックワークス（竜のしっぽ梅田NU茶屋町店）",
+      "url" : "https:\/\/ryuunoshippo.membercard.jp\/"
     },
     {
-      "name": "砂漠の王女と海賊たち、バロックワークス（イオン北海道）",
-      "end": "2026-12-06T23:59:00+09:00",
-      "url": "https://www.aeon-hokkaido.jp/iaeonapp/campaign/2612_optcg/"
+      "end" : "2026-12-11T23:59:00+09:00",
+      "name" : "砂漠の王女と海賊たち（竜のしっぽ布施店）",
+      "url" : "https:\/\/ryuunoshippo.membercard.jp\/"
     },
     {
-      "name": "ファミマオンライン：エクストラブースター EAST BLUE【EB-06】（WEB抽選・メルマガ会員限定）",
-      "end": "2026-12-10T23:59:00+09:00",
-      "url": "https://famima-online.family.co.jp/item?itemCode=100164041879616010"
+      "end" : "2026-12-11T23:59:00+09:00",
+      "name" : "バロックワークス（竜のしっぽ布施店）",
+      "url" : "https:\/\/ryuunoshippo.membercard.jp\/"
     },
     {
-      "name": "プレミアムバンダイ：ブースターパック 神の支配【OP-18】（WEB抽選）",
-      "end": "2026-12-10T23:00:00+09:00",
-      "url": "https://p-bandai.jp/item/item-1000262408/"
+      "end" : "2026-12-13T21:59:00+09:00",
+      "name" : "砂漠の王女と海賊たち（TSUTAYA大安寺店）",
+      "url" : "https:\/\/livepocket.jp\/e\/l9x_4"
+    },
+    {
+      "end" : "2026-12-13T21:59:00+09:00",
+      "name" : "バロックワークス（TSUTAYA大安寺店）",
+      "url" : "https:\/\/livepocket.jp\/e\/krrf9"
+    },
+    {
+      "end" : "2026-12-13T23:59:00+09:00",
+      "name" : "砂漠の王女と海賊たち（TSUTAYA中津店）",
+      "url" : "https:\/\/livepocket.jp\/e\/5jv1t"
+    },
+    {
+      "end" : "2026-12-13T23:59:00+09:00",
+      "name" : "バロックワークス（TSUTAYA中津店）",
+      "url" : "https:\/\/livepocket.jp\/e\/68f-i"
+    },
+    {
+      "end" : "2026-12-13T23:59:00+09:00",
+      "name" : "砂漠の王女と海賊たち（オレタン福岡天神店）",
+      "url" : "https:\/\/oretan.membercard.jp\/lottery?search_store_id=119"
+    },
+    {
+      "end" : "2026-12-13T23:59:00+09:00",
+      "name" : "バロックワークス（オレタン福岡天神店）",
+      "url" : "https:\/\/oretan.membercard.jp\/lottery?search_store_id=119"
+    },
+    {
+      "end" : "2026-12-14T22:00:00+09:00",
+      "name" : "受け継がれる意志（MINT沖縄店）",
+      "url" : "https:\/\/forms.gle\/hdG6eJd3dpn1mPG39"
+    },
+    {
+      "end" : "2026-12-14T22:00:00+09:00",
+      "name" : "世界最強の戦士（MINT沖縄店）",
+      "url" : "https:\/\/forms.gle\/hdG6eJd3dpn1mPG39"
+    },
+    {
+      "end" : "2026-12-16T23:00:00+09:00",
+      "name" : "世界最強の戦士（プレミアムバンダイ）",
+      "url" : "https:\/\/p-bandai.jp\/item\/item-1000262399\/"
+    },
+    {
+      "end" : "2026-12-17T20:00:00+09:00",
+      "name" : "砂漠の王女と海賊たち（トーナメントセンターバトロコ札幌大通）",
+      "url" : "https:\/\/forms.gle\/4eieCPeyCmCmxJ5i7"
+    },
+    {
+      "end" : "2026-12-17T20:00:00+09:00",
+      "name" : "バロックワークス（トーナメントセンターバトロコ札幌大通）",
+      "url" : "https:\/\/forms.gle\/4eieCPeyCmCmxJ5i7"
     }
-  ]
+  ],
+  "note" : "まとめサイト・記事の情報。締切と条件は各店舗の公式ページで確認してください。",
+  "updatedAt" : "2026-12-08T00:05:00+09:00"
 }
