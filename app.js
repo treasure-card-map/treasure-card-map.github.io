@@ -675,6 +675,27 @@ async function photoToIcon(file) {
     return out;
   } finally { URL.revokeObjectURL(url); }
 }
+// ---------- ホーム画面に追加（Android・PCは1タップ。iPhoneは手順を案内） ----------
+let installPrompt = null;
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; });
+function isInstalled() {
+  return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+}
+function addToHome() {
+  if (isInstalled()) return toast("もうホーム画面にあります");
+  if (installPrompt) {
+    installPrompt.prompt();
+    installPrompt.userChoice.finally(() => { installPrompt = null; });
+    return;
+  }
+  openSheet(el("h2", { text: "📲 ホーム画面に追加" }),
+    el("p", { class: "sub", text: "iPhoneは、次の手順で追加できます。（Safariで開いているときだけ）" }),
+    el("ol", {},
+      el("li", { text: "画面の下の「共有」ボタン（四角から矢印が出ているマーク）を押す" }),
+      el("li", { text: "「ホーム画面に追加」を選ぶ" }),
+      el("li", { text: "「追加」を押す。ホーム画面に「トレカマップ」が出ます" })),
+    el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openAccount }));
+}
 function openProfileEdit() {
   if (!ready()) return;
   let icon = "";
@@ -728,7 +749,8 @@ async function openAccount() {
   openSheet(el("h2", { text: S.user.nickname }), titleLine, el("p", { class: "sub", text: "報告1回＝10pt、👍1つ＝5pt、開拓1店＝20pt、招待1人＝30pt、ミッション1つ＝5pt" }), stat,
     el("h3", { class: "mini-h", text: "🎖 バッジ" }), badgeBox,
     el("button", { class: "btn sec", type: "button", text: "🎁 友だちを招待（30pt）", onclick: openInvite }),
-    el("button", { class: "btn ghost", type: "button", text: "✏️ アイコンと自己紹介を変える", onclick: openProfileEdit }), nick, out,
+    el("button", { class: "btn ghost", type: "button", text: "✏️ アイコンと自己紹介を変える", onclick: openProfileEdit }),
+    el("button", { class: "btn ghost", type: "button", text: "📲 ホーム画面に追加", onclick: addToHome }), nick, out,
     el("button", { class: "btn ghost", type: "button", text: "🏆 月間ランキング・表彰", onclick: openRanking }),
     el("button", { class: "btn ghost", type: "button", text: "🏴 開拓者ランキング", onclick: openPioneers }),
     S.isAdmin ? el("button", { class: "btn sec admin", type: "button", text: "🛠 運営者の管理画面", onclick: openAdmin }) : null, aboutLink(), del,
