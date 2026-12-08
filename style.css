@@ -528,3 +528,8 @@ html[data-tone=gray] .bottom-nav{background:#4b5563;border-top:2px solid #9ca3af
 
 /* ---- 更新ボタン（20261209j） ---- */
 .reload-btn { font-size: 18px; line-height: 1; padding: 6px 10px; margin-right: 6px; }
+
+/* ---- 左下のロゴ・ログインの横の称号（20261209k） ---- */
+.corner-logo { position: fixed; left: 10px; bottom: 12px; width: 40px; height: 40px; border-radius: 9px; box-shadow: 0 2px 6px #0005; z-index: 400; pointer-events: none; opacity: .92; }
+.top-title { align-self: center; max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 700; color: #b45309; margin-right: 6px; }
+.top-title[hidden] { display: none; }
