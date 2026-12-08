@@ -433,3 +433,6 @@ body.has-strip .demo-banner{top:150px}
 .icon-emoji{font-size:44px}
 
 .acct-icon{width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:4px}
+
+/* 上の欄をすっきりさせる：「周辺」「未登録をかくす」を画面から隠す（機能はそのまま残す） */
+#placesMode,#hideUnregBtn{display:none!important}
