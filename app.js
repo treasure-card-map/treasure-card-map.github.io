@@ -697,6 +697,44 @@ function initHomeBanner() {
     try { localStorage.setItem("homeBannerOff", "1"); } catch { /* ok */ }
   };
 }
+// ---------- 近くの在庫のお知らせ（アプリを開いている間だけ・この端末の中だけで計算） ----------
+const NEAR_KEY = "nearAlertOn", NEAR_M = 500;
+const nearAlerted = new Map(); // お店ID → 最後に知らせた時刻（同じお店は3時間に1回まで）
+let nearAudio = null;
+function nearAlertOn() { try { return localStorage.getItem(NEAR_KEY) === "1"; } catch { return false; } }
+function beepNear() {
+  try {
+    if (!nearAudio) nearAudio = new (window.AudioContext || window.webkitAudioContext)();
+    const o = nearAudio.createOscillator(), g = nearAudio.createGain();
+    o.frequency.value = 880; g.gain.value = 0.25;
+    o.connect(g); g.connect(nearAudio.destination);
+    o.start(); o.stop(nearAudio.currentTime + 0.5);
+  } catch { /* 音が出せなくても、画面の表示は出す */ }
+  try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch { /* ok */ }
+}
+function checkNearbyAlert() {
+  if (!nearAlertOn() || !S.myPos) return;
+  const hits = latestNearby(NEAR_M / 1000, "in");
+  for (const h of hits) {
+    const last = nearAlerted.get(h.s.id) || 0;
+    if (Date.now() - last < 3 * 3600e3) continue;
+    nearAlerted.set(h.s.id, Date.now());
+    beepNear();
+    toast(`📍 近くに在庫有り：${h.s.name}（約${Math.round(h.d * 1000)}m）`);
+    return;
+  }
+}
+function toggleNearAlert() {
+  const on = !nearAlertOn();
+  try { localStorage.setItem(NEAR_KEY, on ? "1" : "0"); } catch { /* ok */ }
+  if (on) {
+    // iPhoneは、音を出すのに画面のタップが必要なので、ここで準備する
+    try { if (!nearAudio) nearAudio = new (window.AudioContext || window.webkitAudioContext)(); if (nearAudio.resume) nearAudio.resume(); } catch { /* ok */ }
+    if (!navigator.geolocation) toast("この端末では現在地が使えません");
+    else toast("近くの在庫を、画面を開いている間お知らせします");
+  } else toast("近くのお知らせを止めました");
+  openAccount();
+}
 function addToHome() {
   if (isInstalled()) return toast("もうホーム画面にあります");
   if (installPrompt) {
@@ -771,7 +809,8 @@ async function openAccount() {
     el("h3", { class: "mini-h", text: "🎖 バッジ" }), badgeBox,
     el("button", { class: "btn sec", type: "button", text: "🎁 友だちを招待（30pt）", onclick: openInvite }),
     el("button", { class: "btn ghost", type: "button", text: "✏️ アイコンと自己紹介を変える", onclick: openProfileEdit }),
-    el("button", { class: "btn ghost", type: "button", text: "📲 ホーム画面に追加", onclick: addToHome }), nick, out,
+    el("button", { class: "btn ghost", type: "button", text: "📲 ホーム画面に追加", onclick: addToHome }),
+    el("button", { class: "btn ghost", type: "button", text: nearAlertOn() ? "📍 近くの在庫のお知らせ：ON（タップでOFF）" : "📍 近くの在庫のお知らせ：OFF（タップでON）", onclick: toggleNearAlert }), nick, out,
     el("button", { class: "btn ghost", type: "button", text: "🏆 月間ランキング・表彰", onclick: openRanking }),
     el("button", { class: "btn ghost", type: "button", text: "🏴 開拓者ランキング", onclick: openPioneers }),
     S.isAdmin ? el("button", { class: "btn sec admin", type: "button", text: "🛠 運営者の管理画面", onclick: openAdmin }) : null, aboutLink(), del,
@@ -2937,7 +2976,7 @@ async function main() {
   enableSheetSwipe($("#sheet"), closeSheet);
   locate(true);
   // 歩いて動いたら青い点もついてくる（地図は動かさない）
-  if (navigator.geolocation) navigator.geolocation.watchPosition(showMe, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
+  if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
     const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261208c");
