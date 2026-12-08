@@ -152,6 +152,25 @@ async function main() {
   }
   console.log(`通知：${sent}件送信、期限切れ${gone}件、読めない宛先${bad}件`);
 
+  // 👥 フォローされたお知らせ：前回からあとに新しくフォローされた人に、通知の宛先があれば送る
+  // （通知をオンにしていない人には、宛先がないので何も送らない）
+  const newFollows = await runQuery("follows", ["follower", "followee", "followerNickname", "createdAt"], since, now);
+  if (newFollows.length) {
+    const subsByUid = new Map((await listSubs()).map((x) => [x.id, x]));
+    let fsent = 0;
+    for (const f of newFollows) {
+      const sub = subsByUid.get(f.followee);
+      if (!sub || !f.followee || dead.has(hash(sub.id + sub.at))) continue;
+      let data;
+      try { data = await openBox(sub.box, privKey); } catch { continue; }
+      if (!data.s?.endpoint) continue;
+      const payload = JSON.stringify({ title: "👥 フォローされました", body: `${f.followerNickname || "名無し"}さんがあなたをフォローしました`, url: APP_URL, tag: "follow" });
+      try { await webpush.sendNotification(data.s, payload, { TTL: 24 * 3600, urgency: "low" }); fsent++; }
+      catch (e) { if (e.statusCode === 404 || e.statusCode === 410) dead.add(hash(sub.id + sub.at)); }
+    }
+    console.log(`フォローの通知：${fsent}件送信（新しいフォロー${newFollows.length}件）`);
+  }
+
   // ☀️ 朝のまとめ：日本時間の7〜9時に1日1回だけ。登録した場所から決めた距離以内の「在庫あり」のお店の数
   const jst = new Date(Date.now() + 9 * 3600e3);
   const today = jst.toISOString().slice(0, 10);

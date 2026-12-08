@@ -78,9 +78,9 @@ service cloud.firestore {
       }
       allow read: if isMe(uid);
       allow create, update: if verified() && isMe(uid)
-        && request.resource.data.keys().hasOnly(['lastReport', 'lastStore', 'lastPhoto', 'lastLottery', 'lastPull', 'lastQa', 'lastFeedback'])
+        && request.resource.data.keys().hasOnly(['lastReport', 'lastStore', 'lastPhoto', 'lastLottery', 'lastPull', 'lastQa', 'lastFeedback', 'lastReview'])
         && stampOk('lastReport', 5) && stampOk('lastStore', 5) && stampOk('lastPhoto', 60) && stampOk('lastLottery', 60)
-        && stampOk('lastPull', 30) && stampOk('lastQa', 30) && stampOk('lastFeedback', 60);
+        && stampOk('lastPull', 30) && stampOk('lastQa', 30) && stampOk('lastFeedback', 60) && stampOk('lastReview', 30);
       allow delete: if false;
     }
 
@@ -230,6 +230,70 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/photos/$(photoId)).data.uid == request.auth.uid;
       allow update: if false;
       allow delete: if (verified() && resource.data.uid == request.auth.uid) || isAdmin();
+    }
+
+    // ---------- レビュー（お店のシングルカードの写真つき） ----------
+    // 写真は reviews/{id}/images/{0か1} に入れる（1レビューにつき2枚まで）
+    match /reviews/{reviewId} {
+      function d() { return request.resource.data; }
+      allow read: if true;
+      allow create: if verified()
+        && exactKeys(d(), ['storeId', 'uid', 'nickname', 'text', 'photoCount', 'flags', 'createdAt'])
+        && d().uid == request.auth.uid
+        && d().nickname == myNickname()
+        && d().storeId is string && exists(/databases/$(database)/documents/stores/$(d().storeId))
+        && str(d().text, 1, 200) && okText(d().text)
+        && d().photoCount is int && d().photoCount >= 0 && d().photoCount <= 2
+        && d().flags == 0
+        && d().createdAt == request.time
+        && stamped('lastReview');
+      // 他人ができるのは通報の+1だけ（1人1回）。自分のレビューは削除できる
+      allow update: if verified()
+        && d().diff(resource.data).affectedKeys().hasOnly(['flags'])
+        && d().flags == resource.data.flags + 1
+        && resource.data.uid != request.auth.uid
+        && !exists(/databases/$(database)/documents/reviews/$(reviewId)/flags/$(request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/reviews/$(reviewId)/flags/$(request.auth.uid));
+      allow delete: if (verified() && resource.data.uid == request.auth.uid) || isAdmin();
+
+      match /flags/{uid} {
+        allow read: if isMe(uid);
+        allow create: if verified() && isMe(uid)
+          && exactKeys(request.resource.data, ['createdAt']) && request.resource.data.createdAt == request.time
+          && getAfter(/databases/$(database)/documents/reviews/$(reviewId)).data.flags
+             == get(/databases/$(database)/documents/reviews/$(reviewId)).data.flags + 1;
+        allow update, delete: if false;
+      }
+
+      // 写真（1枚ずつ。ファイル名は 0 か 1 だけ）。レビューと同じ書き込みで作る
+      match /images/{n} {
+        allow read: if true;
+        allow create: if verified() && (n == '0' || n == '1')
+          && exactKeys(request.resource.data, ['data'])
+          && jpeg(request.resource.data.data, 300000)
+          && getAfter(/databases/$(database)/documents/reviews/$(reviewId)).data.uid == request.auth.uid;
+        allow update: if false;
+        allow delete: if (verified() && get(/databases/$(database)/documents/reviews/$(reviewId)).data.uid == request.auth.uid) || isAdmin();
+      }
+    }
+
+    // ---------- フォロー（だれが・だれをフォローしたか） ----------
+    // ID は「フォローする人_フォローされる人」。同じ組み合わせは1つだけ
+    match /follows/{followId} {
+      function d() { return request.resource.data; }
+      allow read: if true;
+      allow create: if verified()
+        && exactKeys(d(), ['follower', 'followee', 'followerNickname', 'followeeNickname', 'createdAt'])
+        && d().follower == request.auth.uid
+        && d().followee is string && d().followee != request.auth.uid
+        && followId == request.auth.uid + '_' + d().followee
+        && exists(/databases/$(database)/documents/users/$(d().followee))
+        && d().followerNickname == myNickname()
+        && str(d().followeeNickname, 1, 20)
+        && d().createdAt == request.time;
+      // 自分がしたフォローだけ、やめられる（ログインしていれば確認メールは不要）
+      allow delete: if signedIn() && resource.data.follower == request.auth.uid;
+      allow update: if false;
     }
 
     // ---------- 運営者の名簿（読むのは本人だけ。書きこみはFirebaseの管理画面からだけ） ----------

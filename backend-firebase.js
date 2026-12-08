@@ -464,5 +464,70 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
       const d = agg.data();
       return { reports: d.n || 0, likes: d.likes || 0 };
     },
+    // ----- レビュー（お店のシングルカードの写真つき。写真は reviews/{id}/images に1枚ずつ） -----
+    async listStoreReviews(storeId) {
+      const snap = await F.getDocs(F.query(F.collection(db, "reviews"), F.where("storeId", "==", storeId), F.limit(100)));
+      return snap.docs.map((d) => ({ id: d.id, ...d.data(), createdAt: ts(d.data().createdAt) })).sort((a, b) => b.createdAt - a.createdAt);
+    },
+    // 履歴：並べ替えは端末の中で行う（複合インデックスを作らなくてよいように）
+    async listUserReviews(uid) {
+      const snap = await F.getDocs(F.query(F.collection(db, "reviews"), F.where("uid", "==", uid), F.limit(200)));
+      return snap.docs.map((d) => ({ id: d.id, ...d.data(), createdAt: ts(d.data().createdAt) })).sort((a, b) => b.createdAt - a.createdAt);
+    },
+    async reviewImages(id) {
+      const snap = await F.getDocs(F.collection(db, "reviews", id, "images"));
+      return snap.docs.map((d) => d.data().data);
+    },
+    // レビューと写真は同じ書き込みでまとめて送る（片方だけ残らないように）
+    async addReview({ storeId, text, photos }) {
+      const uid = auth.currentUser.uid;
+      const ref = F.doc(F.collection(db, "reviews"));
+      const data = { storeId, uid, nickname: profile.nickname, text, photoCount: photos.length, flags: 0, createdAt: F.serverTimestamp() };
+      const b = F.writeBatch(db);
+      b.set(F.doc(db, "rateLimits", uid), { lastReview: F.serverTimestamp() }, { merge: true });
+      b.set(ref, data);
+      photos.forEach((p, i) => b.set(F.doc(db, "reviews", ref.id, "images", String(i)), { data: p }));
+      await b.commit();
+      return { id: ref.id, ...data, createdAt: Date.now() };
+    },
+    async deleteReview(id) {
+      const imgs = await F.getDocs(F.collection(db, "reviews", id, "images"));
+      const b = F.writeBatch(db);
+      imgs.docs.forEach((d) => b.delete(d.ref));
+      b.delete(F.doc(db, "reviews", id));
+      await b.commit();
+    },
+    // ----- 公開プロフィール（ほかの人のページ） -----
+    async getPublicProfileOf(uid) {
+      const snap = await F.getDoc(F.doc(db, "publicProfiles", uid));
+      return snap.exists() ? { icon: "", bio: "", character: "", ...snap.data() } : { icon: "", bio: "", character: "" };
+    },
+    // ----- フォロー（ID は「フォローする人_フォローされる人」） -----
+    async follow(followee, followeeNickname) {
+      const uid = auth.currentUser.uid;
+      await F.setDoc(F.doc(db, "follows", `${uid}_${followee}`), { follower: uid, followee, followerNickname: profile.nickname, followeeNickname: followeeNickname || "名無し", createdAt: F.serverTimestamp() });
+    },
+    async unfollow(followee) {
+      await F.deleteDoc(F.doc(db, "follows", `${auth.currentUser.uid}_${followee}`));
+    },
+    async isFollowing(uid) {
+      const snap = await F.getDoc(F.doc(db, "follows", `${auth.currentUser.uid}_${uid}`));
+      return snap.exists();
+    },
+    async listMyFollows() {
+      const snap = await F.getDocs(F.query(F.collection(db, "follows"), F.where("follower", "==", auth.currentUser.uid), F.limit(500)));
+      return snap.docs.map((d) => ({ uid: d.data().followee, nickname: d.data().followeeNickname || "名無し" }));
+    },
+    async listFollowers(uid) {
+      const snap = await F.getDocs(F.query(F.collection(db, "follows"), F.where("followee", "==", uid), F.limit(500)));
+      return snap.docs.map((d) => ({ uid: d.data().follower, nickname: d.data().followerNickname || "名無し" }));
+    },
+    async followCounts(uid) {
+      const [a, b] = await Promise.all([
+        F.getCountFromServer(F.query(F.collection(db, "follows"), F.where("followee", "==", uid))),
+        F.getCountFromServer(F.query(F.collection(db, "follows"), F.where("follower", "==", uid))),
+      ]);
+      return { followers: a.data().count, following: b.data().count };
+    },
   };
 }

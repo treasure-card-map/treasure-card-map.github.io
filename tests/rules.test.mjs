@@ -216,6 +216,36 @@ await t("改善点は運営者以外読めない", assertFails(getDocs(collectio
 await t("改善点にURLは拒否", assertFails(fb(erin, "erin", "エリン", { text: "https://spam.example" })));
 await t("想定外の場所は読めない", assertFails(getDoc(doc(guest, "admin/secret"))));
 
+// ---- フォロー ----
+await env.withSecurityRulesDisabled(async (c) => {
+  await setDoc(doc(c.firestore(), "users/bob"), { nickname: "ボブ", createdAt: new Date() });
+});
+const follow = (db, id, over = {}) => setDoc(doc(db, `follows/${id}`), { follower: "bob", followee: "alice", followerNickname: "ボブ", followeeNickname: "アリス", createdAt: serverTimestamp(), ...over });
+await t("フォローできる", assertSucceeds(follow(bob, "bob_alice")));
+await t("フォローのIDがちがうと拒否", assertFails(follow(bob, "xxx")));
+await t("自分自身はフォローできない", assertFails(follow(alice, "alice_alice", { follower: "alice", followee: "alice" })));
+await t("いないユーザーはフォローできない", assertFails(follow(bob, "bob_nobody", { followee: "nobody" })));
+await t("ほかの人のフォローは消せない", assertFails(deleteDoc(doc(alice, "follows/bob_alice"))));
+await t("自分のフォローは消せる", assertSucceeds(deleteDoc(doc(bob, "follows/bob_alice"))));
+await t("フォロー一覧は誰でも見られる", assertSucceeds(getDocs(collection(guest, "follows"))));
+// ---- レビュー（写真つき） ----
+const review = (db, id, over = {}, photos = {}) => {
+  const b = writeBatch(db);
+  b.set(doc(db, "rateLimits", "bob"), { lastReview: serverTimestamp() }, { merge: true });
+  b.set(doc(db, "reviews", id), { storeId: "s1", uid: "bob", nickname: "ボブ", text: "棚に並んでいました", photoCount: 0, flags: 0, createdAt: serverTimestamp(), ...over });
+  for (const [n, d] of Object.entries(photos)) b.set(doc(db, "reviews", id, "images", n), { data: d });
+  return b.commit();
+};
+const JPG = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
+await t("URL入りのレビューは拒否", assertFails(review(bob, "R0", { text: "https://spam" })));
+await t("写真を3枚つけるレビューは拒否", assertFails(review(bob, "R0", { photoCount: 3 })));
+await t("写真の名前が0・1以外は拒否", assertFails(review(bob, "R1", { photoCount: 1 }, { 5: JPG })));
+await t("PNGの写真は拒否", assertFails(review(bob, "R1", { photoCount: 1 }, { 0: "data:image/png;base64,AAAA" })));
+await t("写真つきレビューはOK", assertSucceeds(review(bob, "R1", { photoCount: 2 }, { 0: JPG, 1: JPG })));
+await t("30秒以内の2件目のレビューは拒否", assertFails(review(bob, "R2")));
+await t("ほかの人は写真を消せない", assertFails(deleteDoc(doc(alice, "reviews/R1/images/0"))));
+await t("レビューは誰でも見られる", assertSucceeds(getDoc(doc(guest, "reviews/R1/images/0"))));
+
 for (const r of results) console.log(r.join(" "));
 await env.cleanup();
 process.exit(results.some((r) => r[0] === "NG ") ? 1 : 0);

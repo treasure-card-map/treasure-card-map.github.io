@@ -831,7 +831,7 @@ function openProfileEdit() {
 }
 async function openAccount() {
   if (!S.user || !S.user.emailVerified || !S.user.nickname) return void ready();
-  const stat = el("div", { class: "stat" }, el("div", {}, el("b", { text: "…" }), "報告"), el("div", {}, el("b", { text: "…" }), "もらった👍"), el("div", {}, el("b", { text: "…" }), "開拓"), el("div", {}, el("b", { text: "…" }), "ポイント"));
+  const stat = el("div", { class: "stat" }, el("div", {}, el("b", { text: "…" }), "報告"), el("div", {}, el("b", { text: "…" }), "もらった👍"), el("div", {}, el("b", { text: "…" }), "開拓"), el("div", {}, el("b", { text: "…" }), "ベリー"));
   const nick = el("button", { class: "btn ghost", type: "button", text: "ニックネームを変える" });
   const out = el("button", { class: "btn ghost", type: "button", text: "ログアウト" });
   const del = el("button", { class: "btn ghost danger", type: "button", text: "アカウントを削除" });
@@ -839,19 +839,20 @@ async function openAccount() {
   out.onclick = busy(out, async () => { await S.backend.signOut(); closeSheet(); toast("ログアウトしました"); });
   del.onclick = openDeleteAccount;
   const titleLine = el("p", { class: "title-line", text: "称号を読み込み中…" });
-  const ptBig = el("p", { class: "pt-big", text: "合計 … pt" });
+  const ptBig = el("p", { class: "pt-big", text: "合計 … ベリー" });
   const ptFill = el("div", { class: "pt-fill" });
   const ptBar = el("div", { class: "pt-bar", role: "progressbar", "aria-label": "次の称号までの進み具合" }, ptFill);
   const ptNext = el("p", { class: "pt-next", text: "" });
   const badgeBox = el("div", { class: "badges" });
   const shareLine = el("button", { class: "btn ghost", type: "button", text: "📸 インスタでシェア", onclick: () => openInstaShare(openAccount) });
-  openSheet(el("h2", { text: S.user.nickname }), titleLine, ptBig, ptBar, ptNext, el("p", { class: "sub", text: "報告1回＝10pt、👍1つ＝5pt、開拓1店＝20pt、招待1人＝30pt、ミッション1つ＝5pt、インスタでシェア＝100pt（1回・1日後）" }), stat, shareLine,
+  openSheet(el("h2", { text: S.user.nickname }), titleLine, ptBig, ptBar, ptNext, el("p", { class: "sub", text: "報告1回＝10ベリー、👍1つ＝5ベリー、開拓1店＝20ベリー、招待1人＝30ベリー、ミッション1つ＝5ベリー、インスタでシェア＝100ベリー（1回・1日後）" }), stat, shareLine,
     el("h3", { class: "mini-h", text: "🎖 バッジ" }), badgeBox,
     el("button", { class: "btn sec", type: "button", text: welcomeSeen() ? "💌 運営からのメッセージ・改善点を送る" : "💌 運営からのメッセージ（未読 1）", onclick: openWelcome }),
-    el("button", { class: "btn sec", type: "button", text: "🎁 友だちを招待（30pt）", onclick: openInvite }),
+    el("button", { class: "btn sec", type: "button", text: "🎁 友だちを招待（30ベリー）", onclick: openInvite }),
     el("button", { class: "btn ghost", type: "button", text: "✏️ アイコンと自己紹介を変える", onclick: openProfileEdit }),
     el("button", { class: "btn ghost", type: "button", text: "📲 ホーム画面に追加", onclick: addToHome }),
     el("button", { class: "btn ghost", type: "button", text: nearAlertOn() ? "📍 近くの在庫のお知らせ：ON（タップでOFF）" : "📍 近くの在庫のお知らせ：OFF（タップでON）", onclick: toggleNearAlert }), nick, out,
+    el("button", { class: "btn ghost", type: "button", text: "🗂 自分のレビュー履歴", onclick: () => openUserPage(S.user.uid) }),
     el("button", { class: "btn ghost", type: "button", text: "🏆 月間ランキング・表彰", onclick: openRanking }),
     el("button", { class: "btn ghost", type: "button", text: "🏴 開拓者ランキング", onclick: openPioneers }),
     S.isAdmin ? el("button", { class: "btn sec admin", type: "button", text: "🛠 運営者の管理画面", onclick: openAdmin }) : null, aboutLink(), del,
@@ -871,12 +872,12 @@ async function openAccount() {
     saveMyTitle(pt);
     b[3].textContent = pt;
     const t = titleFor(pt);
-    titleLine.textContent = t.next ? `${t.icon} ${t.name}（次の「${t.next.name}」まであと${t.next.pt - pt}pt）` : `${t.icon} ${t.name}`;
-    ptBig.textContent = `合計 ${pt} pt`;
+    titleLine.textContent = t.next ? `${t.icon} ${t.name}（次の「${t.next.name}」まであと${t.next.pt - pt}ベリー）` : `${t.icon} ${t.name}`;
+    ptBig.textContent = `合計 ${pt} ベリー`;
     const pct = t.next ? Math.max(0, Math.min(100, ((pt - t.pt) / (t.next.pt - t.pt)) * 100)) : 100;
     ptFill.style.width = `${Math.round(pct)}%`;
     ptBar.setAttribute("aria-valuenow", String(Math.round(pct)));
-    ptNext.textContent = t.next ? `次の称号「${t.next.icon} ${t.next.name}」まであと ${t.next.pt - pt} pt（${Math.round(pct)}%）` : "いまの最高の称号です！";
+    ptNext.textContent = t.next ? `次の称号「${t.next.icon} ${t.next.name}」まであと ${t.next.pt - pt} ベリー（${Math.round(pct)}%）` : "いまの最高の称号です！";
     let times = [];
     try { times = await S.backend.myReportTimes(); } catch { /* 読めなくてもバッジは出す */ }
     const streak = bestStreak(times);
@@ -938,7 +939,7 @@ function openWelcome() {
     el("button", { class: "btn ghost", type: "button", text: "とじる", onclick: closeSheet }));
 }
 
-// ---------- 右上に出す自分の称号（ポイントから決める。30分ごとに読み直す） ----------
+// ---------- 右上に出す自分の称号（ベリーから決める。30分ごとに読み直す） ----------
 const titleKey = () => `opmap-title-${S.backend?.isDemo ? "me" : S.user?.uid || ""}`;
 function myTitle() { try { const t = JSON.parse(localStorage.getItem(titleKey()) || "null"); return t && t.icon && t.name ? t : null; } catch { return null; } }
 function saveMyTitle(pt) {
@@ -1286,13 +1287,151 @@ function openFollowing() {
   const ids = Object.keys(S.follows);
   const reps = S.reports.filter((r) => S.follows[r.uid] && (r.flags || 0) < HIDE_FLAGS).slice(0, 50);
   openSheet(el("h2", { text: "👥 フォロー中の人の報告" }),
-    el("p", { class: "sub", text: ids.length ? `フォロー中：${ids.map((u) => S.follows[u]).join("、")}` : "報告の「👤 フォロー」を押すと、その人の報告をここで見られます（この端末に保存）。" }),
+    el("p", { class: "sub", text: ids.length ? `フォロー中：${ids.map((u) => S.follows[u]).join("、")}` : "報告の「👤 フォロー」を押すと、その人の報告をここで見られます。" }),
     ...(reps.length ? reps.map((r) => { const s = S.stores.find((x) => x.id === r.storeId); return s ? storeRow(s, r, S.myPos ? distM(S.myPos, s) / 1000 : null) : null; })
       : [el("p", { class: "small", text: ids.length ? `最近${DAYS}日の報告はまだありません。` : "" })]),
     ids.length ? el("details", { class: "hall" }, el("summary", { text: "フォローをやめる" }),
       ...ids.map((u) => el("button", { class: "btn ghost", type: "button", text: `${S.follows[u]}さんのフォローをやめる`,
-        onclick: () => { delete S.follows[u]; saveFollows(); openFollowing(); } }))) : null,
+        onclick: async () => { if (!socialReady()) return; await toggleFollow(u, S.follows[u]); openFollowing(); } }))) : null,
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
+}
+
+// ---------- フォロー（アカウントに保存。ログインしたとき一覧を読み直す） ----------
+async function syncFollows() {
+  try {
+    const list = await S.backend.listMyFollows();
+    S.follows = Object.fromEntries(list.map((x) => [x.uid, x.nickname]));
+    saveFollows();
+  } catch (e) { console.warn(e); }
+}
+function socialReady() {
+  if (S.backend.isDemo) { toast("このフォロー・レビュー機能は、本番のアプリでだけ使えます"); return false; }
+  return ready();
+}
+async function toggleFollow(uid, nickname, btn) {
+  if (S.follows[uid]) {
+    await S.backend.unfollow(uid); delete S.follows[uid];
+    toast("フォローをやめました");
+  } else {
+    await S.backend.follow(uid, nickname || "名無し"); S.follows[uid] = nickname || "名無し";
+    toast(`${nickname || "名無し"}さんをフォローしました（メニューの「フォロー中」で報告を見られます）`);
+  }
+  saveFollows();
+  if (btn) btn.textContent = S.follows[uid] ? "👥 フォロー中" : "👤 フォロー";
+}
+
+// ---------- レビュー（お店のシングルカードの写真つき） ----------
+const storeNameOf = (id) => S.stores.find((x) => x.id === id)?.name || "お店";
+function reviewSection(s) {
+  const list = el("div", { class: "reviews" }, el("p", { class: "small", text: "読み込み中…" }));
+  const add = el("button", { class: "btn sec", type: "button", text: "✍️ レビューを書く" });
+  add.onclick = () => { if (socialReady()) openReviewForm(s); };
+  const box = el("div", { class: "photos" },
+    el("p", { class: "meta", style: "margin-top:14px", text: "⭐ レビュー（シングルカードの写真つき）" }), add, list);
+  if (!S.backend.isDemo) {
+    S.backend.listStoreReviews(s.id).then((rs) => {
+      const show = rs.filter((x) => (x.flags || 0) < HIDE_FLAGS).slice(0, 20);
+      list.replaceChildren(...(show.length ? show.map((rv) => reviewItem(rv)) : [el("p", { class: "small", text: "まだレビューがありません" })]));
+    }).catch(() => list.replaceChildren(el("p", { class: "small", text: "レビューを読み込めませんでした" })));
+  }
+  return box;
+}
+function reviewItem(rv, storeName = "") {
+  const mine = !!S.user && rv.uid === S.user.uid;
+  const photos = el("div", { class: "review-photos" });
+  if (rv.photoCount) S.backend.reviewImages(rv.id).then((list) => photos.replaceChildren(...list.map((src) => el("img", { class: "review-img", src, alt: "お店のシングルカードの写真", loading: "lazy" })))).catch(() => {});
+  const flag = el("button", { type: "button", text: "🚩 通報", disabled: mine });
+  flag.onclick = busy(flag, async () => {
+    if (!socialReady()) return;
+    if (!confirmInline(flag)) return;
+    await S.backend.flagDoc("reviews", rv.id); flag.textContent = "🚩 通報済み"; flag.disabled = true;
+    toast("通報しました。ありがとう！");
+  });
+  const del = mine || S.isAdmin ? el("button", { type: "button", text: mine ? "🗑 削除" : "🛠 削除（運営）" }) : null;
+  if (del) del.onclick = busy(del, async () => {
+    if (!confirmInline(del)) return;
+    await S.backend.deleteReview(rv.id); toast("レビューを削除しました");
+    del.closest(".review")?.remove();
+  });
+  return el("div", { class: "report review" },
+    el("div", { class: "row" }, el("b", { text: rv.nickname || "名無し" }), el("span", { class: "meta", text: timeAgo(rv.createdAt) })),
+    storeName ? el("div", { class: "meta", text: `🏪 ${storeName}` }) : null,
+    rv.text ? el("p", { class: "note", text: rv.text }) : null,
+    photos,
+    el("div", { class: "acts" }, flag, del));
+}
+function openReviewForm(s) {
+  const text = el("textarea", { maxLength: 200, placeholder: "例：棚の右側に、シングルカードが1枚50円で並んでいました（200文字まで・URL不可）" });
+  const picked = el("p", { class: "small", text: "写真は2枚までです（まだ選んでいません）" });
+  const preview = el("div", { class: "review-photos" });
+  const input = el("input", { type: "file", accept: "image/*", multiple: true, hidden: true });
+  let files = [];
+  const choose = el("button", { type: "button", class: "btn sec", text: "📷 写真を選ぶ（2枚まで）", onclick: () => ready() && input.click() });
+  input.onchange = () => {
+    const all = [...(input.files || [])];
+    input.value = "";
+    if (all.length > 2) toast("写真は2枚までです。最初の2枚を使います");
+    files = all.slice(0, 2);
+    preview.replaceChildren(...files.map((f) => el("img", { class: "review-img", src: URL.createObjectURL(f), alt: "選んだ写真" })));
+    picked.textContent = files.length ? `${files.length}枚選びました` : "写真は2枚までです（まだ選んでいません）";
+  };
+  const send = el("button", { class: "btn", type: "button", text: "投稿する" });
+  send.onclick = busy(send, async () => {
+    if (!socialReady()) return;
+    const body = clean(text.value, 200);
+    if (!body) return toast("レビューの文章を書いてね");
+    { const why = textProblem(body); if (why) return toast("文章に" + why); }
+    if (files.some((f) => !/^image\//.test(f.type) || f.size > 25 * 1024 * 1024)) return toast("写真のファイルを選んでね（25MBまで）");
+    // 写真があるときは、お店の近くにいるときだけ投稿できる（現地で撮った写真だけ）
+    if (files.length && !(await nearCheck(s))) return;
+    send.textContent = "⏳ 写真を小さくしています…";
+    try {
+      const photos = [];
+      for (const f of files) photos.push(encodeImage(await loadImage(f), PHOTO_MAX, PHOTO_LIMIT).data);
+      send.textContent = "⏳ 送信中…";
+      await S.backend.addReview({ storeId: s.id, text: body, photos });
+      toast("レビューを投稿しました！");
+      closeSheet(); openStore(s.id);
+    } finally { send.textContent = "投稿する"; }
+  });
+  openSheet(el("h2", { text: "レビューを書く" }), el("p", { class: "sub", text: s.name }),
+    el("label", { text: "感想・見たままのこと（200文字まで）" }), text,
+    el("div", { class: "warn", text: "見たままの情報だけ書いてね。ウソの情報・転売の呼びかけ・人の顔や個人情報が写った写真は禁止です。" }),
+    choose, input, picked, preview, send);
+}
+// ほかの人のプロフィール（自分の場合は「レビュー履歴」）
+async function openUserPage(uid, nickname = "") {
+  if (S.backend.isDemo) return toast("プロフィールは本番のアプリでだけ見られます");
+  const mine = !!S.user && uid === S.user.uid;
+  const iconBox = el("div", { class: "up-icon" }, el("span", { text: "👤" }));
+  const count = el("p", { class: "meta", text: "読み込み中…" });
+  const bio = el("p", { class: "note", text: "" });
+  const folBtn = mine ? null : el("button", { type: "button", class: "btn sec", text: S.follows[uid] ? "👥 フォロー中" : "👤 フォロー" });
+  if (folBtn) folBtn.onclick = busy(folBtn, async () => {
+    if (!socialReady()) return;
+    await toggleFollow(uid, nickname, folBtn);
+    const c = await S.backend.followCounts(uid);
+    count.textContent = `フォロワー ${c.followers}人・フォロー中 ${c.following}人`;
+  });
+  const folList = el("div");
+  const revBox = el("div", { class: "reviews" }, el("p", { class: "small", text: "読み込み中…" }));
+  openSheet(el("h2", { text: mine ? "🗂 自分のレビュー履歴" : `👤 ${nickname || "名無し"}さんのプロフィール` }),
+    el("div", { class: "up-head" }, iconBox, el("div", {}, el("b", { text: nickname || "名無し" }), count)),
+    bio, folBtn, folList, el("h3", { class: "mini-h", text: mine ? "⭐ 書いたレビュー" : "⭐ レビュー" }), revBox);
+  try {
+    const [p, c, fl, rs] = await Promise.all([
+      S.backend.getPublicProfileOf(uid), S.backend.followCounts(uid), S.backend.listFollowers(uid), S.backend.listUserReviews(uid),
+    ]);
+    if (p.icon) iconBox.replaceChildren(p.icon.startsWith("data:image/") ? el("img", { class: "icon-photo", src: p.icon, alt: "" }) : el("span", { text: p.icon }));
+    bio.textContent = [p.character ? `好きなキャラ：${p.character}` : "", p.bio || ""].filter(Boolean).join("\n");
+    count.textContent = `フォロワー ${c.followers}人・フォロー中 ${c.following}人`;
+    folList.replaceChildren(fl.length
+      ? el("details", { class: "hall" }, el("summary", { text: `フォロワーを見る（${fl.length}人）` }), el("p", { class: "small", text: fl.map((x) => x.nickname).join("、") }))
+      : el("p", { class: "small", text: "まだフォロワーはいません" }));
+    const shown = rs.filter((x) => (x.flags || 0) < HIDE_FLAGS).slice(0, 50);
+    revBox.replaceChildren(...(shown.length ? shown.map((rv) => reviewItem(rv, storeNameOf(rv.storeId)))
+      : [el("p", { class: "small", text: mine ? "まだレビューを書いていません" : "まだレビューがありません" })]));
+  } catch (e) { console.warn(e); count.textContent = ""; revBox.replaceChildren(el("p", { class: "small", text: "読み込めませんでした" })); }
 }
 
 // ---------- 在庫ヒートマップ（在庫ありの報告が多い地域を色の濃さで） ----------
@@ -1480,7 +1619,7 @@ let postTimer;
 function afterReport(rep, s) {
   try { localStorage.setItem(LAST_PRODUCT_KEY, rep.product); } catch { /* なにもしない */ }
   S.myStores.add(rep.storeId); myRepCache = null;
-  setTimeout(() => refreshMyTitle(true), 1500); // ポイントが増えたので称号を読み直す
+  setTimeout(() => refreshMyTitle(true), 1500); // ベリーが増えたので称号を読み直す
   if (["in", "low"].includes(rep.status)) treasureMoment(10); else haptic(15);
   const bar = $("#postBar");
   const undo = el("button", { type: "button", class: "undo", text: "取り消す" });
@@ -1499,7 +1638,7 @@ function afterReport(rep, s) {
   }
   const nextBox = next ? el("div", { class: "next" }, `🏴 近くに未報告のお店：${next.p.name}（${Math.round(next.d)}m）`,
     el("button", { type: "button", text: "見る", onclick: () => { bar.hidden = true; closeSheet(); S.map.setView([next.p.lat, next.p.lng], 17); openPlace(next.p); } })) : null;
-  bar.replaceChildren(el("div", { class: "row" }, el("b", { text: "✅ 報告ありがとう！ +10pt" }), undo), nextBox);
+  bar.replaceChildren(el("div", { class: "row" }, el("b", { text: "✅ 報告ありがとう！ +10ベリー" }), undo), nextBox);
   bar.hidden = false;
   clearTimeout(postTimer); postTimer = setTimeout(() => { bar.hidden = true; }, next ? 15000 : 10000);
   undo.disabled = false; setTimeout(() => { undo.disabled = true; undo.textContent = "取り消しは終了"; }, 10000);
@@ -1547,7 +1686,7 @@ const GUIDE_KEY = "opmap-guide-done";
 const GUIDE = [
   { icon: "🗺", title: "在庫が地図でひと目で分かる", text: "🟦がついたピンは「在庫あり」のお店です。上の黄色い帯には、100km以内の在庫ありのお店が近い順に出ます。" },
   { icon: "📍", title: "見つけたらワンタップで報告", text: "お店で「📍 いるお店で報告」を押して「あった／なかった」を選ぶだけ。ログインが必要です（無料）。" },
-  { icon: "🏆", title: "報告でポイント・称号がもらえる", text: "報告10pt・👍5pt・開拓20pt。月間ランキングで表彰されます。右下の🧭メニューから、いろいろな機能を使えます。" },
+  { icon: "🏆", title: "報告でベリー・称号がもらえる", text: "報告10ベリー・👍5ベリー・開拓20ベリー。月間ランキングで表彰されます。右下の🧭メニューから、いろいろな機能を使えます。" },
 ];
 function openGuide(i = 0) {
   const g = GUIDE[i];
@@ -1625,8 +1764,8 @@ function xShareBtn(text, url) {
   return el("a", { class: "btn x-share", href, target: "_blank", rel: "noopener noreferrer", text: "𝕏 でシェア" });
 }
 // ---------- 開拓者（そのお店を最初に地図に登録した人） ----------
-const PIONEER_PT = 20; // 開拓1店＝20pt
-const SHARE_PT = 100, SHARE_WAIT_MS = 864e5; // インスタでシェア：押してから1日後に100pt（1人1回）
+const PIONEER_PT = 20; // 開拓1店＝20ベリー
+const SHARE_PT = 100, SHARE_WAIT_MS = 864e5; // インスタでシェア：押してから1日後に100ベリー（1人1回）
 const shareBonus = (at) => (at && Date.now() - at >= SHARE_WAIT_MS ? SHARE_PT : 0);
 function pioneerOf(s) {
   if (s.pioneer) return s.pioneer;
@@ -1648,7 +1787,7 @@ function openPioneers() {
   const myRank = me ? list.findIndex(([n]) => n === me) : -1;
   const medal = (i) => ["🥇", "🥈", "🥉"][i] || `${i + 1}位`;
   openSheet(el("h2", { text: "🏴 開拓者ランキング" }),
-    el("p", { class: "sub", text: "まだだれも登録していないお店を、最初に地図に登録した人が「開拓者」です。1店につき20pt！" }),
+    el("p", { class: "sub", text: "まだだれも登録していないお店を、最初に地図に登録した人が「開拓者」です。1店につき20ベリー！" }),
     me ? el("p", { class: "pioneer-me", text: myRank >= 0 ? `あなた（${me}）：${myRank + 1}位・${list[myRank][1]}店` : `あなた（${me}）：まだ開拓なし。緑の円の中の未登録のお店に報告してみよう！` }) : null,
     ...(list.length ? list.slice(0, 30).map(([n, c], i) => el("div", { class: "pioneer-row" + (n === me ? " me" : "") },
       el("span", { class: "rank", text: medal(i) }), el("span", { class: "name", text: n }), el("span", { class: "cnt", text: `${c}店` })))
@@ -1671,7 +1810,7 @@ function rankRows(list, me) {
   return list.map((x, i) => el("div", { class: "pioneer-row" + (x.name === me ? " me" : "") },
     el("span", { class: "rank", text: medal(i) }),
     el("span", { class: "name" }, x.name, x.reports != null ? el("small", { class: "rank-sub", text: ` 報告${x.reports}・👍${x.likes}・開拓${x.pioneer}` }) : null),
-    el("span", { class: "cnt", text: `${x.pt}pt` })));
+    el("span", { class: "cnt", text: `${x.pt}ベリー` })));
 }
 async function openRanking(p) {
   const period = typeof p === "string" ? p : "month";
@@ -1689,9 +1828,9 @@ async function openRanking(p) {
     const title = period === "week" ? `今週（${board?.label || ""}）` : "総合（ずっと）";
     const list = board?.top || [];
     return openSheet(el("h2", { text: "🏆 ランキング" }), tabs,
-      el("p", { class: "sub", text: period === "week" ? "月曜0時（日本時間）から集計。毎週月曜にリセットします。" : "はじめからの合計ポイントです。" }),
+      el("p", { class: "sub", text: period === "week" ? "月曜0時（日本時間）から集計。毎週月曜にリセットします。" : "はじめからの合計ベリーです。" }),
       el("h3", { text: title }),
-      list.length ? rankRows(list, me0) : el("p", { class: "small", text: "まだポイントがありません。一番乗りのチャンス！" }),
+      list.length ? rankRows(list, me0) : el("p", { class: "small", text: "まだベリーがありません。一番乗りのチャンス！" }),
       el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
   }
   const me = S.user?.nickname;
@@ -1700,18 +1839,18 @@ async function openRanking(p) {
   const upd = d.updated ? new Date(d.updated) : null;
   const share = last.top.length ? xShareBtn(
     `🏆 ${monthLabel(last.month)}のトレジャーカードマップ 月間ランキング\n` +
-    last.top.slice(0, 3).map((x, i) => `${["🥇", "🥈", "🥉"][i]} ${x.name}さん ${x.pt}pt`).join("\n") +
+    last.top.slice(0, 3).map((x, i) => `${["🥇", "🥈", "🥉"][i]} ${x.name}さん ${x.pt}ベリー`).join("\n") +
     `\n在庫報告ありがとうございました！\n${TAGS}`, APP_URL) : null;
   openSheet(el("h2", { text: "🏆 ランキング" }), tabs,
-    el("p", { class: "sub", text: `報告1回＝10pt・👍1つ＝5pt・開拓1店＝20pt。毎月1日にリセット。上位の人は毎月ここで表彰します（賞品なし・名誉だけ）。${upd ? `（${upd.getMonth() + 1}/${upd.getDate()} ${upd.getHours()}時 更新）` : ""}` }),
+    el("p", { class: "sub", text: `報告1回＝10ベリー・👍1つ＝5ベリー・開拓1店＝20ベリー。毎月1日にリセット。上位の人は毎月ここで表彰します（賞品なし・名誉だけ）。${upd ? `（${upd.getMonth() + 1}/${upd.getDate()} ${upd.getHours()}時 更新）` : ""}` }),
     el("h3", { text: monthLabel(cur.month) }),
-    me ? el("p", { class: "pioneer-me", text: myIdx >= 0 ? `あなた（${me}）：${myIdx + 1}位・${cur.top[myIdx].pt}pt` : `あなた（${me}）：まだランク外。報告や開拓でポイントをためよう！` }) : null,
-    ...(cur.top.length ? rankRows(cur.top, me) : [el("p", { class: "small", text: "今月はまだだれもポイントを持っていません。一番乗りのチャンス！" })]),
+    me ? el("p", { class: "pioneer-me", text: myIdx >= 0 ? `あなた（${me}）：${myIdx + 1}位・${cur.top[myIdx].pt}ベリー` : `あなた（${me}）：まだランク外。報告や開拓でベリーをためよう！` }) : null,
+    ...(cur.top.length ? rankRows(cur.top, me) : [el("p", { class: "small", text: "今月はまだだれもベリーを持っていません。一番乗りのチャンス！" })]),
     last.top.length ? el("h3", { text: `🎉 ${monthLabel(last.month)}の表彰` }) : null,
     ...(last.top.length ? rankRows(last.top.slice(0, 3), me) : []),
     share,
     (d.hall || []).length > 1 ? el("details", { class: "hall" }, el("summary", { text: "📜 歴代の表彰" }),
-      ...d.hall.map((h) => el("p", { class: "small", text: `${monthLabel(h.month)}：` + h.top.map((x, i) => `${["🥇", "🥈", "🥉"][i]}${x.name}（${x.pt}pt）`).join(" ") }))) : null,
+      ...d.hall.map((h) => el("p", { class: "small", text: `${monthLabel(h.month)}：` + h.top.map((x, i) => `${["🥇", "🥈", "🥉"][i]}${x.name}（${x.pt}ベリー）`).join(" ") }))) : null,
     el("button", { class: "btn ghost", type: "button", text: "🏴 開拓者ランキング（ずっと）", onclick: openPioneers }),
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
 }
@@ -1773,7 +1912,7 @@ async function openStore(id) {
     S.stores = S.stores.filter((x) => x.id !== s.id); closeSheet(); render(); toast("お店を削除しました");
   });
   loadTrends().then((t) => { const so = S.sold?.[s.id]; trend.textContent = [trendText(t[s.id]), predictText(t[s.id]), so ? `⏳ このお店は、入荷からふだん約${so.h}時間で売り切れています（${so.n}回の記録）` : ""].filter(Boolean).join("\n"); });
-  openSheet(ch ? el("div", { class: "sheet-badge" }, cvsBadge(ch)) : null, el("h2", { text: s.name }), el("p", { class: "addr", text: `📍 ${[s.pref, s.address].filter(Boolean).join("") || "住所未登録"}` }), pioneerOf(s) ? el("p", { class: "pioneer", text: `🏴 開拓者：${pioneerOf(s)}さん` }) : null, hoursEl, fav, goRow, trend, saleSummary(reps) ? el("p", { class: "trend", text: saleSummary(reps) }) : null, reportBtn, await lotterySection(s), pullSection(s), photoSection(s, async () => s), listBox, qaSection(s), gmap, xShareBtn(storeShareText(s, reps), APP_URL), lineShareBtn(storeShareText(s, reps), APP_URL), adminDel);
+  openSheet(ch ? el("div", { class: "sheet-badge" }, cvsBadge(ch)) : null, el("h2", { text: s.name }), el("p", { class: "addr", text: `📍 ${[s.pref, s.address].filter(Boolean).join("") || "住所未登録"}` }), pioneerOf(s) ? el("p", { class: "pioneer", text: `🏴 開拓者：${pioneerOf(s)}さん` }) : null, hoursEl, fav, goRow, trend, saleSummary(reps) ? el("p", { class: "trend", text: saleSummary(reps) }) : null, reportBtn, await lotterySection(s), pullSection(s), photoSection(s, async () => s), reviewSection(s), listBox, qaSection(s), gmap, xShareBtn(storeShareText(s, reps), APP_URL), lineShareBtn(storeShareText(s, reps), APP_URL), adminDel);
   if (S.user?.emailVerified && ids.length) {
     try { [S.liked, S.flagged, S.stilled, S.goned] = await Promise.all(["like", "flag", "still", "gone"].map((k) => S.backend.myVotes(ids, k))); } catch {}
   }
@@ -1816,12 +1955,12 @@ function reportItem(r) {
   const checks = canCheck ? el("div", { class: "acts chk-row" },
     mkCheck("still", "✅ まだあった", S.stilled), mkCheck("gone", "❌ もうなかった", S.goned)) : null;
   const del = mine || S.isAdmin ? el("button", { type: "button", text: mine ? "🗑 削除" : "🛠 削除（運営）" }) : null;
-  const fol = !mine && r.uid ? el("button", { type: "button", text: S.follows[r.uid] ? "👥 フォロー中" : "👤 フォロー" }) : null;
-  if (fol) fol.onclick = () => {
-    if (S.follows[r.uid]) delete S.follows[r.uid]; else S.follows[r.uid] = r.nickname || "名無し";
-    saveFollows(); fol.textContent = S.follows[r.uid] ? "👥 フォロー中" : "👤 フォロー";
-    toast(S.follows[r.uid] ? `${r.nickname || "名無し"}さんをフォローしました（メニューの「フォロー中」で報告を見られます）` : "フォローをやめました");
-  };
+  const fol = !mine && r.uid && !S.backend.isDemo ? el("button", { type: "button", text: S.follows[r.uid] ? "👥 フォロー中" : "👤 フォロー" }) : null;
+  if (fol) fol.onclick = busy(fol, async () => {
+    if (!socialReady()) return;
+    await toggleFollow(r.uid, r.nickname, fol);
+  });
+  const prof = r.uid && !mine && !S.backend.isDemo ? el("button", { type: "button", text: "🙋 プロフィール", onclick: () => openUserPage(r.uid, r.nickname) }) : null;
   if (del) del.onclick = busy(del, async () => {
     if (!confirmInline(del)) return;
     await S.backend.deleteReport(r.id);
@@ -1836,7 +1975,7 @@ function reportItem(r) {
     effStatus(r) !== r.status ? el("div", { class: "gone-note", text: "❌ もうなかったという声が多いです（売り切れたかも）" }) : null,
     checks,
     r.note ? el("p", { class: "note", text: r.note }) : null,
-    el("div", { class: "acts" }, like, flag, fol, del));
+    el("div", { class: "acts" }, like, flag, fol, prof, del));
 }
 // ---------- お店の写真 ----------
 // 写真は端末の中で小さくしてから送る。描き直すので位置情報などの隠れた情報は消える
@@ -2565,7 +2704,7 @@ async function showCountdown() {
   c.onclick = openCalendar;
 }
 
-// ---------- 友だち招待（招待した人・された人の両方に30pt） ----------
+// ---------- 友だち招待（招待した人・された人の両方に30ベリー） ----------
 const REF_KEY = "opmap-ref";
 function saveRefFromUrl() {
   try {
@@ -2577,7 +2716,7 @@ async function claimInviteOnce() {
   let r = "";
   try { r = localStorage.getItem(REF_KEY) || ""; } catch { return; }
   if (!r) return;
-  try { await S.backend.claimInvite(r); toast("🎁 招待でようこそ！報告すると、あなたと招待した人に30ptずつ入ります"); } catch { /* 古いアカウントなどは対象外 */ }
+  try { await S.backend.claimInvite(r); toast("🎁 招待でようこそ！報告すると、あなたと招待した人に30ベリーずつ入ります"); } catch { /* 古いアカウントなどは対象外 */ }
   try { localStorage.removeItem(REF_KEY); } catch { /* なにもしない */ }
 }
 async function openInvite() {
@@ -2586,9 +2725,9 @@ async function openInvite() {
   const count = el("b", { text: "…" });
   const copy = el("button", { class: "btn sec", type: "button", text: "🔗 招待リンクをコピー" });
   copy.onclick = async () => { try { await navigator.clipboard.writeText(url); toast("コピーしました"); } catch { toast("コピーできませんでした"); } };
-  const text = "ワンピースカードの在庫を地図でみんなで報告し合えるアプリ「トレジャーカードマップ」に招待するよ🗺 このリンクから登録して報告すると、2人ともポイントがもらえる！";
+  const text = "ワンピースカードの在庫を地図でみんなで報告し合えるアプリ「トレジャーカードマップ」に招待するよ🗺 このリンクから登録して報告すると、2人ともベリーがもらえる！";
   openSheet(el("h2", { text: "🎁 友だちを招待" }),
-    el("p", { class: "sub", text: "このリンクから登録した友だちが、その月に1回報告すると、あなたと友だちに30ptずつ入ります（1か月10人まで）。" }),
+    el("p", { class: "sub", text: "このリンクから登録した友だちが、その月に1回報告すると、あなたと友だちに30ベリーずつ入ります（1か月10人まで）。" }),
     el("p", {}, "これまでに招待した人：", count, "人"),
     copy, xShareBtn(`${text}\n${TAGS}`, url), lineShareBtn(text, url),
     el("p", { class: "small", text: "※ リンクには、あなたを見分けるための番号（ユーザーID）が入ります。メールアドレスは入りません。" }),
@@ -2713,7 +2852,7 @@ async function openNotify() {
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
 }
 
-// ---------- 今日のミッション（1つ5pt。ポイントは6時間ごとの集計でランキングに入る） ----------
+// ---------- 今日のミッション（1つ5ベリー。ベリーは6時間ごとの集計でランキングに入る） ----------
 function jstDayStart() { const n = Date.now() + 9 * 3600e3; return n - (n % 864e5) - 9 * 3600e3; }
 async function openMissions() {
   const me = S.user ? (S.backend.isDemo ? "me" : S.user.uid) : null;
@@ -2729,14 +2868,14 @@ async function openMissions() {
     ];
     const done = list.filter((x) => x.ok).length;
     rows.replaceChildren(
-      el("p", { class: "mission-total", text: `今日の達成：${done}/3（+${done * 5}pt）` }),
+      el("p", { class: "mission-total", text: `今日の達成：${done}/3（+${done * 5}ベリー）` }),
       ...list.map((x) => el("div", { class: "mission" + (x.ok ? " done" : "") },
         el("span", { class: "m-ic", text: x.ok ? "✅" : "⬜" }),
-        el("div", {}, el("b", { text: `${x.name}　+5pt` }), el("div", { class: "meta", text: x.hint })))));
+        el("div", {}, el("b", { text: `${x.name}　+5ベリー` }), el("div", { class: "meta", text: x.hint })))));
   };
   draw(false);
   openSheet(el("h2", { text: "🎯 今日のミッション" }),
-    el("p", { class: "sub", text: "毎日0時（日本時間）に新しくなります。達成したポイントは、6時間ごとの集計で月間ランキングに入ります。" }),
+    el("p", { class: "sub", text: "毎日0時（日本時間）に新しくなります。達成したベリーは、6時間ごとの集計で月間ランキングに入ります。" }),
     me ? rows : el("p", { class: "small", text: "ミッションに参加するにはログインしてね（無料）。" }),
     me ? null : el("button", { class: "btn", type: "button", text: "ログイン", onclick: () => ready() }),
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
@@ -2813,7 +2952,7 @@ async function drawFlyer(url) {
   g.strokeStyle = "#14213d"; g.lineWidth = 6; g.strokeRect(qx - 3, qy - 3, qs + 6, qs + 6);
   g.fillStyle = "#e63946"; g.font = font(44); g.fillText("📱 スマホのカメラで読み取ってね", W / 2, qy + qs + 80);
   g.textAlign = "left"; g.fillStyle = "#14213d"; g.font = font(40, false);
-  ["🟦 在庫ありのお店が地図でわかる", "🔔 お気に入りのお店の入荷を通知", "🏆 報告でポイント・月間ランキング"].forEach((t, i) => g.fillText(t, 200, qy + qs + 170 + i * 66));
+  ["🟦 在庫ありのお店が地図でわかる", "🔔 お気に入りのお店の入荷を通知", "🏆 報告でベリー・月間ランキング"].forEach((t, i) => g.fillText(t, 200, qy + qs + 170 + i * 66));
   g.fillStyle = "#14213d"; g.fillRect(0, H - 110, W, 110);
   g.fillStyle = "#fff"; g.textAlign = "center"; g.font = font(30, false);
   g.fillText("無料・登録なしで見られます／ファンが作った非公式アプリです", W / 2, H - 45);
@@ -3034,7 +3173,7 @@ async function drawStory(url, shot) {
   g.fillStyle = "#ffffff"; g.font = maru(34); g.fillText("treasure-card-map.github.io", W / 2, H - 62);
   return c;
 }
-// シェアしたら記録（ログインしている人だけ・1回だけ）。1日後に100pt
+// シェアしたら記録（ログインしている人だけ・1回だけ）。1日後に100ベリー
 async function recordShare() {
   if (!S.user?.emailVerified || !S.user?.nickname) return;
   try {
@@ -3096,7 +3235,7 @@ async function openInstaShare(back = openFeed) {
       el("p", { class: "small", text: "② 共有メニューで「Instagram」→「ストーリーズ」を選ぶ" }),
       el("p", { class: "small", text: "③ 上の「スタンプ」→「リンク」を選んで、URLを貼り付ける" })),
     copyBtn,
-    el("p", { class: "small", text: "ログインしていると、あなたの招待リンクになります（友だちが登録して報告すると2人に30pt）。" }),
+    el("p", { class: "small", text: "ログインしていると、あなたの招待リンクになります（友だちが登録して報告すると2人に30ベリー）。" }),
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: back }));
   draw().catch((e) => { console.warn(e); preview.replaceChildren(el("p", { class: "small", text: "画像を作れませんでした" })); });
 }
@@ -3105,7 +3244,7 @@ async function openFlyer() {
   const url = S.user?.uid && !S.backend.isDemo ? `${APP_URL}?ref=${encodeURIComponent(S.user.uid)}` : APP_URL;
   const box = el("div", {}, el("p", { class: "small", text: "作成中…" }));
   openSheet(el("h2", { text: "🖨 QRコードのチラシ" }),
-    el("p", { class: "sub", text: S.user ? "あなたの招待リンク入りのチラシです。読み取った人が登録して報告すると、2人に30ptずつ入ります。" : "アプリのQRコード入りのチラシです。ログインすると、招待リンク入りのチラシになります。" }),
+    el("p", { class: "sub", text: S.user ? "あなたの招待リンク入りのチラシです。読み取った人が登録して報告すると、2人に30ベリーずつ入ります。" : "アプリのQRコード入りのチラシです。ログインすると、招待リンク入りのチラシになります。" }),
     box, el("p", { class: "small", text: "お店に貼るときは、必ずお店の人の許可をもらってね。" }),
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
   const c = await drawFlyer(url);
@@ -3506,16 +3645,17 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209b");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209c");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261209b");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261209c");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
   let first = true;
   S.backend.onAuth(async (u) => {
     S.user = u; updateAccountBtn(); loadMyIcon();
+    if (u?.emailVerified && !S.backend.isDemo) syncFollows();
     S.isAdmin = u ? await S.backend.isAdmin().catch(() => false) : false;
     if (u?.emailVerified) loadMyReports(true).then(() => { if (S.layer) render(); });
     else { S.myStores = new Set(); myRepCache = null; }
