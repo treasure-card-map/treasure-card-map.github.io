@@ -1012,6 +1012,26 @@ async function openAdmin() {
     return el("div", { class: "report" }, el("b", { text: `🚩${p.flags}件　${p.nickname || "名無し"}・${timeAgo(p.createdAt)}` }),
       p.thumb ? el("img", { src: p.thumb, alt: "通報された写真", style: "max-width:100%;border-radius:8px;margin:6px 0" }) : null, del);
   };
+  // みんなの抽選投稿（直近7日・登録者名つき・運営者だけ）
+  let recent = [];
+  try { recent = await S.backend.listRecentUserLotteries(7); } catch (e) { console.warn(e); }
+  const recentNames = {};
+  try {
+    await Promise.all([...new Set(recent.map((x) => x.uid))].map(async (u) => { recentNames[u] = await S.backend.getUserNickname(u).catch(() => ""); }));
+  } catch { /* 名前が取れなくても一覧は出す */ }
+  const recentRow = (x) => {
+    const deadline = new Date(x.end).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    const del = el("button", { class: "btn ghost danger", type: "button", text: "🗑 この投稿を削除" });
+    del.onclick = busy(del, async () => {
+      if (!confirmInline(del)) return;
+      await S.backend.deleteUserLottery(x.id); toast("削除しました"); openAdmin();
+    });
+    return el("div", { class: "report" },
+      el("b", { text: x.title }),
+      el("div", { class: "meta", text: `締切 ${deadline}・登録者：${recentNames[x.uid] || "（名前なし）"}・${timeAgo(x.createdAt)}` }),
+      el("a", { href: x.url, target: "_blank", rel: "noopener", text: x.url }),
+      del);
+  };
   const days = (st?.days || []).slice(-14);
   const max = Math.max(1, ...days.map((d) => d.reports));
   openSheet(el("h2", { text: "🛠 運営者の管理画面" }),
@@ -1025,6 +1045,8 @@ async function openAdmin() {
       el("div", { class: "admin-stat" }, el("span", { class: "k", text: "報告した人（最近60日）" }), el("b", { text: sumErr ? "取得できません" : sum ? `${sum.reporters}人` : "-" })),
       el("div", { class: "admin-stat" }, el("span", { class: "k", text: "本日の報告件数（日本時間0時から）" }), el("b", { text: sumErr ? "取得できません" : sum ? `${sum.todayReports}件` : "-" }))),
     (ucErr || sumErr) ? el("p", { class: "small", text: "取得できない数字があります。通信状態と、運営者としてログインしているかを確認してください。" }) : null,
+    el("h3", { class: "mini-h", text: `📝 みんなの抽選投稿（直近7日・${recent.length}件）` }),
+    ...(recent.length ? recent.map(recentRow) : [el("p", { class: "small", text: "直近7日の投稿はありません。" })]),
     el("h3", { class: "mini-h", text: `🚩 通報された報告（${f.reports.length}件）` }),
     ...(f.reports.length ? f.reports.map(repRow) : [el("p", { class: "small", text: "通報された報告はありません。" })]),
     el("h3", { class: "mini-h", text: `🚩 通報された写真（${f.photos.length}件）` }),
@@ -2782,10 +2804,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition(showMe, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261208a");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261208b");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261208a");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261208b");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }

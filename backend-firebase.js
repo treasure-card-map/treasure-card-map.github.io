@@ -235,6 +235,12 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
       const ref = F.doc(F.collection(db, "userLotteries"));
       await F.setDoc(ref, { title: x.title, end: F.Timestamp.fromMillis(x.end), url: x.url, uid, createdAt: F.serverTimestamp() });
     },
+    // 運営者の管理画面用：直近7日に登録されたみんなの抽選投稿（新しい順）
+    async listRecentUserLotteries(days = 7) {
+      const q = F.query(F.collection(db, "userLotteries"), F.where("createdAt", ">=", new Date(Date.now() - days * 864e5)), F.orderBy("createdAt", "desc"), F.limit(200));
+      const snap = await F.getDocs(q);
+      return snap.docs.map((d) => { const x = d.data(); return { id: d.id, ...x, end: ts(x.end), createdAt: ts(x.createdAt) }; });
+    },
     async getUserNickname(uid) {
       const snap = await F.getDoc(F.doc(db, "users", uid));
       return snap.exists() ? (snap.data().nickname || "") : "";
