@@ -833,7 +833,7 @@ function openProfileEdit() {
 function wantedPoster(name) {
   const frame = el("div", { class: "w-frame" }, el("span", { class: "w-emoji", text: "👤" }));
   const wName = el("div", { class: "w-name", text: name || "名無し" });
-  const wBounty = el("div", { class: "w-bounty", text: "懸賞金 …ベリー" });
+  const wBounty = el("div", { class: "w-bounty", text: "懸賞金 …฿" });
   const poster = el("div", { class: "wanted", role: "img", "aria-label": `${name || "名無し"}の手配書` },
     el("img", { class: "wanted-bg", src: "icons/wanted.jpg", alt: "" }), frame, wName, wBounty);
   return { poster, frame, wBounty };
@@ -852,7 +852,7 @@ async function openAccount() {
   out.onclick = busy(out, async () => { await S.backend.signOut(); closeSheet(); toast("ログアウトしました"); });
   del.onclick = openDeleteAccount;
   const titleLine = el("p", { class: "title-line", text: "称号を読み込み中…" });
-  const ptBig = el("p", { class: "pt-big", text: "合計 … ベリー" });
+  const ptBig = el("p", { class: "pt-big", text: "合計 … ฿" });
   const ptFill = el("div", { class: "pt-fill" });
   const ptBar = el("div", { class: "pt-bar", role: "progressbar", "aria-label": "次の称号までの進み具合" }, ptFill);
   const ptNext = el("p", { class: "pt-next", text: "" });
@@ -860,10 +860,10 @@ async function openAccount() {
   const shareLine = el("button", { class: "btn ghost", type: "button", text: "📸 インスタでシェア", onclick: () => openInstaShare(openAccount) });
   const acc = wantedPoster(S.user.nickname);
   const profText = el("p", { class: "note", text: "" });
-  openSheet(el("h2", { text: "マイページ" }), acc.poster, profText, titleLine, ptBig, ptBar, ptNext, el("p", { class: "sub", text: "報告1回＝10ベリー、👍1つ＝5ベリー、開拓1店＝20ベリー、招待1人＝30ベリー、ミッション1つ＝5ベリー、インスタでシェア＝100ベリー（1回・1日後）" }), stat, shareLine,
+  openSheet(el("h2", { text: "マイページ" }), acc.poster, profText, titleLine, ptBig, ptBar, ptNext, el("p", { class: "sub", text: "報告1回＝10฿、👍1つ＝5฿、開拓1店＝20฿、招待1人＝30฿、ミッション1つ＝5฿、インスタでシェア＝100ベリー（1回・1日後）" }), stat, shareLine,
     el("h3", { class: "mini-h", text: "🎖 バッジ" }), badgeBox,
     el("button", { class: "btn sec", type: "button", text: welcomeSeen() ? "💌 運営からのメッセージ・改善点を送る" : "💌 運営からのメッセージ（未読 1）", onclick: openWelcome }),
-    el("button", { class: "btn sec", type: "button", text: "🎁 友だちを招待（30ベリー）", onclick: openInvite }),
+    el("button", { class: "btn sec", type: "button", text: "🎁 友だちを招待（30฿）", onclick: openInvite }),
     el("button", { class: "btn ghost", type: "button", text: "✏️ アイコンと自己紹介を変える", onclick: openProfileEdit }),
     el("button", { class: "btn ghost", type: "button", text: "📲 ホーム画面に追加", onclick: addToHome }),
     el("button", { class: "btn ghost", type: "button", text: nearAlertOn() ? "📍 近くの在庫のお知らせ：ON（タップでOFF）" : "📍 近くの在庫のお知らせ：OFF（タップでON）", onclick: toggleNearAlert }), nick, out,
@@ -887,14 +887,14 @@ async function openAccount() {
     try { shareAt = await S.backend.myShare(); } catch { /* 読めなくても続ける */ }
     const pt = st.reports * 10 + st.likes * 5 + pioneered * PIONEER_PT + shareBonus(shareAt);
     shareLine.textContent = !shareAt ? `📸 インスタでシェアすると、1日後に${SHARE_PT}ベリー（1回だけ）`
-      : shareBonus(shareAt) ? `📸 シェアボーナス ${SHARE_PT}ベリー 受け取りずみ`
-      : `📸 シェアボーナス：あと${Math.ceil((SHARE_WAIT_MS - (Date.now() - shareAt)) / 3600e3)}時間で${SHARE_PT}ベリー`;
+      : shareBonus(shareAt) ? `📸 シェアボーナス ${SHARE_PT}฿ 受け取りずみ`
+      : `📸 シェアボーナス：あと${Math.ceil((SHARE_WAIT_MS - (Date.now() - shareAt)) / 3600e3)}時間で${SHARE_PT}฿`;
     saveMyTitle(pt);
     b[3].textContent = pt;
     const t = titleFor(pt);
-    titleLine.textContent = t.next ? `${t.icon} ${t.name}（次の「${t.next.name}」まであと${t.next.pt - pt}ベリー）` : `${t.icon} ${t.name}`;
-    ptBig.textContent = `合計 ${pt} ベリー`;
-    acc.wBounty.textContent = `懸賞金 ${pt.toLocaleString("ja-JP")}ベリー`;
+    titleLine.textContent = t.next ? `${t.icon} ${t.name}（次の「${t.next.name}」まであと${t.next.pt - pt}฿）` : `${t.icon} ${t.name}`;
+    ptBig.textContent = `合計 ${pt} ฿`;
+    acc.wBounty.textContent = `懸賞金 ${pt.toLocaleString("ja-JP")}฿`;
     const pct = t.next ? Math.max(0, Math.min(100, ((pt - t.pt) / (t.next.pt - t.pt)) * 100)) : 100;
     ptFill.style.width = `${Math.round(pct)}%`;
     ptBar.setAttribute("aria-valuenow", String(Math.round(pct)));
@@ -1427,7 +1427,7 @@ async function openUserPage(uid, nickname = "") {
   const mine = !!S.user && uid === S.user.uid;
   const frame = el("div", { class: "w-frame" }, el("span", { class: "w-emoji", text: "👤" }));
   const wName = el("div", { class: "w-name", text: nickname || "名無し" });
-  const wBounty = el("div", { class: "w-bounty", text: "懸賞金 …ベリー" });
+  const wBounty = el("div", { class: "w-bounty", text: "懸賞金 …฿" });
   const poster = el("div", { class: "wanted", role: "img", "aria-label": `${nickname || "名無し"}の手配書` },
     el("img", { class: "wanted-bg", src: "icons/wanted.jpg", alt: "" }), frame, wName, wBounty);
   const bio = el("p", { class: "note", text: "" });
@@ -1451,7 +1451,7 @@ async function openUserPage(uid, nickname = "") {
     let bonus = 0;
     if (mine) { try { bonus = shareBonus(await S.backend.myShare()); } catch { /* 読めなくても続ける */ } }
     const berry = st.reports * 10 + st.likes * 5 + st.pioneered * PIONEER_PT + bonus;
-    wBounty.textContent = `懸賞金 ${berry.toLocaleString("ja-JP")}ベリー`;
+    wBounty.textContent = `懸賞金 ${berry.toLocaleString("ja-JP")}฿`;
     bio.textContent = [p.character ? `好きなキャラ：${p.character}` : "", p.bio || ""].filter(Boolean).join("\n");
     count.textContent = `フォロワー ${c.followers}人・フォロー中 ${c.following}人`;
     folList.replaceChildren(fl.length
@@ -1667,7 +1667,7 @@ function afterReport(rep, s) {
   }
   const nextBox = next ? el("div", { class: "next" }, `🏴 近くに未報告のお店：${next.p.name}（${Math.round(next.d)}m）`,
     el("button", { type: "button", text: "見る", onclick: () => { bar.hidden = true; closeSheet(); S.map.setView([next.p.lat, next.p.lng], 17); openPlace(next.p); } })) : null;
-  bar.replaceChildren(el("div", { class: "row" }, el("b", { text: "✅ 報告ありがとう！ +10ベリー" }), undo), nextBox);
+  bar.replaceChildren(el("div", { class: "row" }, el("b", { text: "✅ 報告ありがとう！ +10฿" }), undo), nextBox);
   bar.hidden = false;
   clearTimeout(postTimer); postTimer = setTimeout(() => { bar.hidden = true; }, next ? 15000 : 10000);
   undo.disabled = false; setTimeout(() => { undo.disabled = true; undo.textContent = "取り消しは終了"; }, 10000);
@@ -1715,7 +1715,7 @@ const GUIDE_KEY = "opmap-guide-done";
 const GUIDE = [
   { icon: "🗺", title: "在庫が地図でひと目で分かる", text: "🟦がついたピンは「在庫あり」のお店です。上の黄色い帯には、100km以内の在庫ありのお店が近い順に出ます。" },
   { icon: "📍", title: "見つけたらワンタップで報告", text: "お店で「📍 いるお店で報告」を押して「あった／なかった」を選ぶだけ。ログインが必要です（無料）。" },
-  { icon: "🏆", title: "報告でベリー・称号がもらえる", text: "報告10ベリー・👍5ベリー・開拓20ベリー。月間ランキングで表彰されます。右下の🧭メニューから、いろいろな機能を使えます。" },
+  { icon: "🏆", title: "報告でベリー・称号がもらえる", text: "報告10฿・👍5฿・開拓20฿。月間ランキングで表彰されます。右下の🧭メニューから、いろいろな機能を使えます。" },
 ];
 function openGuide(i = 0) {
   const g = GUIDE[i];
@@ -1766,6 +1766,19 @@ function openDeleteAccount() {
     el("p", { class: "sub", text: "メールアドレス・ニックネーム・あなたの報告・あなたの写真がすべて消えます。👍や通報の「押した印」は不正防止のため残ります。登録したお店はみんなの地図のデータなので残ります。" }),
     yes, no);
 }
+// ホーム（地図の上）に、今の称号と次の称号までを出す
+function renderHomeTitle() {
+  const box = $("#homeTitle");
+  if (!box) return;
+  const t = myTitle();
+  if (!S.user || !S.user.nickname || !t || !Number.isFinite(t.pt)) { box.hidden = true; return; }
+  const next = TITLES.find((x) => x.pt > t.pt);
+  box.replaceChildren(
+    el("span", { class: "ht-name", text: `${t.icon} ${t.name}` }),
+    el("span", { class: "ht-pt", text: `${t.pt.toLocaleString("ja-JP")}฿` }),
+    el("span", { class: "ht-next", text: next ? `次の称号まで あと${(next.pt - t.pt).toLocaleString("ja-JP")}฿` : "最高の称号です" }));
+  box.hidden = false;
+}
 function updateAccountBtn() {
   const b = $("#accountBtn");
   if (!S.user) return void (b.textContent = "ログイン");
@@ -1775,8 +1788,9 @@ function updateAccountBtn() {
   const t = myTitle();
   b.replaceChildren(face, el("span", { class: "acct-txt" },
     el("span", { class: "acct-nick", text: `${S.user.nickname.slice(0, 8)}${S.user.emailVerified && !welcomeSeen() ? " 💌" : ""}` }),
-    t ? el("span", { class: "acct-title" }, `${t.icon} ${t.name}`, Number.isFinite(t.pt) ? el("b", { class: "acct-pt", text: ` ${t.pt.toLocaleString("ja-JP")}ベリー` }) : null) : null));
-  b.title = t ? `称号：${t.name}${Number.isFinite(t.pt) ? `・${t.pt}ベリー` : ""}` : "";
+    t ? el("span", { class: "acct-title" }, `${t.icon} ${t.name}`, Number.isFinite(t.pt) ? el("b", { class: "acct-pt", text: ` ${t.pt.toLocaleString("ja-JP")}฿` }) : null) : null));
+  b.title = t ? `称号：${t.name}${Number.isFinite(t.pt) ? `・${t.pt}฿` : ""}` : "";
+  renderHomeTitle();
 }
 // 自分のアイコンを読んで、右上のボタンに出す
 function loadMyIcon() {
@@ -1793,7 +1807,7 @@ function xShareBtn(text, url) {
   return el("a", { class: "btn x-share", href, target: "_blank", rel: "noopener noreferrer", text: "𝕏 でシェア" });
 }
 // ---------- 開拓者（そのお店を最初に地図に登録した人） ----------
-const PIONEER_PT = 20; // 開拓1店＝20ベリー
+const PIONEER_PT = 20; // 開拓1店＝20฿
 const SHARE_PT = 100, SHARE_WAIT_MS = 864e5; // インスタでシェア：押してから1日後に100ベリー（1人1回）
 const shareBonus = (at) => (at && Date.now() - at >= SHARE_WAIT_MS ? SHARE_PT : 0);
 function pioneerOf(s) {
@@ -1839,7 +1853,7 @@ function rankRows(list, me) {
   return list.map((x, i) => el("div", { class: "pioneer-row" + (x.name === me ? " me" : "") },
     el("span", { class: "rank", text: medal(i) }),
     el("span", { class: "name" }, x.name, x.reports != null ? el("small", { class: "rank-sub", text: ` 報告${x.reports}・👍${x.likes}・開拓${x.pioneer}` }) : null),
-    el("span", { class: "cnt", text: `${x.pt}ベリー` })));
+    el("span", { class: "cnt", text: `${x.pt}฿` })));
 }
 async function openRanking(p) {
   const period = typeof p === "string" ? p : "month";
@@ -1868,18 +1882,18 @@ async function openRanking(p) {
   const upd = d.updated ? new Date(d.updated) : null;
   const share = last.top.length ? xShareBtn(
     `🏆 ${monthLabel(last.month)}のトレジャーカードマップ 月間ランキング\n` +
-    last.top.slice(0, 3).map((x, i) => `${["🥇", "🥈", "🥉"][i]} ${x.name}さん ${x.pt}ベリー`).join("\n") +
+    last.top.slice(0, 3).map((x, i) => `${["🥇", "🥈", "🥉"][i]} ${x.name}さん ${x.pt}฿`).join("\n") +
     `\n在庫報告ありがとうございました！\n${TAGS}`, APP_URL) : null;
   openSheet(el("h2", { text: "🏆 ランキング" }), tabs,
-    el("p", { class: "sub", text: `報告1回＝10ベリー・👍1つ＝5ベリー・開拓1店＝20ベリー。毎月1日にリセット。上位の人は毎月ここで表彰します（賞品なし・名誉だけ）。${upd ? `（${upd.getMonth() + 1}/${upd.getDate()} ${upd.getHours()}時 更新）` : ""}` }),
+    el("p", { class: "sub", text: `報告1回＝10฿・👍1つ＝5฿・開拓1店＝20฿。毎月1日にリセット。上位の人は毎月ここで表彰します（賞品なし・名誉だけ）。${upd ? `（${upd.getMonth() + 1}/${upd.getDate()} ${upd.getHours()}時 更新）` : ""}` }),
     el("h3", { text: monthLabel(cur.month) }),
-    me ? el("p", { class: "pioneer-me", text: myIdx >= 0 ? `あなた（${me}）：${myIdx + 1}位・${cur.top[myIdx].pt}ベリー` : `あなた（${me}）：まだランク外。報告や開拓でベリーをためよう！` }) : null,
-    ...(cur.top.length ? rankRows(cur.top, me) : [el("p", { class: "small", text: "今月はまだだれもベリーを持っていません。一番乗りのチャンス！" })]),
+    me ? el("p", { class: "pioneer-me", text: myIdx >= 0 ? `あなた（${me}）：${myIdx + 1}位・${cur.top[myIdx].pt}฿` : `あなた（${me}）：まだランク外。報告や開拓で฿をためよう！` }) : null,
+    ...(cur.top.length ? rankRows(cur.top, me) : [el("p", { class: "small", text: "今月はまだだれも฿を持っていません。一番乗りのチャンス！" })]),
     last.top.length ? el("h3", { text: `🎉 ${monthLabel(last.month)}の表彰` }) : null,
     ...(last.top.length ? rankRows(last.top.slice(0, 3), me) : []),
     share,
     (d.hall || []).length > 1 ? el("details", { class: "hall" }, el("summary", { text: "📜 歴代の表彰" }),
-      ...d.hall.map((h) => el("p", { class: "small", text: `${monthLabel(h.month)}：` + h.top.map((x, i) => `${["🥇", "🥈", "🥉"][i]}${x.name}（${x.pt}ベリー）`).join(" ") }))) : null,
+      ...d.hall.map((h) => el("p", { class: "small", text: `${monthLabel(h.month)}：` + h.top.map((x, i) => `${["🥇", "🥈", "🥉"][i]}${x.name}（${x.pt}฿）`).join(" ") }))) : null,
     el("button", { class: "btn ghost", type: "button", text: "🏴 開拓者ランキング（ずっと）", onclick: openPioneers }),
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
 }
@@ -2733,7 +2747,7 @@ async function showCountdown() {
   c.onclick = openCalendar;
 }
 
-// ---------- 友だち招待（招待した人・された人の両方に30ベリー） ----------
+// ---------- 友だち招待（招待した人・された人の両方に30฿） ----------
 const REF_KEY = "opmap-ref";
 function saveRefFromUrl() {
   try {
@@ -2881,7 +2895,7 @@ async function openNotify() {
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
 }
 
-// ---------- 今日のミッション（1つ5ベリー。ベリーは6時間ごとの集計でランキングに入る） ----------
+// ---------- 今日のミッション（1つ5฿。ベリーは6時間ごとの集計でランキングに入る） ----------
 function jstDayStart() { const n = Date.now() + 9 * 3600e3; return n - (n % 864e5) - 9 * 3600e3; }
 async function openMissions() {
   const me = S.user ? (S.backend.isDemo ? "me" : S.user.uid) : null;
@@ -2897,10 +2911,10 @@ async function openMissions() {
     ];
     const done = list.filter((x) => x.ok).length;
     rows.replaceChildren(
-      el("p", { class: "mission-total", text: `今日の達成：${done}/3（+${done * 5}ベリー）` }),
+      el("p", { class: "mission-total", text: `今日の達成：${done}/3（+${done * 5}฿）` }),
       ...list.map((x) => el("div", { class: "mission" + (x.ok ? " done" : "") },
         el("span", { class: "m-ic", text: x.ok ? "✅" : "⬜" }),
-        el("div", {}, el("b", { text: `${x.name}　+5ベリー` }), el("div", { class: "meta", text: x.hint })))));
+        el("div", {}, el("b", { text: `${x.name}　+5฿` }), el("div", { class: "meta", text: x.hint })))));
   };
   draw(false);
   openSheet(el("h2", { text: "🎯 今日のミッション" }),
@@ -3202,7 +3216,7 @@ async function drawStory(url, shot) {
   g.fillStyle = "#ffffff"; g.font = maru(34); g.fillText("treasure-card-map.github.io", W / 2, H - 62);
   return c;
 }
-// シェアしたら記録（ログインしている人だけ・1回だけ）。1日後に100ベリー
+// シェアしたら記録（ログインしている人だけ・1回だけ）。1日後に100฿
 async function recordShare() {
   if (!S.user?.emailVerified || !S.user?.nickname) return;
   try {
@@ -3264,7 +3278,7 @@ async function openInstaShare(back = openFeed) {
       el("p", { class: "small", text: "② 共有メニューで「Instagram」→「ストーリーズ」を選ぶ" }),
       el("p", { class: "small", text: "③ 上の「スタンプ」→「リンク」を選んで、URLを貼り付ける" })),
     copyBtn,
-    el("p", { class: "small", text: "ログインしていると、あなたの招待リンクになります（友だちが登録して報告すると2人に30ベリー）。" }),
+    el("p", { class: "small", text: "ログインしていると、あなたの招待リンクになります（友だちが登録して報告すると2人に30฿）。" }),
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: back }));
   draw().catch((e) => { console.warn(e); preview.replaceChildren(el("p", { class: "small", text: "画像を作れませんでした" })); });
 }
@@ -3674,10 +3688,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209f");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209g");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261209f");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261209g");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }

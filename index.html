@@ -27,7 +27,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="トレカマップ">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="style.css?v=20261209f">
+<link rel="stylesheet" href="style.css?v=20261209g">
 </head>
 <body>
 <header class="topbar">
@@ -52,6 +52,7 @@
   <select id="prefFilter" class="chip-select" aria-label="都道府県で絞り込み"><option value="">全国</option></select>
 </div>
 
+<div id="homeTitle" class="home-title" hidden role="button" tabindex="0" aria-label="称号を見る" onclick="openAccount()"></div>
 <div id="homeBanner" class="home-banner" hidden><button id="homeBannerGo" type="button">📲 ホーム画面に置く<small>押すとワンタップで開けます</small></button><button id="homeBannerX" type="button" aria-label="閉じる">×</button></div>
 <button id="lotBanner" class="lot-banner" type="button" hidden></button>
 <div id="stockStrip" class="stock-strip" hidden aria-label="近くの最新の報告"></div>
@@ -117,6 +118,6 @@
 <div id="demoNote" class="demo-note" hidden>デモモード：データはこの端末の中だけに保存されます</div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script type="module" src="app.js?v=20261209f"></script>
+<script type="module" src="app.js?v=20261209g"></script>
 </body>
 </html>
