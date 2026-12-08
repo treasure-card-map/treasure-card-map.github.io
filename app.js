@@ -681,6 +681,20 @@ window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); inst
 function isInstalled() {
   return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
 }
+// 上に出す、目立つ「ホーム画面に置く」バナー（ホーム画面から開いているときと、閉じたあとは出さない）
+function initHomeBanner() {
+  const b = $("#homeBanner");
+  if (!b || isInstalled()) return;
+  let off = false;
+  try { off = localStorage.getItem("homeBannerOff") === "1"; } catch { /* 保存できなくても出す */ }
+  if (off) return;
+  b.hidden = false;
+  $("#homeBannerGo").onclick = () => addToHome();
+  $("#homeBannerX").onclick = () => {
+    b.hidden = true;
+    try { localStorage.setItem("homeBannerOff", "1"); } catch { /* ok */ }
+  };
+}
 function addToHome() {
   if (isInstalled()) return toast("もうホーム画面にあります");
   if (installPrompt) {
@@ -2888,6 +2902,7 @@ async function main() {
   initMap();
   initFilters();
   initLotBanner();
+  initHomeBanner();
   // 現在地：青い点で表示（ボタンを押したとき＋アプリを開いたとき）
   const showMe = (p) => {
     const ll = [p.coords.latitude, p.coords.longitude];

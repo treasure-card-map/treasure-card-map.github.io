@@ -446,3 +446,11 @@ body.has-strip .demo-banner{top:150px}
 .bottom-nav .ic{font-size:20px;line-height:1}
 .fabs{bottom:calc(74px + var(--safe-b))!important}
 #feedBtn{display:none!important}
+
+/* ホーム画面に置くバナー（目立つ色） */
+.home-banner{display:flex;align-items:stretch;margin:6px 12px 0;border-radius:14px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.25);background:linear-gradient(90deg,#f7971e,#ff5e62 55%,#e83e8c)}
+.home-banner[hidden]{display:none}
+.home-banner button{border:0;background:transparent;color:#fff;font-weight:900;font-size:15px;cursor:pointer}
+.home-banner #homeBannerGo{flex:1;text-align:left;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.home-banner #homeBannerGo small{font-size:12px;font-weight:700;opacity:.95}
+.home-banner #homeBannerX{padding:0 14px;font-size:20px;background:rgba(0,0,0,.18)}
