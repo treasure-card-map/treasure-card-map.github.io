@@ -42,7 +42,9 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if verified() && isMe(uid)
         && exactKeys(request.resource.data, ['icon', 'bio', 'nickname', 'updatedAt'])
-        && request.resource.data.icon is string && request.resource.data.icon.size() >= 1 && request.resource.data.icon.size() <= 8
+        && request.resource.data.icon is string
+        && (request.resource.data.icon.size() <= 8
+          || (request.resource.data.icon.matches('data:image/(webp|jpeg|png);base64,.*') && request.resource.data.icon.size() <= 30000))
         && request.resource.data.bio is string && request.resource.data.bio.size() <= 60 && okText(request.resource.data.bio)
         && request.resource.data.nickname == myNickname()
         && request.resource.data.updatedAt == request.time;

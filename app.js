@@ -658,13 +658,42 @@ function openNickname(after) {
     el("label", { text: "ニックネーム" }), input, save);
 }
 const PROFILE_ICONS = ["🏴‍☠️", "🍖", "🗺️", "⚓", "🧭", "🦌", "⚔️", "🎯", "🐋", "🔥", "🌊", "💎", "👑", "🌸", "🐱", "🐹", "🍀", "⭐"];
+// 写真を、まん中で切り取って96×96の小さな画像にする（無料のまま保存できる大きさ）
+async function photoToIcon(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const size = 96;
+    const c = document.createElement("canvas");
+    c.width = size; c.height = size;
+    const m = Math.min(img.naturalWidth, img.naturalHeight);
+    c.getContext("2d").drawImage(img, (img.naturalWidth - m) / 2, (img.naturalHeight - m) / 2, m, m, 0, 0, size, size);
+    let out = c.toDataURL("image/webp", 0.8);
+    if (!out.startsWith("data:image/webp")) out = c.toDataURL("image/jpeg", 0.8);
+    return out;
+  } finally { URL.revokeObjectURL(url); }
+}
 function openProfileEdit() {
   if (!ready()) return;
   let icon = "";
   const grid = el("div", { class: "icon-grid" });
+  const preview = el("div", { class: "icon-now" });
+  const isPhoto = (v) => v && v.startsWith("data:image/");
+  const showPreview = () => {
+    preview.replaceChildren(isPhoto(icon) ? el("img", { class: "icon-photo", src: icon, alt: "選んだ写真" }) : el("span", { class: "icon-emoji", text: icon || "未選択" }));
+  };
   const paint = () => {
     grid.replaceChildren(...PROFILE_ICONS.map((e) => el("button", { type: "button", class: "icon-pick" + (e === icon ? " on" : ""), text: e,
-      onclick: () => { icon = e; paint(); } })));
+      onclick: () => { icon = e; paint(); showPreview(); } })));
+  };
+  const file = el("input", { type: "file", accept: "image/*" });
+  file.onchange = async () => {
+    const f = file.files && file.files[0];
+    if (!f) return;
+    try { icon = await photoToIcon(f); paint(); showPreview(); }
+    catch (e) { console.warn(e); msg.textContent = "写真を読み込めませんでした。別の写真で試してください。"; }
   };
   const bio = el("input", { type: "text", maxlength: "60", placeholder: "例：週末に地元の店を回っています" });
   const msg = el("p", { class: "small", text: "" });
@@ -676,10 +705,12 @@ function openProfileEdit() {
     try { await S.backend.saveMyProfile({ icon, bio: b }); toast("保存しました"); openAccount(); }
     catch (e) { console.warn(e); save.disabled = false; msg.textContent = "保存できませんでした。もう一度試してください。"; }
   } });
-  S.backend.getMyProfile().then((p) => { icon = p.icon || ""; bio.value = p.bio || ""; paint(); }).catch(() => paint());
+  S.backend.getMyProfile().then((p) => { icon = p.icon || ""; bio.value = p.bio || ""; paint(); showPreview(); }).catch(() => { paint(); showPreview(); });
   openSheet(el("h2", { text: "アイコンと自己紹介" }),
-    el("p", { class: "sub", text: "アイコンは、このリストから選んでください。自己紹介は60文字まで。" }),
-    el("label", { text: "アイコン" }), grid,
+    el("p", { class: "sub", text: "写真フォルダの写真を使うか、下の絵から選んでください。自己紹介は60文字まで。" }),
+    el("label", { text: "今のアイコン" }), preview,
+    el("label", { text: "写真フォルダから選ぶ" }), file,
+    el("label", { text: "絵から選ぶ" }), grid,
     el("label", { text: "自己紹介" }), bio, msg, save,
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openAccount }));
 }

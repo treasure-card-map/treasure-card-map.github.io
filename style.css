@@ -427,3 +427,7 @@ body.has-strip .demo-banner{top:150px}
 .icon-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:6px 0 12px}
 .icon-pick{border:2px solid transparent;border-radius:12px;background:#f1f5f9;font-size:22px;padding:6px 0;cursor:pointer}
 .icon-pick.on{border-color:#c9a227;background:#fff8e1}
+
+.icon-now{display:flex;align-items:center;gap:10px;margin:6px 0}
+.icon-photo{width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid #c9a227}
+.icon-emoji{font-size:44px}
