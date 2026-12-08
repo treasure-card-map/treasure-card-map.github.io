@@ -1302,11 +1302,25 @@ function rankRows(list, me) {
     el("span", { class: "name" }, x.name, x.reports != null ? el("small", { class: "rank-sub", text: ` 報告${x.reports}・👍${x.likes}・開拓${x.pioneer}` }) : null),
     el("span", { class: "cnt", text: `${x.pt}pt` })));
 }
-async function openRanking() {
-  openSheet(el("h2", { text: "🏆 月間ランキング" }), el("p", { class: "sub", text: "読み込み中…" }));
+async function openRanking(p) {
+  const period = typeof p === "string" ? p : "month";
+  const tabs = el("div", { class: "tabs" }, ...[["week", "今週"], ["month", "月間"], ["total", "総合"]].map(([k, t]) =>
+    el("button", { class: "btn " + (k === period ? "sec" : "ghost"), type: "button", text: t, onclick: () => openRanking(k) })));
+  openSheet(el("h2", { text: "🏆 ランキング" }), tabs, el("p", { class: "sub", text: "読み込み中…" }));
   let d;
   try { d = await loadRanking(); } catch {
-    return openSheet(el("h2", { text: "🏆 月間ランキング" }), el("p", { class: "sub", text: "ランキングはまだ集計されていません。6時間ごとに更新されます。" }),
+    return openSheet(el("h2", { text: "🏆 ランキング" }), tabs, el("p", { class: "sub", text: "ランキングはまだ集計されていません。6時間ごとに更新されます。" }),
+      el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
+  }
+  const me0 = S.user?.nickname;
+  if (period !== "month") {
+    const board = period === "week" ? d.weekly : d.total;
+    const title = period === "week" ? `今週（${board?.label || ""}）` : "総合（ずっと）";
+    const list = board?.top || [];
+    return openSheet(el("h2", { text: "🏆 ランキング" }), tabs,
+      el("p", { class: "sub", text: period === "week" ? "月曜0時（日本時間）から集計。毎週月曜にリセットします。" : "はじめからの合計ポイントです。" }),
+      el("h3", { text: title }),
+      list.length ? rankRows(list, me0) : el("p", { class: "small", text: "まだポイントがありません。一番乗りのチャンス！" }),
       el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
   }
   const me = S.user?.nickname;
@@ -1317,7 +1331,7 @@ async function openRanking() {
     `🏆 ${monthLabel(last.month)}のトレジャーカードマップ 月間ランキング\n` +
     last.top.slice(0, 3).map((x, i) => `${["🥇", "🥈", "🥉"][i]} ${x.name}さん ${x.pt}pt`).join("\n") +
     `\n在庫報告ありがとうございました！\n${TAGS}`, APP_URL) : null;
-  openSheet(el("h2", { text: "🏆 月間ランキング" }),
+  openSheet(el("h2", { text: "🏆 ランキング" }), tabs,
     el("p", { class: "sub", text: `報告1回＝10pt・👍1つ＝5pt・開拓1店＝20pt。毎月1日にリセット。上位の人は毎月ここで表彰します（賞品なし・名誉だけ）。${upd ? `（${upd.getMonth() + 1}/${upd.getDate()} ${upd.getHours()}時 更新）` : ""}` }),
     el("h3", { text: monthLabel(cur.month) }),
     me ? el("p", { class: "pioneer-me", text: myIdx >= 0 ? `あなた（${me}）：${myIdx + 1}位・${cur.top[myIdx].pt}pt` : `あなた（${me}）：まだランク外。報告や開拓でポイントをためよう！` }) : null,

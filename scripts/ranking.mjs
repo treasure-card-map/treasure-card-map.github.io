@@ -49,9 +49,8 @@ async function readAll(collection, fields, from, to) {
 function monthStart(y, m) { return new Date(Date.UTC(y, m - 1, 1) - 9 * 3600e3); }
 const key = (y, m) => `${y}-${String(m).padStart(2, "0")}`;
 
-async function rank(y, m) {
-  const from = monthStart(y, m).toISOString();
-  const to = monthStart(m === 12 ? y + 1 : y, m === 12 ? 1 : m + 1).toISOString();
+// 期間を指定してランキングを作る（月・週・総合で共通）
+async function rangeRank(label, from, to) {
   const reports = await readAll("reports", ["uid", "nickname", "likes", "flags", "storeId", "createdAt"], from, to);
   const photos = await readAll("photos", ["uid", "flags", "createdAt"], from, to);
   const stores = await readAll("stores", ["createdBy", "pioneer", "createdAt"], from, to);
@@ -95,10 +94,23 @@ async function rank(y, m) {
     .map((x) => ({ name: x.name, pt: x.reports * PT.report + x.likes * PT.like + x.pioneer * PT.pioneer + x.invites * PT.invite + x.missions * PT.mission, reports: x.reports, likes: x.likes, pioneer: x.pioneer, invites: x.invites, missions: x.missions }))
     .filter((x) => x.pt > 0)
     .sort((a, b) => b.pt - a.pt || b.reports - a.reports);
-  console.log(`${key(y, m)}: 報告${reports.length}件・新しいお店${stores.length}店・参加者${list.length}人`);
+  console.log(`${label}: 報告${reports.length}件・新しいお店${stores.length}店・参加者${list.length}人`);
   // 参加者数は公開しない（「〇人が参加中」の表示をやめた）
-  return { month: key(y, m), top: list.slice(0, TOP) };
+  return { label, top: list.slice(0, TOP) };
 }
+async function rank(y, m) {
+  const r = await rangeRank(key(y, m), monthStart(y, m).toISOString(), monthStart(m === 12 ? y + 1 : y, m === 12 ? 1 : m + 1).toISOString());
+  return { month: key(y, m), top: r.top };
+}
+// 今週（日本時間の月曜0時から）
+function weekStartJst(now) {
+  const jst = new Date(now.getTime() + 9 * 3600e3); // 日本時間の見かけの時刻
+  const day = (jst.getUTCDay() + 6) % 7; // 月曜=0
+  const mon = Date.UTC(jst.getUTCFullYear(), jst.getUTCMonth(), jst.getUTCDate() - day) - 9 * 3600e3;
+  return new Date(mon);
+}
+const FAR_FUTURE = "2100-01-01T00:00:00.000Z";
+const ALL_TIME_FROM = "2000-01-01T00:00:00.000Z";
 
 // ---- 入荷しやすい曜日・時間帯（最近60日の「在庫あり・残りわずか」の報告から） ----
 const TREND_OUT = "data/trends.json";
@@ -303,8 +315,13 @@ async function main() {
   if (last.top.length) hall.unshift({ month: last.month, top: last.top.slice(0, 3).map(({ name, pt }) => ({ name, pt })) });
   hall.sort((a, b) => (a.month < b.month ? 1 : -1));
 
-  const body = { points: PT, current, last, hall: hall.slice(0, 24) };
-  const same = JSON.stringify({ points: old.points, current: old.current, last: old.last, hall: old.hall }) === JSON.stringify(body);
+  const ws = weekStartJst(new Date());
+  const wl = `${new Date(ws.getTime() + 9 * 3600e3).toISOString().slice(5, 10).replace("-", "/")}〜`;
+  const weekly = await rangeRank(wl, ws.toISOString(), FAR_FUTURE);
+  const total = await rangeRank("総合", ALL_TIME_FROM, FAR_FUTURE);
+
+  const body = { points: PT, current, last, hall: hall.slice(0, 24), weekly, total };
+  const same = JSON.stringify({ points: old.points, current: old.current, last: old.last, hall: old.hall, weekly: old.weekly, total: old.total }) === JSON.stringify(body);
   if (same) { console.log("変更なし"); return; }
   const data = { updated: new Date().toISOString(), ...body };
   mkdirSync("data", { recursive: true });

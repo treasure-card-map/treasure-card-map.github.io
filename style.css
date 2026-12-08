@@ -415,3 +415,6 @@ body.has-strip .demo-banner{top:150px}
 
 .lot-x{display:inline-block;margin:4px 0 8px;padding:6px 12px;font-size:13px}
 .x-share{display:inline-block;margin:4px 0;padding:4px 10px;border:1px solid #14213d;border-radius:999px;color:#14213d;font-size:13px;text-decoration:none}
+
+.tabs{display:flex;gap:8px;margin:8px 0}
+.tabs .btn{flex:1;padding:8px 6px}
