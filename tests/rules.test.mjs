@@ -200,6 +200,20 @@ await new Promise((r) => setTimeout(r, 31000));
 await t("答えへの答えは拒否", assertFails(ask(erin, "erin", "エリン", "A2", "A1")));
 await t("ないお店への質問は拒否", assertFails(ask(erin, "erin", "エリン", "Q2", "", { storeId: "nai" })));
 await t("Q&Aに電話番号は拒否", assertFails(ask(erin, "erin", "エリン", "Q3", "", { text: "090-1234-5678に電話して" })));
+// ---- インスタでシェアのボーナス ----
+await t("シェアの記録を1回作れる", assertSucceeds(setDoc(doc(bob, "shares/bob"), { createdAt: serverTimestamp() })));
+await t("シェアの記録は作り直せない", assertFails(setDoc(doc(bob, "shares/bob"), { createdAt: serverTimestamp() })));
+await t("シェアの記録は消せない", assertFails(deleteDoc(doc(bob, "shares/bob"))));
+await t("他人のシェア記録は作れない", assertFails(setDoc(doc(bob, "shares/erin"), { createdAt: serverTimestamp() })));
+await t("シェアの時刻をごまかせない", assertFails(setDoc(doc(erin, "shares/erin"), { createdAt: new Date(Date.now() - 3 * 864e5) })));
+await t("シェア記録によけいな項目は不可", assertFails(setDoc(doc(erin, "shares/erin"), { createdAt: serverTimestamp(), pt: 999 })));
+await t("メール未確認はシェア記録を作れない", assertFails(setDoc(doc(unverified, "shares/u9"), { createdAt: serverTimestamp() })));
+// ---- 改善点・ご意見 ----
+const fb = (db, uid, nick, over = {}) => { const b = writeBatch(db); b.set(doc(db, "rateLimits", uid), { lastFeedback: serverTimestamp() }, { merge: true }); b.set(doc(collection(db, "feedback")), { uid, nickname: nick, text: "検索をわかりやすくしてほしい", createdAt: serverTimestamp(), ...over }); return b.commit(); };
+await t("改善点を送れる", assertSucceeds(fb(bob, "bob", "ボブ")));
+await t("改善点の連続送信は拒否", assertFails(fb(bob, "bob", "ボブ")));
+await t("改善点は運営者以外読めない", assertFails(getDocs(collection(bob, "feedback"))));
+await t("改善点にURLは拒否", assertFails(fb(erin, "erin", "エリン", { text: "https://spam.example" })));
 await t("想定外の場所は読めない", assertFails(getDoc(doc(guest, "admin/secret"))));
 
 for (const r of results) console.log(r.join(" "));

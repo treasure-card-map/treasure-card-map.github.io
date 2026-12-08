@@ -65,6 +65,8 @@ export function createDemoBackend() {
     async listRecentUserLotteries() { return []; },
     async addUserLottery() {},
     async deleteUserLottery() {},
+    async markShare() { if (!d.shareAt) { d.shareAt = Date.now(); save(); } return d.shareAt; },
+    async myShare() { return d.shareAt || 0; },
     async sendFeedback(text) {
       if (Date.now() - (d.lastFeedback || 0) < 60000) throw Object.assign(new Error("rate"), { code: "permission-denied" });
       (d.feedback ||= []).unshift({ id: id(), uid: "me", nickname: d.user?.nickname || "", text, createdAt: Date.now() }); d.lastFeedback = Date.now(); save();

@@ -365,6 +365,18 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
       const snap = await F.getDocs(F.query(F.collection(db, "reports"), F.where("uid", "==", auth.currentUser.uid), F.limit(400)));
       return snap.docs.map((d) => ({ id: d.id, ...d.data(), createdAt: ts(d.data().createdAt) })).sort((a, b) => b.createdAt - a.createdAt);
     },
+    // インスタでシェアのボーナス：1人1回だけ記録（すでにあれば何もしない）。押した時刻を返す
+    async markShare() {
+      const ref = F.doc(db, "shares", auth.currentUser.uid);
+      const snap = await F.getDoc(ref);
+      if (snap.exists()) return ts(snap.data().createdAt);
+      await F.setDoc(ref, { createdAt: F.serverTimestamp() });
+      return Date.now();
+    },
+    async myShare() {
+      const snap = await F.getDoc(F.doc(db, "shares", auth.currentUser.uid));
+      return snap.exists() ? ts(snap.data().createdAt) : 0;
+    },
     // 運営への改善点・ご意見（1分に1回まで。rateLimits とセットで書く）
     async sendFeedback(text) {
       const uid = auth.currentUser.uid;

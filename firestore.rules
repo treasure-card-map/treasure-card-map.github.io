@@ -421,6 +421,18 @@ service cloud.firestore {
       }
     }
 
+    // ---------- インスタでシェアのボーナス（1人1回だけ。押してから1日後に100pt。ランキングの計算で数える） ----------
+    // 中身は押した時刻だけ。作り直して何回ももらえないように、本人は変更・削除できない
+    match /shares/{uid} {
+      allow read: if true;
+      allow create: if verified() && isMe(uid)
+        && exactKeys(request.resource.data, ['createdAt'])
+        && request.resource.data.createdAt == request.time
+        && myNickname() is string;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
     // ---------- 運営への改善点・ご意見（送れるのは登録した人。読めるのは運営者だけ。1分に1回） ----------
     match /feedback/{id} {
       function d() { return request.resource.data; }

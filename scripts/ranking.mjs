@@ -9,7 +9,8 @@ const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/
 const OUT = "data/ranking.json";
 const TOP = 30;
 const HIDE_FLAGS = 3;
-const PT = { report: 10, like: 5, pioneer: 20, invite: 30, mission: 5 };
+const PT = { report: 10, like: 5, pioneer: 20, invite: 30, mission: 5, share: 100 };
+const SHARE_WAIT_MS = 864e5; // インスタでシェアのボーナスは、押してから1日後に入る
 const INVITE_CAP = 10; // 1人が1か月に招待ポイントをもらえるのは10人まで
 
 const val = (f) => f == null ? null : f.stringValue ?? f.timestampValue ?? (f.integerValue != null ? Number(f.integerValue) : f.doubleValue ?? null);
@@ -56,7 +57,7 @@ async function rangeRank(label, from, to) {
   const stores = await readAll("stores", ["createdBy", "pioneer", "createdAt"], from, to);
   const users = new Map();
   const u = (id) => {
-    if (!users.has(id)) users.set(id, { name: "", reports: 0, likes: 0, pioneer: 0, invites: 0, missions: 0 });
+    if (!users.has(id)) users.set(id, { name: "", reports: 0, likes: 0, pioneer: 0, invites: 0, missions: 0, shares: 0 });
     return users.get(id);
   };
   for (const r of reports) {
@@ -90,8 +91,14 @@ async function rangeRank(label, from, to) {
     if (host.invites >= INVITE_CAP) continue;
     host.invites++; newbie.invites++;
   }
+  // インスタでシェアのボーナス：押した時刻＋1日が、この期間に入っている人に100pt（1人1回）
+  const shift = (iso) => new Date(Date.parse(iso) - SHARE_WAIT_MS).toISOString();
+  // まだ1日たっていない人は入れない（上の端は「期間の終わり−1日」と「いま−1日」の早いほう）
+  const shareTo = new Date(Math.min(Date.parse(to) - SHARE_WAIT_MS, Date.now() - SHARE_WAIT_MS)).toISOString();
+  const shares = await readAll("shares", ["createdAt"], shift(from), shareTo);
+  for (const sh of shares) if (users.has(sh._id)) users.get(sh._id).shares = 1;
   const list = [...users.values()].filter((x) => x.name)
-    .map((x) => ({ name: x.name, pt: x.reports * PT.report + x.likes * PT.like + x.pioneer * PT.pioneer + x.invites * PT.invite + x.missions * PT.mission, reports: x.reports, likes: x.likes, pioneer: x.pioneer, invites: x.invites, missions: x.missions }))
+    .map((x) => ({ name: x.name, pt: x.reports * PT.report + x.likes * PT.like + x.pioneer * PT.pioneer + x.invites * PT.invite + x.missions * PT.mission + x.shares * PT.share, reports: x.reports, likes: x.likes, pioneer: x.pioneer, invites: x.invites, missions: x.missions, shares: x.shares }))
     .filter((x) => x.pt > 0)
     .sort((a, b) => b.pt - a.pt || b.reports - a.reports);
   console.log(`${label}: 報告${reports.length}件・新しいお店${stores.length}店・参加者${list.length}人`);
