@@ -27,9 +27,7 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
   }
   function toUser(u) {
     if (!u) return null;
-    // LINEでログインした人は、LINE側で本人確認済みとして扱う
-    const viaLine = (u.providerData || []).some((p) => p.providerId === "oidc.line");
-    return { uid: u.uid, email: u.email, emailVerified: u.emailVerified || viaLine, nickname: profile?.nickname || "" };
+    return { uid: u.uid, email: u.email, emailVerified: u.emailVerified, nickname: profile?.nickname || "" };
   }
   const ts = (t) => (t && t.toMillis ? t.toMillis() : Date.now());
 
@@ -50,9 +48,6 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
     },
     async signInGoogle() {
       await A.signInWithPopup(auth, new A.GoogleAuthProvider());
-    },
-    async signInLine() {
-      await A.signInWithPopup(auth, new A.OAuthProvider("oidc.line"));
     },
     async signUpEmail(email, pw) {
       const c = await A.createUserWithEmailAndPassword(auth, email, pw);

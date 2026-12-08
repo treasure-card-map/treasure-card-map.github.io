@@ -9,8 +9,8 @@ service cloud.firestore {
 
     // ---------- 共通のチェック ----------
     function signedIn() { return request.auth != null; }
-    // メール確認済みの人だけ（Googleログインは自動で確認済み。LINEログインも本人確認済みとして扱う）
-    function verified() { return signedIn() && (request.auth.token.email_verified == true || request.auth.token.firebase.sign_in_provider == 'oidc.line'); }
+    // メール確認済みの人だけ（Googleログインは自動で確認済み）
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
     function isMe(uid) { return signedIn() && request.auth.uid == uid; }
     // 運営者：Firebaseの管理画面で admins/{自分のuid} を作った人だけ（アプリからは作れない）
     function isAdmin() { return verified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
