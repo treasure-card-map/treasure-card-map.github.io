@@ -120,7 +120,10 @@ service cloud.firestore {
       allow read: if true;
       allow create: if verified()
         && d().keys().hasAll(['storeId', 'uid', 'nickname', 'product', 'setCode', 'status', 'saleType', 'note', 'likes', 'flags', 'createdAt'])
-        && d().keys().hasOnly(['storeId', 'uid', 'nickname', 'product', 'setCode', 'status', 'saleType', 'note', 'likes', 'flags', 'createdAt', 'itemName', 'limit', 'qty', 'crowd'])
+        && d().keys().hasOnly(['storeId', 'uid', 'nickname', 'product', 'setCode', 'status', 'saleType', 'note', 'likes', 'flags', 'createdAt', 'itemName', 'limit', 'qty', 'crowd', 'cardName', 'price'])
+        // シングルカードの名前（任意・30文字まで・URLや個人情報は不可）と価格（任意・1円〜999万9999円の整数）
+        && (!('cardName' in d()) || (d().product == 'single' && str(d().cardName, 1, 30) && okText(d().cardName)))
+        && (!('price' in d()) || (d().product == 'single' && d().price is int && d().price >= 1 && d().price <= 9999999))
         // 残りのだいたいの数・行列のようすは任意・決まった値だけ
         && (!('qty' in d()) || d().qty in ['1-5', '6-10', '11-30', '31+'])
         && (!('crowd' in d()) || d().crowd in ['none', 'some', 'long'])
@@ -131,7 +134,7 @@ service cloud.firestore {
         && d().uid == request.auth.uid
         && d().nickname == myNickname()
         && d().storeId is string && exists(/databases/$(database)/documents/stores/$(d().storeId))
-        && d().product in ['booster', 'extra', 'premium', 'starter', 'other']
+        && d().product in ['booster', 'extra', 'premium', 'starter', 'single', 'other']
         && d().status in ['in', 'low', 'out', 'soon', 'na']
         && d().saleType in ['pack', 'box', 'lottery', 'bundle', 'other']
         && d().setCode is string && d().setCode.matches('^[A-Z0-9-]{0,12}$')

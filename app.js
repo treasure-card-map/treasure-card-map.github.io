@@ -8,13 +8,13 @@ import { haptic, treasureMoment, enableSheetSwipe } from "./ux.js?v=1";
 if (window.top !== window.self) { try { window.top.location.replace(window.self.location.href); } catch { document.documentElement.style.display = "none"; } }
 
 // ---------- 定数 ----------
-export const PRODUCTS = { booster: "ブースターパック", extra: "エクストラブースター", premium: "プレミアムブースター", starter: "スタートデッキ", other: "その他" };
+export const PRODUCTS = { booster: "ブースターパック", extra: "エクストラブースター", premium: "プレミアムブースター", starter: "スタートデッキ", single: "シングルカード", other: "その他" };
 export const STATUS = { in: "🟦 在庫有り", low: "⭐ 残りわずか", out: "売り切れ", soon: "入荷予定", na: "取り扱いなし" };
 export const SALE = { pack: "バラ売り", box: "BOX", lottery: "抽選", bundle: "抱き合わせ", other: "その他" };
 export const LIMIT = { none: "制限なし", p1: "1人1パック", p2: "1人2パック", p3: "1人3パック", p5: "1人5パック", p10: "1人10パック", box1: "1人1BOX" };
 // 商品名で探す（ひらがな・カタカナ・全角半角のちがいはあまり気にしない）
 const kana = (v) => String(v || "").normalize("NFKC").toLowerCase().replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/\s+/g, "");
-export const matchItem = (r, q) => kana([r.itemName, r.setCode, r.note].filter(Boolean).join(" ")).includes(kana(q));
+export const matchItem = (r, q) => kana([r.itemName, r.cardName, r.setCode, r.note].filter(Boolean).join(" ")).includes(kana(q));
 // 「もうなかった」が「まだあった」より多い報告は、売り切れとして扱う
 export const effStatus = (r) => (r && (r.gone || 0) > (r.still || 0) && ["in", "low"].includes(r.status) ? "out" : r?.status);
 const PREFS = "北海道 青森県 岩手県 宮城県 秋田県 山形県 福島県 茨城県 栃木県 群馬県 埼玉県 千葉県 東京都 神奈川県 新潟県 富山県 石川県 福井県 山梨県 長野県 岐阜県 静岡県 愛知県 三重県 滋賀県 京都府 大阪府 兵庫県 奈良県 和歌山県 鳥取県 島根県 岡山県 広島県 山口県 徳島県 香川県 愛媛県 高知県 福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県 沖縄県".split(" ");
@@ -1091,6 +1091,85 @@ function openRegions() {
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
 }
 
+// ---------- BOX実績店・シングルカード（決まった種類の報告だけを、10分間スマホに保存して読み込み回数をへらす） ----------
+const LIST_CACHE_MS = 10 * 60e3;
+async function cachedReports(field, value) {
+  const key = `opmap-cache-${field}-${value}`;
+  try {
+    const c = JSON.parse(localStorage.getItem(key) || "null");
+    if (c && Date.now() - c.at < LIST_CACHE_MS && Array.isArray(c.list)) return c.list;
+  } catch { /* 保存がこわれていたら読み直す */ }
+  const list = await S.backend.listReportsBy(field, value, 1000);
+  // 保存するのは表示に使う項目だけ
+  const slim = list.map((r) => ({ id: r.id, storeId: r.storeId, product: r.product, status: r.status, itemName: r.itemName || "", cardName: r.cardName || "", price: r.price, flags: r.flags || 0, gone: r.gone || 0, still: r.still || 0, createdAt: r.createdAt }));
+  try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), list: slim })); } catch { /* 保存できなくても表示はする */ }
+  return slim;
+}
+function goStore(s) { closeSheet(); S.map.setView([s.lat, s.lng], 16); openStore(s.id); }
+const fmtDate = (t) => { const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
+
+async function openBoxStores(prefPick = "") {
+  openSheet(el("h2", { text: "📦 BOX（箱売り）実績店" }), el("p", { class: "small", text: "読み込み中…" }));
+  let list;
+  try { list = await cachedReports("saleType", "box"); } catch (e) { return openSheet(el("h2", { text: "📦 BOX（箱売り）実績店" }), el("p", { class: "small", text: errMsg(e) }), el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed })); }
+  // お店ごとに、いちばん新しいBOX報告を1つだけ使う
+  const byStore = new Map();
+  for (const r of list) {
+    if ((r.flags || 0) >= HIDE_FLAGS) continue;
+    const s = S.stores.find((x) => x.id === r.storeId);
+    if (!s) continue;
+    const cur = byStore.get(s.id);
+    if (!cur || r.createdAt > cur.r.createdAt) byStore.set(s.id, { s, r });
+  }
+  const groups = {};
+  for (const x of byStore.values()) (groups[x.s.pref || "不明"] ||= []).push(x);
+  // 福岡県を先頭に、あとは北から順番
+  const order = ["福岡県", ...PREFS.filter((p) => p !== "福岡県"), "不明"].filter((p) => groups[p]);
+  const sel = el("select", {}, el("option", { value: "", text: "すべての都道府県" }), ...order.map((p) => el("option", { value: p, text: `${p}（${groups[p].length}）`, selected: p === prefPick })));
+  sel.onchange = () => openBoxStores(sel.value);
+  const shown = prefPick ? order.filter((p) => p === prefPick) : order;
+  openSheet(el("h2", { text: "📦 BOX（箱売り）実績店" }),
+    el("p", { class: "sub", text: "みんなの報告で「BOX」が売られていたお店を、県ごとにまとめています。" }),
+    el("p", { text: `全国 ${byStore.size} 店舗` }),
+    order.length ? sel : null,
+    ...(shown.length ? shown.flatMap((p) => [
+      el("h3", { class: "mini-h", text: `${p}　${groups[p].length}` }),
+      ...groups[p].sort((a, b) => b.r.createdAt - a.r.createdAt).map(({ s, r }) =>
+        el("div", { class: "feed-item", role: "button", tabindex: "0", onclick: () => goStore(s) },
+          el("b", { text: s.name }),
+          el("div", { class: "meta", text: `📦 BOX${normItem(r.itemName) ? "・" + normItem(r.itemName) : ""}・${fmtDate(r.createdAt)}` })))])
+      : [el("p", { class: "small", text: "まだBOXの報告がありません。お店で「売り方：BOX」を選んで報告すると、ここにのります。" })]),
+    el("p", { class: "small", text: "※ 過去に売られていたという記録です。いま在庫があるとは限りません。" }),
+    el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
+}
+
+async function openSingles(q = "") {
+  openSheet(el("h2", { text: "🃏 シングルを探す" }), el("p", { class: "small", text: "読み込み中…" }));
+  let list;
+  try { list = await cachedReports("product", "single"); } catch (e) { return openSheet(el("h2", { text: "🃏 シングルを探す" }), el("p", { class: "small", text: errMsg(e) }), el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed })); }
+  const since = Date.now() - 30 * 864e5; // 価格は変わりやすいので30日以内だけ
+  const rows = list.filter((r) => r.cardName && r.createdAt >= since && (r.flags || 0) < HIDE_FLAGS && effStatus(r) !== "out" && r.status !== "na")
+    .map((r) => ({ r, s: S.stores.find((x) => x.id === r.storeId) })).filter((x) => x.s);
+  const input = el("input", { type: "search", maxLength: 30, placeholder: "カード名で検索（例：ルフィ）", value: q, enterkeyhint: "search" });
+  const box = el("div", {});
+  const draw = () => {
+    const k = kana(input.value);
+    const hit = rows.filter((x) => !k || kana(x.r.cardName).includes(k))
+      .sort((a, b) => (Number.isInteger(a.r.price) ? a.r.price : 1e9) - (Number.isInteger(b.r.price) ? b.r.price : 1e9) || b.r.createdAt - a.r.createdAt);
+    box.replaceChildren(...(hit.length ? hit.slice(0, 100).map(({ r, s }) =>
+      el("div", { class: "feed-item", role: "button", tabindex: "0", onclick: () => goStore(s) },
+        el("div", { class: "row" }, el("b", { text: normItem(r.cardName) }), el("b", { text: Number.isInteger(r.price) ? yen(r.price) : "価格なし" })),
+        el("div", { class: "meta", text: `${s.name}（${s.pref || ""}）・${timeAgo(r.createdAt)}` })))
+      : [el("p", { class: "small", text: rows.length ? "見つかりませんでした。" : "まだシングルカードの報告がありません。お店で「商品：シングルカード」を選んで報告してね。" })]));
+  };
+  input.oninput = draw; draw();
+  openSheet(el("h2", { text: "🃏 シングルを探す" }),
+    el("p", { class: "sub", text: "みんなが見つけたシングルカードと価格です（最近30日・安い順）。" }),
+    input, box,
+    el("p", { class: "small", text: "※ 価格は報告したときのものです。お店で確認してね。" }),
+    el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
+}
+
 // ---------- フォロー中の人の報告 ----------
 function openFollowing() {
   const ids = Object.keys(S.follows);
@@ -1228,7 +1307,7 @@ async function openAdmin() {
 
 // ---------- (2) ワンタップ報告：いちばん近いお店を自動で選ぶ ----------
 const LAST_PRODUCT_KEY = "opmap-last-product";
-function lastProduct() { try { const v = localStorage.getItem(LAST_PRODUCT_KEY); return PRODUCTS[v] ? v : "booster"; } catch { return "booster"; } }
+function lastProduct() { try { const v = localStorage.getItem(LAST_PRODUCT_KEY); return PRODUCTS[v] && v !== "single" ? v : "booster"; } catch { return "booster"; } }
 async function openHere() {
   let me;
   try { me = await getPos(); } catch { return toast("位置情報を許可すると、いるお店を自動で選べます"); }
@@ -1623,7 +1702,7 @@ function reportItem(r) {
       el("div", {}, el("span", { class: `badge ${r.status}`, text: STATUS[r.status] || "?" }), " ",
         el("b", { text: PRODUCTS[r.product] || "" }), itemLabel(r) ? el("span", { class: "meta", text: ` ${itemLabel(r)}` }) : null),
       el("span", { class: "meta", text: timeAgo(r.createdAt) })),
-    el("div", { class: "meta", text: [SALE[r.saleType], r.limit && LIMIT[r.limit], r.qty && QTY[r.qty], r.crowd && CROWD[r.crowd], nickWithTrust(r.nickname)].filter(Boolean).join("・") }),
+    el("div", { class: "meta", text: [r.product === "single" ? "" : SALE[r.saleType], r.limit && LIMIT[r.limit], r.qty && QTY[r.qty], r.crowd && CROWD[r.crowd], nickWithTrust(r.nickname)].filter(Boolean).join("・") }),
     effStatus(r) !== r.status ? el("div", { class: "gone-note", text: "❌ もうなかったという声が多いです（売り切れたかも）" }) : null,
     checks,
     r.note ? el("p", { class: "note", text: r.note }) : null,
@@ -1728,12 +1807,12 @@ function confirmInline(btn) {
   setTimeout(() => { if (btn.isConnected && !btn.disabled) { delete btn.dataset.armed; btn.textContent = old; } }, 3000);
   return false;
 }
-function seg(options, initial) {
+function seg(options, initial, onChange = null) {
   let val = initial;
   const box = el("div", { class: "seg", role: "radiogroup" });
   for (const [k, label] of Object.entries(options)) {
     const b = el("button", { type: "button", role: "radio", class: k === val ? "on" : "", text: label, "aria-checked": String(k === val) });
-    b.onclick = () => { val = k; for (const x of box.children) { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", String(x === b)); } };
+    b.onclick = () => { val = k; for (const x of box.children) { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", String(x === b)); } if (onChange) onChange(k); };
     box.append(b);
   }
   return { box, get: () => val };
@@ -1780,10 +1859,20 @@ function itemSuggestions(typed) {
 }
 // カードが置いてある場所のよくある例（タップでメモに入る）
 const PLACE_HINTS = ["レジ横", "レジの後ろの棚", "カード売り場", "店員さんに聞く", "入口の近く", "おもちゃ売り場"];
-const itemLabel = (r) => normItem(r.itemName) || r.setCode || "";
+const yen = (n) => `${Number(n).toLocaleString("ja-JP")}円`;
+const cardLabel = (r) => (r.cardName ? [normItem(r.cardName), Number.isInteger(r.price) ? yen(r.price) : ""].filter(Boolean).join(" ") : "");
+const itemLabel = (r) => cardLabel(r) || normItem(r.itemName) || r.setCode || "";
 
 function openReportForm(s, place = null, initStatus = "in") {
-  const product = seg(PRODUCTS, "booster");
+  // シングルカードを選んだときだけ、カード名と価格の欄を出す
+  const cardName = el("input", { type: "text", maxLength: 30, placeholder: "例：モンキー・D・ルフィ SEC（30文字まで）", autocomplete: "off", enterkeyhint: "next" });
+  const price = el("input", { type: "number", inputmode: "numeric", min: "1", max: "9999999", step: "1", placeholder: "例：12800（円・数字だけ）" });
+  const singleBox = el("div", { hidden: true },
+    el("label", { text: "カード名（シングル）" }), cardName,
+    el("label", { text: "価格（円・任意）" }), price);
+  const itemWrap = el("div", {});
+  const product = seg(PRODUCTS, "booster", (k) => { singleBox.hidden = k !== "single"; itemWrap.hidden = k === "single"; saleWrap.hidden = k === "single"; });
+  const saleWrap = el("div", {});
   const status = seg(STATUS, initStatus);
   const sale = seg(SALE, "pack");
   const limit = el("select", {}, el("option", { value: "", text: "わからない・書かない" }), ...Object.entries(LIMIT).map(([k, v]) => el("option", { value: k, text: v })));
@@ -1808,19 +1897,26 @@ function openReportForm(s, place = null, initStatus = "in") {
   const prefSel = el("select", { hidden: true }, el("option", { value: "", text: "都道府県を選ぶ" }), ...PREFS.map((x) => el("option", { value: x, text: x })));
   if (place) placeGeo(place).then((g) => { if (!g.pref) { prefLabel.hidden = false; prefSel.hidden = false; } });
   send.onclick = busy(send, async () => {
-    const itemName = normItem(item.value);
+    const isSingle = product.get() === "single";
+    const itemName = isSingle ? "" : normItem(item.value);
     const n = clean(note.value, 100);
-    { const why = textProblem(itemName + " " + n); if (why) return toast("商品名やメモに" + why); }
+    const card = isSingle ? normItem(cardName.value) : "";
+    const priceRaw = isSingle ? String(price.value || "").normalize("NFKC").replace(/[,，円\s]/g, "") : "";
+    if (isSingle && !card) return toast("カード名を入れてね");
+    if (priceRaw && !/^[0-9]{1,7}$/.test(priceRaw)) return toast("価格は1〜9999999の数字で入れてね");
+    const priceNum = priceRaw ? Number(priceRaw) : 0;
+    if (priceRaw && priceNum < 1) return toast("価格は1円以上で入れてね");
+    { const why = textProblem(itemName + " " + card + " " + n); if (why) return toast("商品名・カード名やメモに" + why); }
     if (!(await nearCheck(place || s))) return;
     if (place) {
       const st = await storeForPlace(place, prefSel.value);
       if (!st) { prefLabel.hidden = false; prefSel.hidden = false; return toast("都道府県を選んでね"); }
       s = st;
     }
-    const base = { storeId: s.id, product: product.get(), setCode: "", status: status.get(), saleType: sale.get(), note: n };
+    const base = { storeId: s.id, product: product.get(), setCode: "", status: status.get(), saleType: isSingle ? "other" : sale.get(), note: n };
     const lim = limit.value;
     let rep;
-    const payload = { ...base, ...(itemName ? { itemName } : {}), ...(lim ? { limit: lim } : {}), ...(qty.value ? { qty: qty.value } : {}), ...(crowd.value ? { crowd: crowd.value } : {}) };
+    const payload = { ...base, ...(card ? { cardName: card } : {}), ...(priceNum ? { price: priceNum } : {}), ...(itemName ? { itemName } : {}), ...(lim ? { limit: lim } : {}), ...(qty.value ? { qty: qty.value } : {}), ...(crowd.value ? { crowd: crowd.value } : {}) };
     // 電波がないとき：お店が登録ずみなら、スマホに一時保存してあとで自動で送る
     if (!navigator.onLine && s.id) {
       queueReport(payload); rememberItem(itemName); closeSheet();
@@ -1834,19 +1930,22 @@ function openReportForm(s, place = null, initStatus = "in") {
         return toast("📶 電波が弱いので、報告をスマホに保存しました。つながったら自動で送ります");
       }
       // サーバーのルールがまだ古いとき：商品名と購入制限をメモの先頭に入れて送り直す
-      if ((!itemName && !lim && !qty.value && !crowd.value) || e?.code !== "permission-denied") throw e;
-      const pre = [itemName && `【${itemName}】`, lim && `【${LIMIT[lim]}】`].filter(Boolean).join("");
-      rep = await S.backend.addReport({ ...base, note: clean(pre + n, 100) });
+      if ((!itemName && !lim && !qty.value && !crowd.value && !isSingle) || e?.code !== "permission-denied") throw e;
+      const pre = [card && `【シングル：${card}${priceNum ? " " + yen(priceNum) : ""}】`, itemName && `【${itemName}】`, lim && `【${LIMIT[lim]}】`].filter(Boolean).join("");
+      rep = await S.backend.addReport({ ...base, product: isSingle ? "other" : base.product, note: clean(pre + n, 100) });
     }
     rememberItem(itemName);
     S.reports.unshift(rep); render(); openStore(s.id); afterReport(rep, s);
   });
+  itemWrap.append(el("label", { text: "商品名（任意）" }), item, itemBox);
+  saleWrap.append(el("label", { text: "売り方" }), sale.box);
   openSheet(el("h2", { text: "在庫を報告" }), el("p", { class: "sub", text: s.name }),
     prefLabel, prefSel,
     el("label", { text: "商品" }), product.box,
-    el("label", { text: "商品名（任意）" }), item, itemBox,
+    singleBox,
+    itemWrap,
     el("label", { text: "いまの状態" }), status.box,
-    el("label", { text: "売り方" }), sale.box,
+    saleWrap,
     el("label", { text: "購入制限（任意）" }), limit,
     el("label", { text: "残りのだいたいの数（任意）" }), qty,
     el("label", { text: "行列・混雑（任意）" }), crowd,
@@ -1940,6 +2039,8 @@ function openFeed() {
   openSheet(el("h2", { text: "🧭 メニュー" }), el("p", { class: "sub", text: S.pref || "全国" }),
     el("div", { class: "hub" },
       el("button", { class: "btn sec", type: "button", text: "📋 在庫リスト", onclick: openNearby }),
+      el("button", { class: "btn sec", type: "button", text: "📦 BOX実績店", onclick: () => openBoxStores() }),
+      el("button", { class: "btn sec", type: "button", text: "🃏 シングルを探す", onclick: () => openSingles() }),
       el("button", { class: "btn sec", type: "button", text: "❤️ お気に入り", onclick: openFavorites }),
       el("button", { class: "btn sec", type: "button", text: "📅 発売日", onclick: openCalendar }),
       el("button", { class: "btn sec", type: "button", text: "🆕 最新の報告", onclick: openLatest }),
@@ -2616,7 +2717,7 @@ const RARITY = { manga: "🌟 コミパラ（漫画）", sp: "✨ SPカード", 
 function saleSummary(reps) {
   const ok = reps.filter((r) => (r.flags || 0) < HIDE_FLAGS);
   if (!ok.length) return "";
-  const cnt = (key, map) => { const m = new Map(); for (const r of ok) if (r[key] && map[r[key]]) m.set(r[key], (m.get(r[key]) || 0) + 1); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
+  const cnt = (key, map) => { const m = new Map(); for (const r of ok) if (r[key] && map[r[key]] && !(key === "saleType" && r.product === "single")) m.set(r[key], (m.get(r[key]) || 0) + 1); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
   const sale = cnt("saleType", SALE).map(([k, n]) => `${SALE[k]} ${n}`).join("・");
   const lim = cnt("limit", LIMIT).slice(0, 2).map(([k]) => LIMIT[k]).join("・");
   const crowd = ok.find((r) => r.crowd && Date.now() - r.createdAt < 6 * 3600e3);
@@ -2992,10 +3093,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261208c");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261208d");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261208c");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261208d");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }

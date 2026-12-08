@@ -56,6 +56,7 @@ export function createDemoBackend() {
       const since = Date.now() - days * 864e5;
       return wait(d.reports.filter((r) => r.createdAt >= since).sort((a, b) => b.createdAt - a.createdAt));
     },
+    async listReportsBy(field, value, max = 1000) { return wait(d.reports.filter((r) => r[field] === value).slice(0, max)); },
     async addStore(s) {
       if (Date.now() - d.lastStore < 5000) throw Object.assign(new Error("rate"), { code: "permission-denied" });
       const st = { id: id(), ...s, pioneer: d.user?.nickname, createdBy: "me", createdAt: Date.now() };

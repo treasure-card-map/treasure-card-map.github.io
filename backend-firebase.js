@@ -81,6 +81,12 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
       const snap = await F.getDocs(q);
       return snap.docs.map((d) => ({ id: d.id, ...d.data(), createdAt: ts(d.data().createdAt) }));
     },
+    // BOX実績・シングルカード：決まった種類の報告だけを読む（読む数は最大 max 件）
+    async listReportsBy(field, value, max = 1000) {
+      const q = F.query(F.collection(db, "reports"), F.where(field, "==", value), F.limit(max));
+      const snap = await F.getDocs(q);
+      return snap.docs.map((d) => ({ id: d.id, ...d.data(), createdAt: ts(d.data().createdAt) }));
+    },
     // 連投制限：rateLimits の時刻とセットで書かないとサーバーが拒否する
     async addStore(s) {
       const uid = auth.currentUser.uid;
