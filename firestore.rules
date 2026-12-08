@@ -42,7 +42,7 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if verified() && isMe(uid)
         && exactKeys(request.resource.data, ['icon', 'bio', 'character', 'nickname', 'updatedAt'])
-        && request.resource.data.character in ['', 'ルフィ', 'ゾロ', 'ナミ', 'ウソップ', 'サンジ', 'チョッパー', 'ロビン', 'フランキー', 'ブルック', 'ジンベエ', 'エース', 'サボ', 'シャンクス', 'ボア・ハンコック']
+        && request.resource.data.character is string && request.resource.data.character.size() <= 20 && okText(request.resource.data.character)
         && request.resource.data.icon is string
         && (request.resource.data.icon.size() <= 8
           || (request.resource.data.icon.matches('data:image/(webp|jpeg|png);base64,.*') && request.resource.data.icon.size() <= 30000))

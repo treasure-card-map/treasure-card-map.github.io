@@ -658,7 +658,7 @@ function openNickname(after) {
     el("label", { text: "ニックネーム" }), input, save);
 }
 // 好きなキャラ（ワンピースの登場人物の名前。ファンのための呼び名）
-const PROFILE_CHARS = ["ルフィ", "ゾロ", "ナミ", "ウソップ", "サンジ", "チョッパー", "ロビン", "フランキー", "ブルック", "ジンベエ", "エース", "サボ", "シャンクス", "ボア・ハンコック"];
+const PROFILE_CHARS = ["モンキー・D・ルフィ", "ロロノア・ゾロ", "ナミ", "ウソップ", "サンジ", "トニートニー・チョッパー", "ニコ・ロビン", "フランキー", "ブルック", "ジンベエ", "ヤマト", "ビビ", "コアラ", "サボ", "エース", "シャンクス", "ベン・ベックマン", "ユースタス・キッド", "トラファルガー・ロー", "キラー", "白ひげ（エドワード・ニューゲート）", "マルコ", "ジョズ", "イゾウ", "ビスタ", "ハルタ", "サッチ", "ラクヨウ", "ペンギン", "シャチ", "ベポ", "ジャンバール", "鷹の目のミホーク", "ボア・ハンコック", "サー・クロコダイル", "ドンキホーテ・ドフラミンゴ", "バーソロミュー・くま", "ゲッコー・モリア", "バギー", "マーシャル・D・ティーチ（黒ひげ）", "ペローナ", "モンキー・D・ガープ", "コビー", "ヘルメッポ", "たしぎ", "ツル", "赤犬（サカズキ）", "黄猿（ボルサリーノ）", "青雉（クザン）", "センゴク", "スモーカー", "ヒナ", "ロブ・ルッチ", "カク", "カリファ", "カイドウ", "ビッグ・マム", "ジャック", "カタクリ", "ペロスペロー", "シーザー・クラウン", "ウタ", "ヴィンスモーク・ジャッジ", "ヴィンスモーク・レイジュ", "ヴィンスモーク・ニジ", "ヴィンスモーク・イチジ", "ヴィンスモーク・ヨンジ", "ドレーク", "ロックス・D・ジーベック", "シキ", "ゴール・D・ロジャー", "シルバーズ・レイリー", "アーロン", "ネフェルタリ・コブラ", "ワポル", "Dr.ヒルルク", "ボン・クレー", "ドン・クリーク", "エネル", "ワイパー", "アイスバーグ", "フォクシー", "ホーディ・ジョーンズ", "マゼラン", "ベガパンク", "モンキー・D・ドラゴン", "サウロ", "オーズ", "バレンタイン", "カリブー", "ゼフ", "ジュエリー・ボニー", "キャベンディッシュ", "ドリー", "ブロギー", "クロ", "ヤソップ", "マキノ", "ダダン", "ヴェルゴ"];
 const PROFILE_ICONS = ["🏴‍☠️", "🍖", "🗺️", "⚓", "🧭", "🦌", "⚔️", "🎯", "🐋", "🔥", "🌊", "💎", "👑", "🌸", "🐱", "🐹", "🍀", "⭐"];
 // 写真を、まん中で切り取って96×96の小さな画像にする（無料のまま保存できる大きさ）
 async function photoToIcon(file) {
@@ -773,24 +773,27 @@ function openProfileEdit() {
   const bio = el("input", { type: "text", maxlength: "60", placeholder: "例：週末に地元の店を回っています" });
   let character = "";
   const charSel = el("select", { "aria-label": "好きなキャラ" }, el("option", { value: "", text: "選ばない" }),
-    ...PROFILE_CHARS.map((c) => el("option", { value: c, text: c })));
-  charSel.onchange = () => { character = charSel.value; };
+    ...PROFILE_CHARS.map((c) => el("option", { value: c, text: c })), el("option", { value: "__other", text: "その他（自分で入力）" }));
+  const charOther = el("input", { type: "text", maxlength: "20", placeholder: "キャラ名を入力（20文字まで）", hidden: true });
+  charSel.onchange = () => { charOther.hidden = charSel.value !== "__other"; };
   const msg = el("p", { class: "small", text: "" });
   const save = el("button", { class: "btn", type: "button", text: "保存する", onclick: async () => {
     if (!icon) return (msg.textContent = "アイコンを選んでください");
     const b = bio.value.trim();
     if (b.length > 60) return (msg.textContent = "自己紹介は60文字までです");
+    const ch = charSel.value === "__other" ? charOther.value.trim() : charSel.value;
+    if (charSel.value === "__other" && !ch) return (msg.textContent = "キャラ名を入力してください");
     save.disabled = true;
-    try { await S.backend.saveMyProfile({ icon, bio: b, character }); S.myIcon = icon; updateAccountBtn(); toast("保存しました"); openAccount(); }
+    try { await S.backend.saveMyProfile({ icon, bio: b, character: ch }); S.myIcon = icon; updateAccountBtn(); toast("保存しました"); openAccount(); }
     catch (e) { console.warn(e); save.disabled = false; msg.textContent = "保存できませんでした。もう一度試してください。"; }
   } });
-  S.backend.getMyProfile().then((p) => { icon = p.icon || ""; bio.value = p.bio || ""; character = p.character || ""; charSel.value = character; paint(); showPreview(); }).catch(() => { paint(); showPreview(); });
+  S.backend.getMyProfile().then((p) => { icon = p.icon || ""; bio.value = p.bio || ""; const pc = p.character || ""; if (PROFILE_CHARS.includes(pc)) { charSel.value = pc; } else if (pc) { charSel.value = "__other"; charOther.value = pc; charOther.hidden = false; } paint(); showPreview(); }).catch(() => { paint(); showPreview(); });
   openSheet(el("h2", { text: "アイコンと自己紹介" }),
     el("p", { class: "sub", text: "写真フォルダの写真を使うか、下の絵から選んでください。自己紹介は60文字まで。" }),
     el("label", { text: "今のアイコン" }), preview,
     el("label", { text: "写真フォルダから選ぶ" }), file,
     el("label", { text: "絵から選ぶ" }), grid,
-    el("label", { text: "好きなキャラ" }), charSel,
+    el("label", { text: "好きなキャラ" }), charSel, charOther,
     el("label", { text: "自己紹介" }), bio, msg, save,
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openAccount }));
 }
