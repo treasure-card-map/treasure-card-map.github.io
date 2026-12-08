@@ -45,7 +45,7 @@ service cloud.firestore {
         && request.resource.data.character is string && request.resource.data.character.size() <= 20 && okText(request.resource.data.character)
         && request.resource.data.icon is string
         && (request.resource.data.icon.size() <= 8
-          || (request.resource.data.icon.matches('data:image/(webp|jpeg|png);base64,.*') && request.resource.data.icon.size() <= 30000))
+          || (request.resource.data.icon.matches('data:image/(webp|jpeg|png);base64,.*') && request.resource.data.icon.size() <= 60000))
         && request.resource.data.bio is string && request.resource.data.bio.size() <= 60 && okText(request.resource.data.bio)
         && request.resource.data.nickname == myNickname()
         && request.resource.data.updatedAt == request.time;

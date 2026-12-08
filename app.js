@@ -692,20 +692,20 @@ function openNickname(after) {
 // 好きなキャラ（ワンピースの登場人物の名前。ファンのための呼び名）
 const PROFILE_CHARS = ["モンキー・D・ルフィ", "ロロノア・ゾロ", "ナミ", "ウソップ", "サンジ", "トニートニー・チョッパー", "ニコ・ロビン", "フランキー", "ブルック", "ジンベエ", "ヤマト", "ビビ", "コアラ", "サボ", "エース", "シャンクス", "ベン・ベックマン", "ユースタス・キッド", "トラファルガー・ロー", "キラー", "白ひげ（エドワード・ニューゲート）", "マルコ", "ジョズ", "イゾウ", "ビスタ", "ハルタ", "サッチ", "ラクヨウ", "ペンギン", "シャチ", "ベポ", "ジャンバール", "鷹の目のミホーク", "ボア・ハンコック", "サー・クロコダイル", "ドンキホーテ・ドフラミンゴ", "バーソロミュー・くま", "ゲッコー・モリア", "バギー", "マーシャル・D・ティーチ（黒ひげ）", "ペローナ", "モンキー・D・ガープ", "コビー", "ヘルメッポ", "たしぎ", "ツル", "赤犬（サカズキ）", "黄猿（ボルサリーノ）", "青雉（クザン）", "センゴク", "スモーカー", "ヒナ", "ロブ・ルッチ", "カク", "カリファ", "カイドウ", "ビッグ・マム", "ジャック", "カタクリ", "ペロスペロー", "シーザー・クラウン", "ウタ", "ヴィンスモーク・ジャッジ", "ヴィンスモーク・レイジュ", "ヴィンスモーク・ニジ", "ヴィンスモーク・イチジ", "ヴィンスモーク・ヨンジ", "ドレーク", "ロックス・D・ジーベック", "シキ", "ゴール・D・ロジャー", "シルバーズ・レイリー", "アーロン", "ネフェルタリ・コブラ", "ワポル", "Dr.ヒルルク", "ボン・クレー", "ドン・クリーク", "エネル", "ワイパー", "アイスバーグ", "フォクシー", "ホーディ・ジョーンズ", "マゼラン", "ベガパンク", "モンキー・D・ドラゴン", "サウロ", "オーズ", "バレンタイン", "カリブー", "ゼフ", "ジュエリー・ボニー", "キャベンディッシュ", "ドリー", "ブロギー", "クロ", "ヤソップ", "マキノ", "ダダン", "ヴェルゴ"];
 const PROFILE_ICONS = ["🏴‍☠️", "🍖", "🗺️", "⚓", "🧭", "🦌", "⚔️", "🎯", "🐋", "🔥", "🌊", "💎", "👑", "🌸", "🐱", "🐹", "🍀", "⭐"];
-// 写真を、まん中で切り取って96×96の小さな画像にする（無料のまま保存できる大きさ）
+// 写真を、まん中で切り取って240×240の画像にする（無料のまま保存できる大きさ）
 async function photoToIcon(file) {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
     img.src = url;
     await img.decode();
-    const size = 96;
+    const size = 240; // 手配書で大きく出すので、少し大きめに保存する（96pxだと粗く見える）
     const c = document.createElement("canvas");
     c.width = size; c.height = size;
     const m = Math.min(img.naturalWidth, img.naturalHeight);
     c.getContext("2d").drawImage(img, (img.naturalWidth - m) / 2, (img.naturalHeight - m) / 2, m, m, 0, 0, size, size);
-    let out = c.toDataURL("image/webp", 0.8);
-    if (!out.startsWith("data:image/webp")) out = c.toDataURL("image/jpeg", 0.8);
+    let out = c.toDataURL("image/webp", 0.85);
+    if (!out.startsWith("data:image/webp")) out = c.toDataURL("image/jpeg", 0.85);
     return out;
   } finally { URL.revokeObjectURL(url); }
 }
@@ -3674,10 +3674,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209e");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209f");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261209e");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261209f");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
