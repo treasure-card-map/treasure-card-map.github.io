@@ -860,7 +860,8 @@ async function openAccount() {
   const shareLine = el("button", { class: "btn ghost", type: "button", text: "📸 インスタでシェア", onclick: () => openInstaShare(openAccount) });
   const acc = wantedPoster(S.user.nickname);
   const profText = el("p", { class: "note", text: "" });
-  openSheet(el("h2", { text: "マイページ" }), acc.poster, profText, titleLine, ptBig, ptBar, ptNext, el("p", { class: "sub", text: "報告1回＝10฿、👍1つ＝5฿、開拓1店＝20฿、招待1人＝30฿、ミッション1つ＝5฿、インスタでシェア＝100ベリー（1回・1日後）" }), stat, shareLine,
+  const followLine = el("p", { class: "meta", text: "フォロワー …人・フォロー中 …人" });
+  openSheet(el("h2", { text: "マイページ" }), acc.poster, followLine, profText, titleLine, ptBig, ptBar, ptNext, el("p", { class: "sub", text: "報告1回＝10฿、👍1つ＝5฿、開拓1店＝20฿、招待1人＝30฿、ミッション1つ＝5฿、インスタでシェア＝100ベリー（1回・1日後）" }), stat, shareLine,
     el("h3", { class: "mini-h", text: "🎖 バッジ" }), badgeBox,
     el("button", { class: "btn sec", type: "button", text: welcomeSeen() ? "💌 運営からのメッセージ・改善点を送る" : "💌 運営からのメッセージ（未読 1）", onclick: openWelcome }),
     el("button", { class: "btn sec", type: "button", text: "🎁 友だちを招待（30฿）", onclick: openInvite }),
@@ -873,6 +874,8 @@ async function openAccount() {
     S.isAdmin ? el("button", { class: "btn sec admin", type: "button", text: "🛠 運営者の管理画面", onclick: openAdmin }) : null, aboutLink(), del,
     el("details", { class: "hall" }, el("summary", { class: "small", text: "あなたのユーザーID（運営者の設定に使います）" }),
       el("p", { class: "small", style: "user-select:all;word-break:break-all", text: S.backend.isDemo ? "me" : S.user.uid })));
+  // 自分のフォロワー数・フォロー中の数
+  if (!S.backend.isDemo) S.backend.followCounts(S.user.uid).then((c) => { followLine.textContent = `フォロワー ${c.followers}人・フォロー中 ${c.following}人`; }).catch(() => {});
   // 手配書の写真・キャラ・自己紹介（自分のプロフィールから読む）
   S.backend.getMyProfile().then((p) => {
     setPosterIcon(acc.frame, p.icon);
@@ -3695,10 +3698,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209l");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209m");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261209l");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261209m");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
