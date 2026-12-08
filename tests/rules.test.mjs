@@ -218,7 +218,9 @@ await t("想定外の場所は読めない", assertFails(getDoc(doc(guest, "admi
 
 // ---- フォロー ----
 await env.withSecurityRulesDisabled(async (c) => {
+  // 前のテストでアリスは退会しているので、フォローされる側（アリス）を作り直しておく
   await setDoc(doc(c.firestore(), "users/bob"), { nickname: "ボブ", createdAt: new Date() });
+  await setDoc(doc(c.firestore(), "users/alice"), { nickname: "アリス", createdAt: new Date() });
 });
 const follow = (db, id, over = {}) => setDoc(doc(db, `follows/${id}`), { follower: "bob", followee: "alice", followerNickname: "ボブ", followeeNickname: "アリス", createdAt: serverTimestamp(), ...over });
 await t("フォローできる", assertSucceeds(follow(bob, "bob_alice")));
