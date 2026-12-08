@@ -478,3 +478,4 @@ html[data-theme=dark] .topbar{background:#0b1220;border-bottom:2px solid #c9a227
 html[data-theme=dark] .bottom-nav{background:#0b1220}
 html[data-tone=gray] .topbar{background:#4b5563;border-bottom:2px solid #9ca3af}
 html[data-tone=gray] .bottom-nav{background:#4b5563;border-top:2px solid #9ca3af}
+.btn.insta{background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af,#515bd4);color:#fff;border:0}

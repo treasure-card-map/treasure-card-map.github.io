@@ -886,11 +886,12 @@ function openWelcome() {
     el("div", { class: "report" },
       el("p", { text: `${S.user?.nickname || ""}さん、トレジャーカードマップに登録していただき、ありがとうございます！🏴‍☠️` }),
       el("p", { text: "みなさんの在庫報告のおかげで、地図がどんどん便利になっています。見つけた在庫やBOX・シングルの情報を、気軽に報告してもらえるとうれしいです。" }),
-      el("p", { text: "📣 もしよければ、X（@mapstoiawase）のフォローや、友だち・カード仲間への紹介でアプリを広めていただけると、とても助かります。" }),
+      el("p", { text: "📣 もしよければ、X（@mapstoiawase）のフォローやインスタのストーリー、友だち・カード仲間への紹介でアプリを広めていただけると、とても助かります。" }),
       el("p", { text: "💡 使っていて「わかりにくい」「こんな機能がほしい」と思ったことがあれば、下から気軽に教えてください。いただいた声はすべて運営が読み、改善に使わせていただきます。" }),
       el("p", { class: "meta", text: "これからもよろしくお願いします！" })),
     xShareBtn("ワンピースカードの在庫をみんなで報告できる地図アプリ「トレジャーカードマップ」を使ってます！ #ワンピースカード #ワンピカ", appUrl),
     el("a", { class: "btn sec", href: "https://x.com/mapstoiawase", target: "_blank", rel: "noopener noreferrer", style: "text-align:center;text-decoration:none", text: "𝕏 運営アカウントをフォロー" }),
+    el("button", { class: "btn sec", type: "button", text: "📸 インスタのストーリーでシェア", onclick: () => openInstaShare(openWelcome) }),
     el("button", { class: "btn sec", type: "button", text: "🎁 友だちを招待する", onclick: openInvite }),
     el("h3", { class: "mini-h", text: "💡 改善点・ご意見を送る" }),
     el("p", { class: "small", text: "運営だけが読みます。ほかの人には表示されません。" }),
@@ -2104,6 +2105,7 @@ function openFeed() {
       el("button", { class: "btn sec", type: "button", text: "📋 在庫リスト", onclick: openNearby }),
       el("button", { class: "btn sec", type: "button", text: "📦 BOX実績店", onclick: () => openBoxStores() }),
       el("button", { class: "btn sec", type: "button", text: "🃏 シングルを探す", onclick: () => openSingles() }),
+      el("button", { class: "btn sec", type: "button", text: "📸 インスタでシェア", onclick: () => openInstaShare() }),
       el("button", { class: "btn sec", type: "button", text: "❤️ お気に入り", onclick: openFavorites }),
       el("button", { class: "btn sec", type: "button", text: "📅 発売日", onclick: openCalendar }),
       el("button", { class: "btn sec", type: "button", text: "🆕 最新の報告", onclick: openLatest }),
@@ -2751,6 +2753,145 @@ async function drawFlyer(url) {
   g.fillText("無料・登録なしで見られます／ファンが作った非公式アプリです", W / 2, H - 45);
   return c;
 }
+// ---------- インスタのストーリーでシェア（縦1080×1920の画像を作って、スマホの共有メニューでインスタに渡す） ----------
+// ウェブからはインスタにリンクを直接つけられないので、URLをコピーしておき「リンク」スタンプで貼ってもらう
+const storyFont = (px, b = true) => `${b ? "800 " : ""}${px}px "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif`;
+function loadImg(src) { return new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }); }
+function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+// いま見ている地図の範囲のお店を、画像の中に描く（地図の絵そのものはコピーできないので、ピンだけ描く）
+function drawMiniMap(g, x, y, w, h) {
+  g.save(); roundRect(g, x, y, w, h, 36); g.clip();
+  g.fillStyle = "#e8f1ea"; g.fillRect(x, y, w, h);
+  g.strokeStyle = "#ffffff"; g.lineWidth = 10;
+  for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(x, y + (h / 6) * i + (i % 2 ? 20 : -20)); g.lineTo(x + w, y + (h / 6) * i); g.stroke(); }
+  for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(x + (w / 4) * i, y); g.lineTo(x + (w / 4) * i + (i % 2 ? 40 : -30), y + h); g.stroke(); }
+  const latest = new Map();
+  for (const r of S.reports) if ((r.flags || 0) < HIDE_FLAGS && !latest.has(r.storeId)) latest.set(r.storeId, r);
+  // 地図の画面に入っているお店（少なければ、地図のまん中に近い40店）を、枠いっぱいに広げて描く
+  let list = [];
+  try {
+    const bd = S.map.getBounds(), ct = S.map.getCenter();
+    list = S.stores.filter((st) => bd.contains([st.lat, st.lng]));
+    if (list.length < 5) list = [...S.stores].sort((a, b) => distM(ct, a) - distM(ct, b)).slice(0, 40);
+  } catch { list = S.stores.slice(0, 40); }
+  list = list.slice(0, 150);
+  let pins = [];
+  if (list.length) {
+    const xs = list.map((st) => st.lng), ys = list.map((st) => -st.lat * 1.2);
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+    const pad = 70, sc = Math.min((w - pad * 2) / Math.max(maxX - minX, 1e-4), (h - pad * 2 - 90) / Math.max(maxY - minY, 1e-4));
+    const ox = x + (w - (maxX - minX) * sc) / 2, oy = y + (h - 90 - (maxY - minY) * sc) / 2;
+    pins = list.map((st) => ({ st, px: ox + (st.lng - minX) * sc, py: oy + (-st.lat * 1.2 - minY) * sc }));
+  }
+  if (pins.length > 150) pins = pins.slice(0, 150);
+  let stock = 0;
+  for (const { st, px, py } of pins) {
+    const r = latest.get(st.id);
+    const on = r && ["in", "low"].includes(effStatus(r)) && Date.now() - r.createdAt < STAR_H * 3600e3;
+    if (on) stock++;
+    g.fillStyle = on ? "#2563eb" : "#ffffff"; g.strokeStyle = on ? "#ffffff" : "#14213d"; g.lineWidth = 5;
+    g.beginPath(); g.arc(px, py, on ? 22 : 15, 0, Math.PI * 2); g.fill(); g.stroke();
+  }
+  g.restore();
+  g.strokeStyle = "#14213d"; g.lineWidth = 8; roundRect(g, x, y, w, h, 36); g.stroke();
+  return { count: pins.length, stock };
+}
+async function drawStory(url, shot) {
+  const W = 1080, H = 1920;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#14213d"); bg.addColorStop(1, "#23395d");
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const logo = await loadImg("icons/icon-512.png");
+  if (logo) g.drawImage(logo, 70, 110, 170, 170);
+  g.fillStyle = "#fff"; g.font = storyFont(84); g.fillText("トレジャー", 270, 190); g.fillText("カードマップ", 270, 285);
+  g.textAlign = "center"; g.fillStyle = "#ffd166"; g.font = storyFont(62);
+  g.fillText("ワンピースカードの在庫が", W / 2, 420); g.fillText("地図でわかる！", W / 2, 500);
+  // まん中：自分のスクショ、なければ今の地図
+  const fx = 90, fy = 560, fw = W - 180, fh = 820;
+  let info = null;
+  if (shot) {
+    g.save(); roundRect(g, fx, fy, fw, fh, 36); g.clip();
+    g.fillStyle = "#000"; g.fillRect(fx, fy, fw, fh);
+    const sc = Math.max(fw / shot.width, fh / shot.height);
+    const dw = shot.width * sc, dh = shot.height * sc;
+    g.drawImage(shot, fx + (fw - dw) / 2, fy + (fh - dh) / 2, dw, dh);
+    g.restore(); g.strokeStyle = "#ffd166"; g.lineWidth = 8; roundRect(g, fx, fy, fw, fh, 36); g.stroke();
+  } else info = drawMiniMap(g, fx, fy, fw, fh);
+  if (info && info.count) {
+    g.fillStyle = "rgba(20,33,61,.85)"; roundRect(g, fx + 30, fy + fh - 110, fw - 60, 80, 40); g.fill();
+    g.fillStyle = "#fff"; g.font = storyFont(40); g.fillText(`🟦 在庫あり ${info.stock}店　📍 お店 ${info.count}店`, W / 2, fy + fh - 55);
+  }
+  // QRコードとURL
+  const { default: qrcode } = await import("./vendor/qrcode/qrcode.mjs");
+  const q = qrcode(0, "M"); q.addData(url); q.make();
+  const n = q.getModuleCount(), cell = Math.floor(300 / (n + 4)), qs = cell * (n + 4), qx = 110, qy = 1440;
+  g.fillStyle = "#fff"; roundRect(g, qx - 10, qy - 10, qs + 20, qs + 20, 20); g.fill();
+  g.fillStyle = "#000";
+  for (let yy = 0; yy < n; yy++) for (let xx = 0; xx < n; xx++) if (q.isDark(yy, xx)) g.fillRect(qx + (xx + 2) * cell, qy + (yy + 2) * cell, cell, cell);
+  g.textAlign = "left"; g.fillStyle = "#fff"; g.font = storyFont(46);
+  const tx = qx + qs + 50;
+  g.fillText("無料で使える！", tx, qy + 70);
+  g.font = storyFont(34, false); g.fillText("コンビニ・本屋の入荷情報を", tx, qy + 140); g.fillText("みんなで報告して共有", tx, qy + 190);
+  g.fillStyle = "#ffd166"; g.font = storyFont(30); g.fillText("👆 リンクから開けます", tx, qy + 260);
+  g.textAlign = "center"; g.fillStyle = "#fff"; g.font = storyFont(40);
+  g.fillText("treasure-card-map.github.io", W / 2, 1840);
+  return c;
+}
+async function openInstaShare(back = openFeed) {
+  const url = S.user?.uid && !S.backend.isDemo ? `${APP_URL}?ref=${encodeURIComponent(S.user.uid)}` : APP_URL;
+  let shot = null, canvas = null;
+  const preview = el("div", {}, el("p", { class: "small", text: "画像を作っています…" }));
+  const pick = el("input", { type: "file", accept: "image/*", hidden: true });
+  const pickBtn = el("button", { class: "btn sec", type: "button", text: "🖼 自分のスクショに変える", onclick: () => pick.click() });
+  const mapBtn = el("button", { class: "btn ghost", type: "button", text: "🗺 地図の画像にもどす", hidden: true });
+  const draw = async () => {
+    canvas = await drawStory(url, shot);
+    preview.replaceChildren(el("img", { src: canvas.toDataURL("image/jpeg", 0.85), alt: "ストーリー用の画像", style: "width:60%;display:block;margin:0 auto;border-radius:12px;box-shadow:0 2px 10px #0004" }));
+    mapBtn.hidden = !shot;
+  };
+  pick.onchange = async () => {
+    const f = pick.files?.[0]; if (!f) return;
+    const u = URL.createObjectURL(f); shot = await loadImg(u); URL.revokeObjectURL(u);
+    if (!shot) return toast("画像を読み込めませんでした");
+    draw();
+  };
+  mapBtn.onclick = () => { shot = null; draw(); };
+  const share = el("button", { class: "btn insta", type: "button", text: "📸 インスタのストーリーでシェア" });
+  share.onclick = busy(share, async () => {
+    // 先にURLをコピー（ストーリーの「リンク」スタンプに貼るため）
+    let copied = false;
+    try { await navigator.clipboard.writeText(url); copied = true; } catch { /* コピーできない端末 */ }
+    if (!canvas) await draw();
+    const blob = await new Promise((ok) => canvas.toBlob(ok, "image/png"));
+    const file = new File([blob], "treasure-card-map-story.png", { type: "image/png" });
+    // 文章とURLも自動でいっしょに渡す（受け取れるアプリでは文章として入る）
+    const text = `ワンピースカードの在庫がわかる地図アプリ「トレジャーカードマップ」使ってます🏴‍☠️ コンビニ・本屋の入荷情報をみんなで報告できて無料！\n${url}\n#ワンピースカード #ワンピカ #トレジャーカードマップ`;
+    const withText = { files: [file], title: "トレジャーカードマップ", text };
+    if (navigator.canShare?.({ files: [file] })) {
+      toast(copied ? "🔗 URLをコピーしました。共有メニューで「Instagram」→「ストーリーズ」を選んでね" : "共有メニューで「Instagram」→「ストーリーズ」を選んでね");
+      try { await navigator.share(navigator.canShare(withText) ? withText : { files: [file] }); } catch { /* キャンセル */ }
+    } else {
+      const a = el("a", { href: URL.createObjectURL(blob), download: "treasure-card-map-story.png" }); document.body.append(a); a.click(); a.remove();
+      toast("画像を保存しました。インスタのストーリーでこの画像を選んでね");
+    }
+  });
+  const copyBtn = el("button", { class: "btn ghost", type: "button", text: "🔗 URLだけコピー" });
+  copyBtn.onclick = async () => { try { await navigator.clipboard.writeText(url); toast("URLをコピーしました"); } catch { toast(url); } };
+  openSheet(el("h2", { text: "📸 インスタでシェア" }),
+    el("p", { class: "sub", text: "ストーリー用の画像を作りました。今見ている地図か、自分のスクショを使えます。" }),
+    preview, share, pickBtn, mapBtn, pick,
+    el("div", { class: "report" },
+      el("b", { text: "リンクのつけ方" }),
+      el("p", { class: "small", text: "① 上のボタンを押す（画像・紹介文・URLが自動でつきます。URLはコピーもされます）" }),
+      el("p", { class: "small", text: "② 共有メニューで「Instagram」→「ストーリーズ」を選ぶ" }),
+      el("p", { class: "small", text: "③ 上の「スタンプ」→「リンク」を選んで、URLを貼り付ける" })),
+    copyBtn,
+    el("p", { class: "small", text: "ログインしていると、あなたの招待リンクになります（友だちが登録して報告すると2人に30pt）。" }),
+    el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: back }));
+  draw().catch((e) => { console.warn(e); preview.replaceChildren(el("p", { class: "small", text: "画像を作れませんでした" })); });
+}
+
 async function openFlyer() {
   const url = S.user?.uid && !S.backend.isDemo ? `${APP_URL}?ref=${encodeURIComponent(S.user.uid)}` : APP_URL;
   const box = el("div", {}, el("p", { class: "small", text: "作成中…" }));
@@ -3156,10 +3297,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261208e");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261208f");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261208e");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261208f");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
