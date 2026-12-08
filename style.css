@@ -467,3 +467,14 @@ html[data-tone=gray] .filters,html[data-tone=gray] .sheet,html[data-tone=gray] .
 html[data-tone=gray] .chip,html[data-tone=gray] .chip-select,html[data-tone=gray] .btn.sec,html[data-tone=gray] .btn.ghost,html[data-tone=gray] .seg button,html[data-tone=gray] .s-chip,html[data-tone=gray] .fav-btn{background:#7c8594;border-color:#9ca3af;color:#fff}
 html[data-tone=gray] .stat div,html[data-tone=gray] .badge-item{background:#7c8594}
 html[data-tone=gray] .report,html[data-tone=gray] .feed-item,html[data-tone=gray] .rel-row,html[data-tone=gray] .pioneer-row{border-color:#6b7280}
+
+/* 上の帯・下のメニューの色を、表示の色（白・黒・グレー）に合わせる */
+html[data-theme=light] .topbar{background:#ffffff;border-bottom:2px solid #d4d4d8;color:#1d1d1f}
+html[data-theme=light] .topbar .brand{color:#1d1d1f}
+html[data-theme=light] .filters{background:#ffffff}
+html[data-theme=light] .bottom-nav{background:#ffffff;border-top:2px solid #d4d4d8}
+html[data-theme=light] .bottom-nav button{color:#1d1d1f}
+html[data-theme=dark] .topbar{background:#0b1220;border-bottom:2px solid #c9a227}
+html[data-theme=dark] .bottom-nav{background:#0b1220}
+html[data-tone=gray] .topbar{background:#4b5563;border-bottom:2px solid #9ca3af}
+html[data-tone=gray] .bottom-nav{background:#4b5563;border-top:2px solid #9ca3af}
