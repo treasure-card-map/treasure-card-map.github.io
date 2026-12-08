@@ -697,8 +697,11 @@ async function openAccount() {
 }
 // ---------- 称号とバッジ ----------
 const TITLES = [
-  { pt: 0, icon: "🧭", name: "見習い冒険家" }, { pt: 100, icon: "🗺", name: "探検家" }, { pt: 300, icon: "⚓", name: "航海士" },
-  { pt: 1000, icon: "🚢", name: "船長" }, { pt: 3000, icon: "👑", name: "伝説の冒険家" },
+  { pt: 0, icon: "🏝️", name: "東の海の見習い" }, { pt: 10, icon: "🏴‍☠️", name: "麦わらの一味" }, { pt: 30, icon: "🧭", name: "航海の見習い" },
+  { pt: 60, icon: "🍖", name: "船のコック" }, { pt: 100, icon: "🦌", name: "船医見習い" }, { pt: 150, icon: "🗺️", name: "地図職人" },
+  { pt: 220, icon: "⚔️", name: "剣士" }, { pt: 300, icon: "🎯", name: "狙撃手" }, { pt: 400, icon: "🌊", name: "グランドラインの航海士" },
+  { pt: 550, icon: "🐋", name: "偉大なる航路の冒険者" }, { pt: 700, icon: "🔥", name: "新世界の猛者" }, { pt: 900, icon: "🏯", name: "四皇に挑む者" },
+  { pt: 1200, icon: "💎", name: "伝説の海図師" }, { pt: 1600, icon: "🌅", name: "ひとつなぎの大秘宝を追う者" }, { pt: 2000, icon: "👑", name: "ラフテルにたどり着いた海賊王" },
 ];
 function titleFor(pt) {
   let i = 0;
