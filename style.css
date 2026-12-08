@@ -431,3 +431,5 @@ body.has-strip .demo-banner{top:150px}
 .icon-now{display:flex;align-items:center;gap:10px;margin:6px 0}
 .icon-photo{width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid #c9a227}
 .icon-emoji{font-size:44px}
+
+.acct-icon{width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:4px}

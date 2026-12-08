@@ -702,7 +702,7 @@ function openProfileEdit() {
     const b = bio.value.trim();
     if (b.length > 60) return (msg.textContent = "自己紹介は60文字までです");
     save.disabled = true;
-    try { await S.backend.saveMyProfile({ icon, bio: b }); toast("保存しました"); openAccount(); }
+    try { await S.backend.saveMyProfile({ icon, bio: b }); S.myIcon = icon; updateAccountBtn(); toast("保存しました"); openAccount(); }
     catch (e) { console.warn(e); save.disabled = false; msg.textContent = "保存できませんでした。もう一度試してください。"; }
   } });
   S.backend.getMyProfile().then((p) => { icon = p.icon || ""; bio.value = p.bio || ""; paint(); showPreview(); }).catch(() => { paint(); showPreview(); });
@@ -1302,7 +1302,16 @@ function openDeleteAccount() {
 }
 function updateAccountBtn() {
   const b = $("#accountBtn");
-  b.textContent = !S.user ? "ログイン" : S.user.nickname ? `👤 ${S.user.nickname.slice(0, 8)}` : "設定";
+  if (!S.user) return void (b.textContent = "ログイン");
+  if (!S.user.nickname) return void (b.textContent = "設定");
+  const ic = S.myIcon || "";
+  const face = ic.startsWith("data:image/") ? el("img", { class: "acct-icon", src: ic, alt: "" }) : el("span", { text: ic || "👤" });
+  b.replaceChildren(face, document.createTextNode(` ${S.user.nickname.slice(0, 8)}`));
+}
+// 自分のアイコンを読んで、右上のボタンに出す
+function loadMyIcon() {
+  if (!S.user || !S.user.nickname) return;
+  S.backend.getMyProfile().then((p) => { S.myIcon = p.icon || ""; updateAccountBtn(); }).catch(() => {});
 }
 
 // ---------- お店のパネル ----------
@@ -2896,7 +2905,7 @@ async function main() {
   }
   let first = true;
   S.backend.onAuth(async (u) => {
-    S.user = u; updateAccountBtn();
+    S.user = u; updateAccountBtn(); loadMyIcon();
     S.isAdmin = u ? await S.backend.isAdmin().catch(() => false) : false;
     if (u?.emailVerified) loadMyReports(true).then(() => { if (S.layer) render(); });
     else { S.myStores = new Set(); myRepCache = null; }
