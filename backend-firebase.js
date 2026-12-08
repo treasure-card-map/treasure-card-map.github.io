@@ -241,6 +241,11 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
       const snap = await F.getDocs(q);
       return snap.docs.map((d) => { const x = d.data(); return { id: d.id, ...x, end: ts(x.end), createdAt: ts(x.createdAt) }; });
     },
+    // 運営者の管理画面用：新しく登録した人の一覧（ニックネームと登録日だけ。メールなどは出さない）
+    async listRecentUsers(limit = 50) {
+      const snap = await F.getDocs(F.query(F.collection(db, "users"), F.orderBy("createdAt", "desc"), F.limit(limit)));
+      return snap.docs.map((d) => { const x = d.data(); return { uid: d.id, nickname: x.nickname || "", createdAt: ts(x.createdAt) }; });
+    },
     async getUserNickname(uid) {
       const snap = await F.getDoc(F.doc(db, "users", uid));
       return snap.exists() ? (snap.data().nickname || "") : "";

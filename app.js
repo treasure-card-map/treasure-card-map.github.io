@@ -1012,6 +1012,12 @@ async function openAdmin() {
     return el("div", { class: "report" }, el("b", { text: `🚩${p.flags}件　${p.nickname || "名無し"}・${timeAgo(p.createdAt)}` }),
       p.thumb ? el("img", { src: p.thumb, alt: "通報された写真", style: "max-width:100%;border-radius:8px;margin:6px 0" }) : null, del);
   };
+  // 新しく登録した人（ニックネームと登録日。運営者だけ）
+  let users = [];
+  try { users = await S.backend.listRecentUsers(50); } catch (e) { console.warn(e); }
+  const userRows = users.map((u) => el("div", { class: "report" },
+    el("b", { text: u.nickname || "（ニックネームなし）" }),
+    el("div", { class: "meta", text: u.createdAt ? `登録：${new Date(u.createdAt).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : "" })));
   // みんなの抽選投稿（直近7日・登録者名つき・運営者だけ）
   let recent = [];
   try { recent = await S.backend.listRecentUserLotteries(7); } catch (e) { console.warn(e); }
@@ -1045,6 +1051,8 @@ async function openAdmin() {
       el("div", { class: "admin-stat" }, el("span", { class: "k", text: "報告した人（最近60日）" }), el("b", { text: sumErr ? "取得できません" : sum ? `${sum.reporters}人` : "-" })),
       el("div", { class: "admin-stat" }, el("span", { class: "k", text: "本日の報告件数（日本時間0時から）" }), el("b", { text: sumErr ? "取得できません" : sum ? `${sum.todayReports}件` : "-" }))),
     (ucErr || sumErr) ? el("p", { class: "small", text: "取得できない数字があります。通信状態と、運営者としてログインしているかを確認してください。" }) : null,
+    el("h3", { class: "mini-h", text: `👥 新しく登録した人（${users.length}人・新しい順）` }),
+    ...(userRows.length ? userRows : [el("p", { class: "small", text: "登録した人はまだいません。" })]),
     el("h3", { class: "mini-h", text: `📝 みんなの抽選投稿（直近7日・${recent.length}件）` }),
     ...(recent.length ? recent.map(recentRow) : [el("p", { class: "small", text: "直近7日の投稿はありません。" })]),
     el("h3", { class: "mini-h", text: `🚩 通報された報告（${f.reports.length}件）` }),
@@ -2804,10 +2812,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition(showMe, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261208b");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261208c");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261208b");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261208c");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
