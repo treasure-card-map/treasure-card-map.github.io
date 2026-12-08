@@ -829,6 +829,19 @@ function openProfileEdit() {
     el("label", { text: "自己紹介" }), bio, msg, save,
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openAccount }));
 }
+// 手配書（WANTEDポスター）の部品：写真・名前・懸賞金
+function wantedPoster(name) {
+  const frame = el("div", { class: "w-frame" }, el("span", { class: "w-emoji", text: "👤" }));
+  const wName = el("div", { class: "w-name", text: name || "名無し" });
+  const wBounty = el("div", { class: "w-bounty", text: "懸賞金 …ベリー" });
+  const poster = el("div", { class: "wanted", role: "img", "aria-label": `${name || "名無し"}の手配書` },
+    el("img", { class: "wanted-bg", src: "icons/wanted.jpg", alt: "" }), frame, wName, wBounty);
+  return { poster, frame, wBounty };
+}
+function setPosterIcon(frame, icon) {
+  if (!icon) return;
+  frame.replaceChildren(icon.startsWith("data:image/") ? el("img", { src: icon, alt: "" }) : el("span", { class: "w-emoji", text: icon }));
+}
 async function openAccount() {
   if (!S.user || !S.user.emailVerified || !S.user.nickname) return void ready();
   const stat = el("div", { class: "stat" }, el("div", {}, el("b", { text: "…" }), "報告"), el("div", {}, el("b", { text: "…" }), "もらった👍"), el("div", {}, el("b", { text: "…" }), "開拓"), el("div", {}, el("b", { text: "…" }), "ベリー"));
@@ -845,7 +858,9 @@ async function openAccount() {
   const ptNext = el("p", { class: "pt-next", text: "" });
   const badgeBox = el("div", { class: "badges" });
   const shareLine = el("button", { class: "btn ghost", type: "button", text: "📸 インスタでシェア", onclick: () => openInstaShare(openAccount) });
-  openSheet(el("h2", { text: S.user.nickname }), titleLine, ptBig, ptBar, ptNext, el("p", { class: "sub", text: "報告1回＝10ベリー、👍1つ＝5ベリー、開拓1店＝20ベリー、招待1人＝30ベリー、ミッション1つ＝5ベリー、インスタでシェア＝100ベリー（1回・1日後）" }), stat, shareLine,
+  const acc = wantedPoster(S.user.nickname);
+  const profText = el("p", { class: "note", text: "" });
+  openSheet(el("h2", { text: "マイページ" }), acc.poster, profText, titleLine, ptBig, ptBar, ptNext, el("p", { class: "sub", text: "報告1回＝10ベリー、👍1つ＝5ベリー、開拓1店＝20ベリー、招待1人＝30ベリー、ミッション1つ＝5ベリー、インスタでシェア＝100ベリー（1回・1日後）" }), stat, shareLine,
     el("h3", { class: "mini-h", text: "🎖 バッジ" }), badgeBox,
     el("button", { class: "btn sec", type: "button", text: welcomeSeen() ? "💌 運営からのメッセージ・改善点を送る" : "💌 運営からのメッセージ（未読 1）", onclick: openWelcome }),
     el("button", { class: "btn sec", type: "button", text: "🎁 友だちを招待（30ベリー）", onclick: openInvite }),
