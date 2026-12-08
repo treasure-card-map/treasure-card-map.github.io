@@ -7,7 +7,6 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 const PROJECT = "onepiece-card-map";
 const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const OUT = "data/ranking.json";
-const TOP = 30;
 const HIDE_FLAGS = 3;
 const PT = { report: 10, like: 5, pioneer: 20, invite: 30, mission: 5, share: 100 };
 const SHARE_WAIT_MS = 864e5; // インスタでシェアのボーナスは、押してから1日後に入る
@@ -103,7 +102,7 @@ async function rangeRank(label, from, to) {
     .sort((a, b) => b.pt - a.pt || b.reports - a.reports);
   console.log(`${label}: 報告${reports.length}件・新しいお店${stores.length}店・参加者${list.length}人`);
   // 参加者数は公開しない（「〇人が参加中」の表示をやめた）
-  return { label, top: list.slice(0, TOP) };
+  return { label, top: list }; // 全員を出す（上限なし）
 }
 async function rank(y, m) {
   const r = await rangeRank(key(y, m), monthStart(y, m).toISOString(), monthStart(m === 12 ? y + 1 : y, m === 12 ? 1 : m + 1).toISOString());
