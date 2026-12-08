@@ -657,6 +657,8 @@ function openNickname(after) {
   openSheet(el("h2", { text: "ニックネーム" }), el("p", { class: "sub", text: "報告といっしょに表示されます（20文字まで）。本名はやめておこう。" }),
     el("label", { text: "ニックネーム" }), input, save);
 }
+// 好きなキャラ（ワンピースの登場人物の名前。ファンのための呼び名）
+const PROFILE_CHARS = ["ルフィ", "ゾロ", "ナミ", "ウソップ", "サンジ", "チョッパー", "ロビン", "フランキー", "ブルック", "ジンベエ", "エース", "サボ", "シャンクス", "ボア・ハンコック"];
 const PROFILE_ICONS = ["🏴‍☠️", "🍖", "🗺️", "⚓", "🧭", "🦌", "⚔️", "🎯", "🐋", "🔥", "🌊", "💎", "👑", "🌸", "🐱", "🐹", "🍀", "⭐"];
 // 写真を、まん中で切り取って96×96の小さな画像にする（無料のまま保存できる大きさ）
 async function photoToIcon(file) {
@@ -731,21 +733,26 @@ function openProfileEdit() {
     catch (e) { console.warn(e); msg.textContent = "写真を読み込めませんでした。別の写真で試してください。"; }
   };
   const bio = el("input", { type: "text", maxlength: "60", placeholder: "例：週末に地元の店を回っています" });
+  let character = "";
+  const charSel = el("select", { "aria-label": "好きなキャラ" }, el("option", { value: "", text: "選ばない" }),
+    ...PROFILE_CHARS.map((c) => el("option", { value: c, text: c })));
+  charSel.onchange = () => { character = charSel.value; };
   const msg = el("p", { class: "small", text: "" });
   const save = el("button", { class: "btn", type: "button", text: "保存する", onclick: async () => {
     if (!icon) return (msg.textContent = "アイコンを選んでください");
     const b = bio.value.trim();
     if (b.length > 60) return (msg.textContent = "自己紹介は60文字までです");
     save.disabled = true;
-    try { await S.backend.saveMyProfile({ icon, bio: b }); S.myIcon = icon; updateAccountBtn(); toast("保存しました"); openAccount(); }
+    try { await S.backend.saveMyProfile({ icon, bio: b, character }); S.myIcon = icon; updateAccountBtn(); toast("保存しました"); openAccount(); }
     catch (e) { console.warn(e); save.disabled = false; msg.textContent = "保存できませんでした。もう一度試してください。"; }
   } });
-  S.backend.getMyProfile().then((p) => { icon = p.icon || ""; bio.value = p.bio || ""; paint(); showPreview(); }).catch(() => { paint(); showPreview(); });
+  S.backend.getMyProfile().then((p) => { icon = p.icon || ""; bio.value = p.bio || ""; character = p.character || ""; charSel.value = character; paint(); showPreview(); }).catch(() => { paint(); showPreview(); });
   openSheet(el("h2", { text: "アイコンと自己紹介" }),
     el("p", { class: "sub", text: "写真フォルダの写真を使うか、下の絵から選んでください。自己紹介は60文字まで。" }),
     el("label", { text: "今のアイコン" }), preview,
     el("label", { text: "写真フォルダから選ぶ" }), file,
     el("label", { text: "絵から選ぶ" }), grid,
+    el("label", { text: "好きなキャラ" }), charSel,
     el("label", { text: "自己紹介" }), bio, msg, save,
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openAccount }));
 }

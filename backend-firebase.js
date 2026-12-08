@@ -248,11 +248,11 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
     },
     async getMyProfile() {
       const snap = await F.getDoc(F.doc(db, "publicProfiles", auth.currentUser.uid));
-      return snap.exists() ? snap.data() : { icon: "", bio: "" };
+      return snap.exists() ? { icon: "", bio: "", character: "", ...snap.data() } : { icon: "", bio: "", character: "" };
     },
-    async saveMyProfile({ icon, bio }) {
+    async saveMyProfile({ icon, bio, character }) {
       const uid = auth.currentUser.uid;
-      await F.setDoc(F.doc(db, "publicProfiles", uid), { icon, bio, nickname: profile.nickname, updatedAt: F.serverTimestamp() });
+      await F.setDoc(F.doc(db, "publicProfiles", uid), { icon, bio, character: character || "", nickname: profile.nickname, updatedAt: F.serverTimestamp() });
     },
     async getUserNickname(uid) {
       const snap = await F.getDoc(F.doc(db, "users", uid));
