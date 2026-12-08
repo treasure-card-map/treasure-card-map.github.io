@@ -529,5 +529,14 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
       ]);
       return { followers: a.data().count, following: b.data().count };
     },
+    // ----- 公開の数字（懸賞金の計算用）：報告・もらった👍・開拓した店の数 -----
+    async publicStats(uid) {
+      const [r, st] = await Promise.all([
+        F.getAggregateFromServer(F.query(F.collection(db, "reports"), F.where("uid", "==", uid)), { n: F.count(), likes: F.sum("likes") }),
+        F.getAggregateFromServer(F.query(F.collection(db, "stores"), F.where("createdBy", "==", uid)), { n: F.count() }),
+      ]);
+      const d = r.data();
+      return { reports: d.n || 0, likes: d.likes || 0, pioneered: st.data().n || 0 };
+    },
   };
 }

@@ -866,9 +866,9 @@ async function openAccount() {
     let shareAt = 0;
     try { shareAt = await S.backend.myShare(); } catch { /* 読めなくても続ける */ }
     const pt = st.reports * 10 + st.likes * 5 + pioneered * PIONEER_PT + shareBonus(shareAt);
-    shareLine.textContent = !shareAt ? `📸 インスタでシェアすると、1日後に${SHARE_PT}pt（1回だけ）`
-      : shareBonus(shareAt) ? `📸 シェアボーナス ${SHARE_PT}pt 受け取りずみ`
-      : `📸 シェアボーナス：あと${Math.ceil((SHARE_WAIT_MS - (Date.now() - shareAt)) / 3600e3)}時間で${SHARE_PT}pt`;
+    shareLine.textContent = !shareAt ? `📸 インスタでシェアすると、1日後に${SHARE_PT}ベリー（1回だけ）`
+      : shareBonus(shareAt) ? `📸 シェアボーナス ${SHARE_PT}ベリー 受け取りずみ`
+      : `📸 シェアボーナス：あと${Math.ceil((SHARE_WAIT_MS - (Date.now() - shareAt)) / 3600e3)}時間で${SHARE_PT}ベリー`;
     saveMyTitle(pt);
     b[3].textContent = pt;
     const t = titleFor(pt);
@@ -1399,13 +1399,18 @@ function openReviewForm(s) {
     el("div", { class: "warn", text: "見たままの情報だけ書いてね。ウソの情報・転売の呼びかけ・人の顔や個人情報が写った写真は禁止です。" }),
     choose, input, picked, preview, send);
 }
-// ほかの人のプロフィール（自分の場合は「レビュー履歴」）
+// ほかの人のプロフィール（自分の場合は「レビュー履歴」）：WANTEDポスター風
+// 懸賞金＝ベリー（報告×10＋👍×5＋開拓×20）。他の人のシェアボーナスは本人しか分からないので、ここには入らない
 async function openUserPage(uid, nickname = "") {
   if (S.backend.isDemo) return toast("プロフィールは本番のアプリでだけ見られます");
   const mine = !!S.user && uid === S.user.uid;
-  const iconBox = el("div", { class: "up-icon" }, el("span", { text: "👤" }));
-  const count = el("p", { class: "meta", text: "読み込み中…" });
+  const frame = el("div", { class: "w-frame" }, el("span", { class: "w-emoji", text: "👤" }));
+  const wName = el("div", { class: "w-name", text: nickname || "名無し" });
+  const wBounty = el("div", { class: "w-bounty", text: "懸賞金 …ベリー" });
+  const poster = el("div", { class: "wanted", role: "img", "aria-label": `${nickname || "名無し"}の手配書` },
+    el("img", { class: "wanted-bg", src: "icons/wanted.jpg", alt: "" }), frame, wName, wBounty);
   const bio = el("p", { class: "note", text: "" });
+  const count = el("p", { class: "meta", text: "読み込み中…" });
   const folBtn = mine ? null : el("button", { type: "button", class: "btn sec", text: S.follows[uid] ? "👥 フォロー中" : "👤 フォロー" });
   if (folBtn) folBtn.onclick = busy(folBtn, async () => {
     if (!socialReady()) return;
@@ -1415,14 +1420,17 @@ async function openUserPage(uid, nickname = "") {
   });
   const folList = el("div");
   const revBox = el("div", { class: "reviews" }, el("p", { class: "small", text: "読み込み中…" }));
-  openSheet(el("h2", { text: mine ? "🗂 自分のレビュー履歴" : `👤 ${nickname || "名無し"}さんのプロフィール` }),
-    el("div", { class: "up-head" }, iconBox, el("div", {}, el("b", { text: nickname || "名無し" }), count)),
-    bio, folBtn, folList, el("h3", { class: "mini-h", text: mine ? "⭐ 書いたレビュー" : "⭐ レビュー" }), revBox);
+  openSheet(el("h2", { text: mine ? "🗂 自分の手配書・レビュー履歴" : "👤 手配書（プロフィール）" }),
+    poster, count, bio, folBtn, folList, el("h3", { class: "mini-h", text: mine ? "⭐ 書いたレビュー" : "⭐ レビュー" }), revBox);
   try {
-    const [p, c, fl, rs] = await Promise.all([
-      S.backend.getPublicProfileOf(uid), S.backend.followCounts(uid), S.backend.listFollowers(uid), S.backend.listUserReviews(uid),
+    const [p, c, fl, rs, st] = await Promise.all([
+      S.backend.getPublicProfileOf(uid), S.backend.followCounts(uid), S.backend.listFollowers(uid), S.backend.listUserReviews(uid), S.backend.publicStats(uid),
     ]);
-    if (p.icon) iconBox.replaceChildren(p.icon.startsWith("data:image/") ? el("img", { class: "icon-photo", src: p.icon, alt: "" }) : el("span", { text: p.icon }));
+    if (p.icon) frame.replaceChildren(p.icon.startsWith("data:image/") ? el("img", { src: p.icon, alt: "" }) : el("span", { class: "w-emoji", text: p.icon }));
+    let bonus = 0;
+    if (mine) { try { bonus = shareBonus(await S.backend.myShare()); } catch { /* 読めなくても続ける */ } }
+    const berry = st.reports * 10 + st.likes * 5 + st.pioneered * PIONEER_PT + bonus;
+    wBounty.textContent = `懸賞金 ${berry.toLocaleString("ja-JP")}ベリー`;
     bio.textContent = [p.character ? `好きなキャラ：${p.character}` : "", p.bio || ""].filter(Boolean).join("\n");
     count.textContent = `フォロワー ${c.followers}人・フォロー中 ${c.following}人`;
     folList.replaceChildren(fl.length
@@ -1431,7 +1439,7 @@ async function openUserPage(uid, nickname = "") {
     const shown = rs.filter((x) => (x.flags || 0) < HIDE_FLAGS).slice(0, 50);
     revBox.replaceChildren(...(shown.length ? shown.map((rv) => reviewItem(rv, storeNameOf(rv.storeId)))
       : [el("p", { class: "small", text: mine ? "まだレビューを書いていません" : "まだレビューがありません" })]));
-  } catch (e) { console.warn(e); count.textContent = ""; revBox.replaceChildren(el("p", { class: "small", text: "読み込めませんでした" })); }
+  } catch (e) { console.warn(e); count.textContent = ""; wBounty.textContent = ""; revBox.replaceChildren(el("p", { class: "small", text: "読み込めませんでした" })); }
 }
 
 // ---------- 在庫ヒートマップ（在庫ありの報告が多い地域を色の濃さで） ----------
@@ -1746,8 +1754,8 @@ function updateAccountBtn() {
   const t = myTitle();
   b.replaceChildren(face, el("span", { class: "acct-txt" },
     el("span", { class: "acct-nick", text: `${S.user.nickname.slice(0, 8)}${S.user.emailVerified && !welcomeSeen() ? " 💌" : ""}` }),
-    t ? el("span", { class: "acct-title" }, `${t.icon} ${t.name}`, Number.isFinite(t.pt) ? el("b", { class: "acct-pt", text: ` ${t.pt.toLocaleString("ja-JP")}pt` }) : null) : null));
-  b.title = t ? `称号：${t.name}${Number.isFinite(t.pt) ? `・${t.pt}pt` : ""}` : "";
+    t ? el("span", { class: "acct-title" }, `${t.icon} ${t.name}`, Number.isFinite(t.pt) ? el("b", { class: "acct-pt", text: ` ${t.pt.toLocaleString("ja-JP")}ベリー` }) : null) : null));
+  b.title = t ? `称号：${t.name}${Number.isFinite(t.pt) ? `・${t.pt}ベリー` : ""}` : "";
 }
 // 自分のアイコンを読んで、右上のボタンに出す
 function loadMyIcon() {
@@ -3179,7 +3187,7 @@ async function recordShare() {
   try {
     const at = await S.backend.markShare();
     const left = SHARE_WAIT_MS - (Date.now() - at);
-    setTimeout(() => toast(left > 0 ? `📸 シェアありがとう！${Math.ceil(left / 3600e3)}時間後に${SHARE_PT}ptが入ります` : `📸 シェアボーナス${SHARE_PT}ptは受け取りずみです`), 2500);
+    setTimeout(() => toast(left > 0 ? `📸 シェアありがとう！${Math.ceil(left / 3600e3)}時間後に${SHARE_PT}ベリーが入ります` : `📸 シェアボーナス${SHARE_PT}ベリーは受け取りずみです`), 2500);
   } catch (e) { console.warn(e); }
 }
 async function openInstaShare(back = openFeed) {
@@ -3227,7 +3235,7 @@ async function openInstaShare(back = openFeed) {
   copyBtn.onclick = async () => { try { await navigator.clipboard.writeText(url); toast("URLをコピーしました"); } catch { toast(url); } };
   openSheet(el("h2", { text: "📸 インスタでシェア" }),
     el("p", { class: "sub", text: "ストーリー用の画像を作りました。今見ている地図か、自分のスクショを使えます。" }),
-    el("p", { class: "warn", text: `🎁 ログインしてシェアすると、1日後に${SHARE_PT}pt！（1人1回だけ）` }),
+    el("p", { class: "warn", text: `🎁 ログインしてシェアすると、1日後に${SHARE_PT}ベリー！（1人1回だけ）` }),
     preview, share, pickBtn, mapBtn, pick,
     el("div", { class: "report" },
       el("b", { text: "リンクのつけ方" }),
@@ -3645,10 +3653,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209c");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209d");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261209c");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261209d");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
