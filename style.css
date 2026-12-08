@@ -525,3 +525,6 @@ html[data-tone=gray] .bottom-nav{background:#4b5563;border-top:2px solid #9ca3af
 
 /* ---- 名前をタップできる印（20261209i） ---- */
 .tap { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+
+/* ---- 更新ボタン（20261209j） ---- */
+.reload-btn { font-size: 18px; line-height: 1; padding: 6px 10px; margin-right: 6px; }

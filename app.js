@@ -3690,10 +3690,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209i");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209j");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261209i");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261209j");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
@@ -3717,6 +3717,8 @@ async function main() {
     if (S.user && Date.now() - lastActive() > 60000) expireIfIdle();
   }, { passive: true }));
   $("#accountBtn").onclick = openAccount;
+  // 更新ボタン：キャッシュを飛ばして、いちばん新しい版を読み直す
+  $("#reloadBtn").onclick = () => { location.href = location.pathname + "?r=" + Date.now(); };
   $("#addStoreBtn").onclick = openAddStore;
   $("#feedBtn").onclick = openFeed;
   $("#stockListBtn").onclick = openNearby;
