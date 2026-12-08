@@ -97,8 +97,8 @@ async function rangeRank(label, from, to) {
   const shareTo = new Date(Math.min(Date.parse(to) - SHARE_WAIT_MS, Date.now() - SHARE_WAIT_MS)).toISOString();
   const shares = await readAll("shares", ["createdAt"], shift(from), shareTo);
   for (const sh of shares) if (users.has(sh._id)) users.get(sh._id).shares = 1;
-  const list = [...users.values()].filter((x) => x.name)
-    .map((x) => ({ name: x.name, pt: x.reports * PT.report + x.likes * PT.like + x.pioneer * PT.pioneer + x.invites * PT.invite + x.missions * PT.mission + x.shares * PT.share, reports: x.reports, likes: x.likes, pioneer: x.pioneer, invites: x.invites, missions: x.missions, shares: x.shares }))
+  const list = [...users.entries()].filter(([, x]) => x.name)
+    .map(([uid, x]) => ({ uid, name: x.name, pt: x.reports * PT.report + x.likes * PT.like + x.pioneer * PT.pioneer + x.invites * PT.invite + x.missions * PT.mission + x.shares * PT.share, reports: x.reports, likes: x.likes, pioneer: x.pioneer, invites: x.invites, missions: x.missions, shares: x.shares }))
     .filter((x) => x.pt > 0)
     .sort((a, b) => b.pt - a.pt || b.reports - a.reports);
   console.log(`${label}: 報告${reports.length}件・新しいお店${stores.length}店・参加者${list.length}人`);

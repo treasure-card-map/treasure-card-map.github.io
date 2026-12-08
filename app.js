@@ -1375,7 +1375,8 @@ function reviewItem(rv, storeName = "") {
     del.closest(".review")?.remove();
   });
   return el("div", { class: "report review" },
-    el("div", { class: "row" }, el("b", { text: rv.nickname || "名無し" }), el("span", { class: "meta", text: timeAgo(rv.createdAt) })),
+    el("div", { class: "row" }, el("b", { class: rv.uid && !S.backend.isDemo ? "tap" : "", text: rv.nickname || "名無し",
+      onclick: rv.uid && !S.backend.isDemo ? () => openUserPage(rv.uid, rv.nickname) : null }), el("span", { class: "meta", text: timeAgo(rv.createdAt) })),
     storeName ? el("div", { class: "meta", text: `🏪 ${storeName}` }) : null,
     rv.text ? el("p", { class: "note", text: rv.text }) : null,
     photos,
@@ -1852,7 +1853,8 @@ const medal = (i) => ["🥇", "🥈", "🥉"][i] || `${i + 1}位`;
 function rankRows(list, me) {
   return list.map((x, i) => el("div", { class: "pioneer-row" + (x.name === me ? " me" : "") },
     el("span", { class: "rank", text: medal(i) }),
-    el("span", { class: "name" }, x.name, x.reports != null ? el("small", { class: "rank-sub", text: ` 報告${x.reports}・👍${x.likes}・開拓${x.pioneer}` }) : null),
+    el("span", { class: "name" + (x.uid && !S.backend.isDemo ? " tap" : ""), role: x.uid ? "button" : null, onclick: x.uid && !S.backend.isDemo ? () => openUserPage(x.uid, x.name) : null },
+      x.name, x.reports != null ? el("small", { class: "rank-sub", text: ` 報告${x.reports}・👍${x.likes}・開拓${x.pioneer}` }) : null),
     el("span", { class: "cnt", text: `${x.pt}฿` })));
 }
 async function openRanking(p) {
@@ -3688,10 +3690,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209h");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209i");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261209h");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261209i");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }

@@ -522,3 +522,6 @@ html[data-tone=gray] .bottom-nav{background:#4b5563;border-top:2px solid #9ca3af
 .ht-name { font-weight: 700; }
 .ht-pt { font-weight: 800; color: #b45309; font-size: 17px; }
 .ht-next { font-size: 12px; color: #52525b; width: 100%; }
+
+/* ---- 名前をタップできる印（20261209i） ---- */
+.tap { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
