@@ -1898,7 +1898,9 @@ async function openRanking(p) {
     ...(last.top.length ? rankRows(last.top.slice(0, 3), me) : []),
     share,
     (d.hall || []).length > 1 ? el("details", { class: "hall" }, el("summary", { text: "📜 歴代の表彰" }),
-      ...d.hall.map((h) => el("p", { class: "small", text: `${monthLabel(h.month)}：` + h.top.map((x, i) => `${["🥇", "🥈", "🥉"][i]}${x.name}（${x.pt}฿）`).join(" ") }))) : null,
+      ...d.hall.map((h) => el("p", { class: "small" }, `${monthLabel(h.month)}：`,
+        ...h.top.flatMap((x, i) => [el("span", { class: x.uid && !S.backend.isDemo ? "tap" : "", text: `${["🥇", "🥈", "🥉"][i]}${x.name}（${x.pt}฿）`,
+          onclick: x.uid && !S.backend.isDemo ? () => openUserPage(x.uid, x.name) : null }), " "])))) : null,
     el("button", { class: "btn ghost", type: "button", text: "🏴 開拓者ランキング（ずっと）", onclick: openPioneers }),
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
 }
@@ -3693,10 +3695,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209k");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209l");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261209k");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261209l");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }

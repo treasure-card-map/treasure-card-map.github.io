@@ -3,6 +3,7 @@
 // 先月の上位は「表彰」として残す。お金も賞品もなし、名誉だけ。
 // 読むのはだれでも読める「報告」と「お店」だけ。出力にはニックネームとポイントだけを入れる（ユーザーIDは入れない）
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+const TOP = 100; // ランキングに出す人数（100人まで全員）
 
 const PROJECT = "onepiece-card-map";
 const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
@@ -102,7 +103,7 @@ async function rangeRank(label, from, to) {
     .sort((a, b) => b.pt - a.pt || b.reports - a.reports);
   console.log(`${label}: 報告${reports.length}件・新しいお店${stores.length}店・参加者${list.length}人`);
   // 参加者数は公開しない（「〇人が参加中」の表示をやめた）
-  return { label, top: list }; // 全員を出す（上限なし）
+  return { label, top: list.slice(0, TOP) }; // 100人まで全員表示
 }
 async function rank(y, m) {
   const r = await rangeRank(key(y, m), monthStart(y, m).toISOString(), monthStart(m === 12 ? y + 1 : y, m === 12 ? 1 : m + 1).toISOString());
@@ -314,11 +315,12 @@ async function main() {
   const current = await rank(y, m);
   // 先月の結果：月が変わってから最初の数日は更新して確定させる（あとから届いた👍も反映）
   let last = old.last && old.last.month === key(py, pm) ? old.last : null;
-  if (!last || now.getUTCDate() <= 3) last = await rank(py, pm);
+  // 古い形式（uidなし）のときも、作り直す
+  if (!last || now.getUTCDate() <= 3 || (last.top.length && last.top[0].uid === undefined)) last = await rank(py, pm);
 
   // 歴代の表彰（各月の上位3人）
   const hall = (old.hall || []).filter((h) => h.month !== last.month);
-  if (last.top.length) hall.unshift({ month: last.month, top: last.top.slice(0, 3).map(({ name, pt }) => ({ name, pt })) });
+  if (last.top.length) hall.unshift({ month: last.month, top: last.top.slice(0, 3).map(({ uid, name, pt }) => ({ uid, name, pt })) });
   hall.sort((a, b) => (a.month < b.month ? 1 : -1));
 
   const ws = weekStartJst(new Date());
