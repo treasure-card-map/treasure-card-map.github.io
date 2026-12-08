@@ -2794,8 +2794,8 @@ function loadImg(src) { return new Promise((ok) => { const i = new Image(); i.on
 function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 // いま見ている地図の範囲のお店を、画像の中に描く（地図の絵そのものはコピーできないので、ピンだけ描く）
 function drawMiniMap(g, x, y, w, h) {
-  g.save(); roundRect(g, x, y, w, h, 36); g.clip();
-  g.fillStyle = "#e8f1ea"; g.fillRect(x, y, w, h);
+  g.save(); roundRect(g, x, y, w, h, 44); g.clip();
+  g.fillStyle = "#e9f7ef"; g.fillRect(x, y, w, h);
   g.strokeStyle = "#ffffff"; g.lineWidth = 10;
   for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(x, y + (h / 6) * i + (i % 2 ? 20 : -20)); g.lineTo(x + w, y + (h / 6) * i); g.stroke(); }
   for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(x + (w / 4) * i, y); g.lineTo(x + (w / 4) * i + (i % 2 ? 40 : -30), y + h); g.stroke(); }
@@ -2823,53 +2823,113 @@ function drawMiniMap(g, x, y, w, h) {
     const r = latest.get(st.id);
     const on = r && ["in", "low"].includes(effStatus(r)) && Date.now() - r.createdAt < STAR_H * 3600e3;
     if (on) stock++;
-    g.fillStyle = on ? "#2563eb" : "#ffffff"; g.strokeStyle = on ? "#ffffff" : "#14213d"; g.lineWidth = 5;
+    g.fillStyle = on ? "#4d96ff" : "#ffffff"; g.strokeStyle = on ? "#ffffff" : "#ff8fab"; g.lineWidth = 6;
     g.beginPath(); g.arc(px, py, on ? 22 : 15, 0, Math.PI * 2); g.fill(); g.stroke();
   }
   g.restore();
-  g.strokeStyle = "#14213d"; g.lineWidth = 8; roundRect(g, x, y, w, h, 36); g.stroke();
   return { count: pins.length, stock };
+}
+// オリジナルのマスコット「ラッコ船長」（宝の地図を持ったラッコ）。中心 cx,cy・大きさ k
+function drawMascot(g, cx, cy, k) {
+  const P = (x, y) => [cx + x * k, cy + y * k];
+  const circle = (x, y, r, fill, stroke, lw = 0) => { g.beginPath(); g.arc(...P(x, y), r * k, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw * k; g.stroke(); } };
+  const ell = (x, y, rx, ry, fill, rot = 0) => { g.beginPath(); g.ellipse(...P(x, y), rx * k, ry * k, rot, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); };
+  const line = "#5a3b2a";
+  // からだ
+  ell(0, 95, 92, 80, "#a9744f"); ell(0, 110, 60, 52, "#f3d9bf");
+  // 宝の地図（両手で持つ）
+  g.save(); g.translate(...P(0, 120)); g.rotate(-0.08);
+  g.fillStyle = "#fff1c9"; g.strokeStyle = "#c9a35b"; g.lineWidth = 5 * k;
+  g.beginPath(); g.roundRect ? g.roundRect(-70 * k, -38 * k, 140 * k, 76 * k, 10 * k) : g.rect(-70 * k, -38 * k, 140 * k, 76 * k); g.fill(); g.stroke();
+  g.setLineDash([8 * k, 7 * k]); g.strokeStyle = "#e07a5f"; g.lineWidth = 4 * k;
+  g.beginPath(); g.moveTo(-50 * k, 18 * k); g.quadraticCurveTo(-10 * k, -30 * k, 30 * k, 8 * k); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = "#e63946"; g.lineWidth = 6 * k; g.beginPath(); g.moveTo(30 * k, -4 * k); g.lineTo(50 * k, 16 * k); g.moveTo(50 * k, -4 * k); g.lineTo(30 * k, 16 * k); g.stroke();
+  g.restore();
+  circle(-62, 128, 20, "#a9744f"); circle(62, 128, 20, "#a9744f");
+  // あたま
+  circle(-70, -42, 26, "#a9744f"); circle(70, -42, 26, "#a9744f"); circle(-70, -42, 13, "#f3d9bf"); circle(70, -42, 13, "#f3d9bf");
+  circle(0, 0, 88, "#a9744f");
+  ell(0, 22, 62, 50, "#f3d9bf");
+  // 目・ほっぺ・はな・口
+  circle(-30, -6, 11, "#2b1d16"); circle(30, -6, 11, "#2b1d16"); circle(-26, -10, 4, "#fff"); circle(34, -10, 4, "#fff");
+  ell(-52, 22, 16, 10, "rgba(255,120,150,.55)"); ell(52, 22, 16, 10, "rgba(255,120,150,.55)");
+  ell(0, 14, 13, 9, "#3b2418");
+  g.strokeStyle = line; g.lineWidth = 4 * k; g.lineCap = "round";
+  g.beginPath(); g.moveTo(...P(0, 22)); g.quadraticCurveTo(...P(-6, 34), ...P(-14, 30)); g.moveTo(...P(0, 22)); g.quadraticCurveTo(...P(6, 34), ...P(14, 30)); g.stroke();
+  // ひげ
+  g.lineWidth = 2.5 * k; g.strokeStyle = "#7a5a45";
+  for (const sx of [-1, 1]) for (const dy of [-6, 4]) { g.beginPath(); g.moveTo(...P(sx * 24, 22 + dy / 2)); g.lineTo(...P(sx * 58, 18 + dy)); g.stroke(); }
+  // 船長ぼうし（三角帽子と金のコイン）
+  g.fillStyle = "#1d3557";
+  g.beginPath(); g.moveTo(...P(-105, -62)); g.quadraticCurveTo(...P(0, -175), ...P(105, -62)); g.quadraticCurveTo(...P(0, -92), ...P(-105, -62)); g.fill();
+  g.strokeStyle = "#ffd166"; g.lineWidth = 6 * k; g.beginPath(); g.moveTo(...P(-98, -66)); g.quadraticCurveTo(...P(0, -98), ...P(98, -66)); g.stroke();
+  circle(0, -112, 17, "#ffd166", "#e0a800", 4); circle(0, -112, 6, "#fff3b0");
+}
+function star(g, x, y, r, color) {
+  g.beginPath();
+  for (let i = 0; i < 10; i++) { const a = (Math.PI / 5) * i - Math.PI / 2, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  g.closePath(); g.fillStyle = color; g.fill();
 }
 async function drawStory(url, shot) {
   const W = 1080, H = 1920;
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const g = c.getContext("2d");
-  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#14213d"); bg.addColorStop(1, "#23395d");
+  const maru = (px, b = true) => `${b ? "800 " : "500 "}${px}px "Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif`;
+  // 空〜海のパステル背景
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#bde0fe"); bg.addColorStop(0.55, "#ffd6e7"); bg.addColorStop(1, "#ffe8c2");
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  // 雲
+  const cloud = (x, y, s2) => { g.fillStyle = "rgba(255,255,255,.85)"; for (const [dx, dy, r] of [[0, 0, 40], [45, -18, 52], [100, 0, 42], [50, 14, 44]]) { g.beginPath(); g.arc(x + dx * s2, y + dy * s2, r * s2, 0, Math.PI * 2); g.fill(); } };
+  cloud(60, 90, 1); cloud(820, 150, 0.8); cloud(900, 1000, 0.6);
+  // キラキラ
+  [[140, 380, 18, "#ffd166"], [960, 330, 22, "#ff8fab"], [70, 1180, 16, "#ffffff"], [1010, 860, 14, "#ffd166"], [520, 60, 14, "#ffffff"], [980, 1460, 18, "#ff8fab"]].forEach(([x, y, r, col]) => star(g, x, y, r, col));
+  // 海と波
+  g.fillStyle = "#a2d2ff"; g.beginPath(); g.moveTo(0, H - 150);
+  for (let x = 0; x <= W; x += 60) g.quadraticCurveTo(x + 30, H - 180, x + 60, H - 150);
+  g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  g.fillStyle = "#cdeaff"; g.beginPath(); g.moveTo(0, H - 95);
+  for (let x = 0; x <= W; x += 80) g.quadraticCurveTo(x + 40, H - 125, x + 80, H - 95);
+  g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  // タイトル（白いカード）
+  g.fillStyle = "#ffffff"; roundRect(g, 60, 70, W - 120, 220, 60); g.fill();
   const logo = await loadImg("icons/icon-512.png");
-  if (logo) g.drawImage(logo, 70, 110, 170, 170);
-  g.fillStyle = "#fff"; g.font = storyFont(84); g.fillText("トレジャー", 270, 190); g.fillText("カードマップ", 270, 285);
-  g.textAlign = "center"; g.fillStyle = "#ffd166"; g.font = storyFont(62);
-  g.fillText("ワンピースカードの在庫が", W / 2, 420); g.fillText("地図でわかる！", W / 2, 500);
-  // まん中：自分のスクショ、なければ今の地図
-  const fx = 90, fy = 560, fw = W - 180, fh = 820;
+  if (logo) { g.save(); roundRect(g, 95, 100, 160, 160, 36); g.clip(); g.drawImage(logo, 95, 100, 160, 160); g.restore(); }
+  g.fillStyle = "#1d3557"; g.font = maru(74); g.fillText("トレジャー", 285, 168); g.fillText("カードマップ", 285, 255);
+  // キャッチコピー
+  g.textAlign = "center"; g.lineJoin = "round";
+  const outline = (t, y, size, fill) => { g.font = maru(size); g.strokeStyle = "#ffffff"; g.lineWidth = 18; g.strokeText(t, W / 2, y); g.fillStyle = fill; g.fillText(t, W / 2, y); };
+  outline("ワンピカの在庫、", 400, 70, "#ff5d8f");
+  outline("みんなで見つけよう！", 488, 70, "#1d3557");
+  // 地図（または自分のスクショ）
+  const fx = 90, fy = 545, fw = W - 180, fh = 650;
+  g.fillStyle = "#ffffff"; roundRect(g, fx - 14, fy - 14, fw + 28, fh + 28, 56); g.fill();
   let info = null;
   if (shot) {
-    g.save(); roundRect(g, fx, fy, fw, fh, 36); g.clip();
-    g.fillStyle = "#000"; g.fillRect(fx, fy, fw, fh);
-    const sc = Math.max(fw / shot.width, fh / shot.height);
-    const dw = shot.width * sc, dh = shot.height * sc;
-    g.drawImage(shot, fx + (fw - dw) / 2, fy + (fh - dh) / 2, dw, dh);
-    g.restore(); g.strokeStyle = "#ffd166"; g.lineWidth = 8; roundRect(g, fx, fy, fw, fh, 36); g.stroke();
+    g.save(); roundRect(g, fx, fy, fw, fh, 44); g.clip();
+    const sc = Math.max(fw / shot.width, fh / shot.height), dw = shot.width * sc, dh = shot.height * sc;
+    g.drawImage(shot, fx + (fw - dw) / 2, fy + (fh - dh) / 2, dw, dh); g.restore();
   } else info = drawMiniMap(g, fx, fy, fw, fh);
   if (info && info.count) {
-    g.fillStyle = "rgba(20,33,61,.85)"; roundRect(g, fx + 30, fy + fh - 110, fw - 60, 80, 40); g.fill();
-    g.fillStyle = "#fff"; g.font = storyFont(40); g.fillText(`🟦 在庫あり ${info.stock}店　📍 お店 ${info.count}店`, W / 2, fy + fh - 55);
+    const label = info.stock ? `💙 在庫あり ${info.stock}店　📍 お店 ${info.count}店` : `📍 近くのお店 ${info.count}店`;
+    g.fillStyle = "rgba(255,255,255,.92)"; roundRect(g, fx + 40, fy + fh - 100, fw - 80, 72, 36); g.fill();
+    g.fillStyle = "#1d3557"; g.font = maru(38); g.fillText(label, W / 2, fy + fh - 50);
   }
-  // QRコードとURL
+  // マスコットとふきだし
+  drawMascot(g, 810, 1480, 1.25);
+  g.fillStyle = "#ffffff"; roundRect(g, 400, 1250, 290, 110, 50); g.fill();
+  g.beginPath(); g.moveTo(640, 1352); g.lineTo(705, 1400); g.lineTo(675, 1345); g.fill();
+  g.fillStyle = "#ff5d8f"; g.font = maru(34); g.fillText("いっしょに", 545, 1297); g.fillText("お宝さがそ♪", 545, 1340);
+  // QRコード
   const { default: qrcode } = await import("./vendor/qrcode/qrcode.mjs");
   const q = qrcode(0, "M"); q.addData(url); q.make();
-  const n = q.getModuleCount(), cell = Math.floor(300 / (n + 4)), qs = cell * (n + 4), qx = 110, qy = 1440;
-  g.fillStyle = "#fff"; roundRect(g, qx - 10, qy - 10, qs + 20, qs + 20, 20); g.fill();
-  g.fillStyle = "#000";
+  const n = q.getModuleCount(), cell = Math.floor(300 / (n + 4)), qs = cell * (n + 4), qx = 100, qy = 1400;
+  g.fillStyle = "#ffffff"; roundRect(g, qx - 20, qy - 20, qs + 40, qs + 100, 40); g.fill();
+  g.fillStyle = "#1d3557";
   for (let yy = 0; yy < n; yy++) for (let xx = 0; xx < n; xx++) if (q.isDark(yy, xx)) g.fillRect(qx + (xx + 2) * cell, qy + (yy + 2) * cell, cell, cell);
-  g.textAlign = "left"; g.fillStyle = "#fff"; g.font = storyFont(46);
-  const tx = qx + qs + 50;
-  g.fillText("無料で使える！", tx, qy + 70);
-  g.font = storyFont(34, false); g.fillText("コンビニ・本屋の入荷情報を", tx, qy + 140); g.fillText("みんなで報告して共有", tx, qy + 190);
-  g.fillStyle = "#ffd166"; g.font = storyFont(30); g.fillText("👆 リンクから開けます", tx, qy + 260);
-  g.textAlign = "center"; g.fillStyle = "#fff"; g.font = storyFont(40);
-  g.fillText("treasure-card-map.github.io", W / 2, 1840);
+  g.fillStyle = "#ff5d8f"; g.font = maru(32); g.fillText("無料！読みとってね", qx + qs / 2, qy + qs + 55);
+  // URL
+  g.fillStyle = "#1d3557"; roundRect(g, 200, H - 112, W - 400, 76, 38); g.fill();
+  g.fillStyle = "#ffffff"; g.font = maru(34); g.fillText("treasure-card-map.github.io", W / 2, H - 62);
   return c;
 }
 // シェアしたら記録（ログインしている人だけ・1回だけ）。1日後に100pt
@@ -3344,10 +3404,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261208g");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261208h");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261208g");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261208h");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
