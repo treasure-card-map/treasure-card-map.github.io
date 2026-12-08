@@ -418,3 +418,8 @@ body.has-strip .demo-banner{top:150px}
 
 .tabs{display:flex;gap:8px;margin:8px 0}
 .tabs .btn{flex:1;padding:8px 6px}
+
+/* 報告ボタンの色：あった＝青、少しあった＝黄色、取り扱いなし＝紫 */
+.q.in,.btn.here.in{background:linear-gradient(180deg,#3f7fd6,#2563c4)!important;color:#fff!important}
+.q.low,.btn.here.low{background:linear-gradient(180deg,#f7d56a,#f2c14e)!important;color:#14213d!important}
+.q.na,.btn.here.na{background:linear-gradient(180deg,#8b5cf6,#7c3aed)!important;color:#fff!important}
