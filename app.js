@@ -657,6 +657,32 @@ function openNickname(after) {
   openSheet(el("h2", { text: "ニックネーム" }), el("p", { class: "sub", text: "報告といっしょに表示されます（20文字まで）。本名はやめておこう。" }),
     el("label", { text: "ニックネーム" }), input, save);
 }
+const PROFILE_ICONS = ["🏴‍☠️", "🍖", "🗺️", "⚓", "🧭", "🦌", "⚔️", "🎯", "🐋", "🔥", "🌊", "💎", "👑", "🌸", "🐱", "🐹", "🍀", "⭐"];
+function openProfileEdit() {
+  if (!ready()) return;
+  let icon = "";
+  const grid = el("div", { class: "icon-grid" });
+  const paint = () => {
+    grid.replaceChildren(...PROFILE_ICONS.map((e) => el("button", { type: "button", class: "icon-pick" + (e === icon ? " on" : ""), text: e,
+      onclick: () => { icon = e; paint(); } })));
+  };
+  const bio = el("input", { type: "text", maxlength: "60", placeholder: "例：週末に地元の店を回っています" });
+  const msg = el("p", { class: "small", text: "" });
+  const save = el("button", { class: "btn", type: "button", text: "保存する", onclick: async () => {
+    if (!icon) return (msg.textContent = "アイコンを選んでください");
+    const b = bio.value.trim();
+    if (b.length > 60) return (msg.textContent = "自己紹介は60文字までです");
+    save.disabled = true;
+    try { await S.backend.saveMyProfile({ icon, bio: b }); toast("保存しました"); openAccount(); }
+    catch (e) { console.warn(e); save.disabled = false; msg.textContent = "保存できませんでした。もう一度試してください。"; }
+  } });
+  S.backend.getMyProfile().then((p) => { icon = p.icon || ""; bio.value = p.bio || ""; paint(); }).catch(() => paint());
+  openSheet(el("h2", { text: "アイコンと自己紹介" }),
+    el("p", { class: "sub", text: "アイコンは、このリストから選んでください。自己紹介は60文字まで。" }),
+    el("label", { text: "アイコン" }), grid,
+    el("label", { text: "自己紹介" }), bio, msg, save,
+    el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openAccount }));
+}
 async function openAccount() {
   if (!S.user || !S.user.emailVerified || !S.user.nickname) return void ready();
   const stat = el("div", { class: "stat" }, el("div", {}, el("b", { text: "…" }), "報告"), el("div", {}, el("b", { text: "…" }), "もらった👍"), el("div", {}, el("b", { text: "…" }), "開拓"), el("div", {}, el("b", { text: "…" }), "ポイント"));
@@ -670,7 +696,8 @@ async function openAccount() {
   const badgeBox = el("div", { class: "badges" });
   openSheet(el("h2", { text: S.user.nickname }), titleLine, el("p", { class: "sub", text: "報告1回＝10pt、👍1つ＝5pt、開拓1店＝20pt、招待1人＝30pt、ミッション1つ＝5pt" }), stat,
     el("h3", { class: "mini-h", text: "🎖 バッジ" }), badgeBox,
-    el("button", { class: "btn sec", type: "button", text: "🎁 友だちを招待（30pt）", onclick: openInvite }), nick, out,
+    el("button", { class: "btn sec", type: "button", text: "🎁 友だちを招待（30pt）", onclick: openInvite }),
+    el("button", { class: "btn ghost", type: "button", text: "✏️ アイコンと自己紹介を変える", onclick: openProfileEdit }), nick, out,
     el("button", { class: "btn ghost", type: "button", text: "🏆 月間ランキング・表彰", onclick: openRanking }),
     el("button", { class: "btn ghost", type: "button", text: "🏴 開拓者ランキング", onclick: openPioneers }),
     S.isAdmin ? el("button", { class: "btn sec admin", type: "button", text: "🛠 運営者の管理画面", onclick: openAdmin }) : null, aboutLink(), del,

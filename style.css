@@ -423,3 +423,7 @@ body.has-strip .demo-banner{top:150px}
 .q.in,.btn.here.in{background:linear-gradient(180deg,#3f7fd6,#2563c4)!important;color:#fff!important}
 .q.low,.btn.here.low{background:linear-gradient(180deg,#f7d56a,#f2c14e)!important;color:#14213d!important}
 .q.na,.btn.here.na{background:linear-gradient(180deg,#8b5cf6,#7c3aed)!important;color:#fff!important}
+
+.icon-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:6px 0 12px}
+.icon-pick{border:2px solid transparent;border-radius:12px;background:#f1f5f9;font-size:22px;padding:6px 0;cursor:pointer}
+.icon-pick.on{border-color:#c9a227;background:#fff8e1}

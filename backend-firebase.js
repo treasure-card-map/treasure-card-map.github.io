@@ -246,6 +246,14 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
       const snap = await F.getDocs(F.query(F.collection(db, "users"), F.orderBy("createdAt", "desc"), F.limit(limit)));
       return snap.docs.map((d) => { const x = d.data(); return { uid: d.id, nickname: x.nickname || "", createdAt: ts(x.createdAt) }; });
     },
+    async getMyProfile() {
+      const snap = await F.getDoc(F.doc(db, "publicProfiles", auth.currentUser.uid));
+      return snap.exists() ? snap.data() : { icon: "", bio: "" };
+    },
+    async saveMyProfile({ icon, bio }) {
+      const uid = auth.currentUser.uid;
+      await F.setDoc(F.doc(db, "publicProfiles", uid), { icon, bio, nickname: profile.nickname, updatedAt: F.serverTimestamp() });
+    },
     async getUserNickname(uid) {
       const snap = await F.getDoc(F.doc(db, "users", uid));
       return snap.exists() ? (snap.data().nickname || "") : "";
