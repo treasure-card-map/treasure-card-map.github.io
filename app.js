@@ -2948,6 +2948,9 @@ async function main() {
   $("#hereBtn").onclick = openHere;
   $("#lotChip").onclick = openLotteries;
   $("#newProductBtn").onclick = openCalendar;
+  $("#navFeed").onclick = openFeed;
+  $("#navLot").onclick = openLotteries;
+  $("#navMe").onclick = () => openAccount();
   $("#itemQChip").onclick = () => { S.itemQ = ""; syncItemChip(); render(); };
   $("#demoBanner button").onclick = toggleDemo;
   saveRefFromUrl();
