@@ -56,6 +56,21 @@ export function createDemoBackend() {
       const since = Date.now() - days * 864e5;
       return wait(d.reports.filter((r) => r.createdAt >= since).sort((a, b) => b.createdAt - a.createdAt));
     },
+    // 見本モード用の小さな代わり（本番のFirebaseには関係なし）
+    async getMyProfile() { return d.profile || {}; },
+    async saveMyProfile(x) { d.profile = { ...(d.profile || {}), ...x }; save(); },
+    async getUserNickname() { return ""; },
+    async listRecentUsers() { return []; },
+    async listUserLotteries() { return []; },
+    async listRecentUserLotteries() { return []; },
+    async addUserLottery() {},
+    async deleteUserLottery() {},
+    async sendFeedback(text) {
+      if (Date.now() - (d.lastFeedback || 0) < 60000) throw Object.assign(new Error("rate"), { code: "permission-denied" });
+      (d.feedback ||= []).unshift({ id: id(), uid: "me", nickname: d.user?.nickname || "", text, createdAt: Date.now() }); d.lastFeedback = Date.now(); save();
+    },
+    async adminFeedback() { return (d.feedback || []).slice(0, 50); },
+    async adminDeleteFeedback(fid) { d.feedback = (d.feedback || []).filter((x) => x.id !== fid); save(); },
     async listReportsBy(field, value, max = 1000) { return wait(d.reports.filter((r) => r[field] === value).slice(0, max)); },
     async addStore(s) {
       if (Date.now() - d.lastStore < 5000) throw Object.assign(new Error("rate"), { code: "permission-denied" });

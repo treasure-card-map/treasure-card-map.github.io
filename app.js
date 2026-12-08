@@ -653,6 +653,7 @@ function openNickname(after) {
     if (firstTime) claimInviteOnce();
     updateAccountBtn(); toast("ニックネームを保存しました");
     after ? after() : closeSheet();
+    if (firstTime) maybeWelcome();
   });
   openSheet(el("h2", { text: "ニックネーム" }), el("p", { class: "sub", text: "報告といっしょに表示されます（20文字まで）。本名はやめておこう。" }),
     el("label", { text: "ニックネーム" }), input, save);
@@ -814,6 +815,7 @@ async function openAccount() {
   const badgeBox = el("div", { class: "badges" });
   openSheet(el("h2", { text: S.user.nickname }), titleLine, ptBig, ptBar, ptNext, el("p", { class: "sub", text: "報告1回＝10pt、👍1つ＝5pt、開拓1店＝20pt、招待1人＝30pt、ミッション1つ＝5pt" }), stat,
     el("h3", { class: "mini-h", text: "🎖 バッジ" }), badgeBox,
+    el("button", { class: "btn sec", type: "button", text: welcomeSeen() ? "💌 運営からのメッセージ・改善点を送る" : "💌 運営からのメッセージ（未読 1）", onclick: openWelcome }),
     el("button", { class: "btn sec", type: "button", text: "🎁 友だちを招待（30pt）", onclick: openInvite }),
     el("button", { class: "btn ghost", type: "button", text: "✏️ アイコンと自己紹介を変える", onclick: openProfileEdit }),
     el("button", { class: "btn ghost", type: "button", text: "📲 ホーム画面に追加", onclick: addToHome }),
@@ -847,6 +849,55 @@ async function openAccount() {
     }));
   } catch (e) { console.warn(e); titleLine.textContent = ""; }
 }
+// ---------- 運営からのお礼メッセージ（登録した人に1回だけ自動で表示。マイページからいつでも読める） ----------
+const WELCOME_V = "1"; // 文章を大きく変えたときに数字を上げると、もう一度みんなに表示される
+const welcomeKey = () => `opmap-welcome-${S.backend?.isDemo ? "me" : S.user?.uid || ""}`;
+function welcomeSeen() { try { return localStorage.getItem(welcomeKey()) === WELCOME_V; } catch { return true; } }
+function markWelcomeSeen() { try { localStorage.setItem(welcomeKey(), WELCOME_V); } catch { /* なにもしない */ } updateAccountBtn(); }
+// 登録が終わった人に、まだ見ていなければ自動で開く（ほかの画面を開いているときはじゃましない）
+function maybeWelcome(tries = 0) {
+  if (!S.user?.emailVerified || !S.user?.nickname || welcomeSeen() || tries > 40) return;
+  setTimeout(() => {
+    if (welcomeSeen()) return;
+    // ほかの画面やXのお知らせが出ているあいだは待って、閉じたら表示する
+    const busyNow = !$("#sheet").hidden || $("#xModal")?.hidden === false || $("#guide")?.hidden === false;
+    if (busyNow) return maybeWelcome(tries + 1);
+    openWelcome();
+  }, tries ? 3000 : 1200);
+}
+function openWelcome() {
+  markWelcomeSeen();
+  const appUrl = "https://treasure-card-map.github.io/";
+  const fb = el("textarea", { maxLength: 300, placeholder: "例：お店の探し方がわかりにくい／〇〇の機能がほしい（300文字まで・URL不可）" });
+  const sendFb = el("button", { class: "btn", type: "button", text: "💡 改善点を送る" });
+  sendFb.onclick = busy(sendFb, async () => {
+    if (!ready()) return;
+    const t = clean(fb.value, 300);
+    if (!t) return toast("改善点やご意見を書いてね");
+    { const why = textProblem(t); if (why) return toast(why); }
+    try { await S.backend.sendFeedback(t); } catch (e) {
+      if (e?.code === "permission-denied") return toast("送信は1分に1回までです。少し待ってからもう一度送ってね");
+      throw e;
+    }
+    fb.value = ""; toast("ありがとうございます！運営に届きました🙏");
+  });
+  openSheet(el("h2", { text: "💌 運営からのメッセージ" }),
+    el("p", { class: "sub", text: "トレジャーカードマップ運営より" }),
+    el("div", { class: "report" },
+      el("p", { text: `${S.user?.nickname || ""}さん、トレジャーカードマップに登録していただき、ありがとうございます！🏴‍☠️` }),
+      el("p", { text: "みなさんの在庫報告のおかげで、地図がどんどん便利になっています。見つけた在庫やBOX・シングルの情報を、気軽に報告してもらえるとうれしいです。" }),
+      el("p", { text: "📣 もしよければ、X（@mapstoiawase）のフォローや、友だち・カード仲間への紹介でアプリを広めていただけると、とても助かります。" }),
+      el("p", { text: "💡 使っていて「わかりにくい」「こんな機能がほしい」と思ったことがあれば、下から気軽に教えてください。いただいた声はすべて運営が読み、改善に使わせていただきます。" }),
+      el("p", { class: "meta", text: "これからもよろしくお願いします！" })),
+    xShareBtn("ワンピースカードの在庫をみんなで報告できる地図アプリ「トレジャーカードマップ」を使ってます！ #ワンピースカード #ワンピカ", appUrl),
+    el("a", { class: "btn sec", href: "https://x.com/mapstoiawase", target: "_blank", rel: "noopener noreferrer", style: "text-align:center;text-decoration:none", text: "𝕏 運営アカウントをフォロー" }),
+    el("button", { class: "btn sec", type: "button", text: "🎁 友だちを招待する", onclick: openInvite }),
+    el("h3", { class: "mini-h", text: "💡 改善点・ご意見を送る" }),
+    el("p", { class: "small", text: "運営だけが読みます。ほかの人には表示されません。" }),
+    fb, sendFb,
+    el("button", { class: "btn ghost", type: "button", text: "とじる", onclick: closeSheet }));
+}
+
 // ---------- 称号とバッジ ----------
 const TITLES = [
   { pt: 0, icon: "🏝️", name: "東の海の見習い" }, { pt: 10, icon: "🏴‍☠️", name: "麦わらの一味" }, { pt: 30, icon: "🧭", name: "航海の見習い" },
@@ -1273,6 +1324,16 @@ async function openAdmin() {
       el("a", { href: x.url, target: "_blank", rel: "noopener", text: x.url }),
       del);
   };
+  // みんなからの改善点・ご意見（運営者だけ）
+  let fbs = [];
+  try { fbs = await S.backend.adminFeedback(); } catch (e) { console.warn(e); }
+  const fbRow = (x) => {
+    const del = el("button", { class: "btn ghost danger", type: "button", text: "🗑 削除" });
+    del.onclick = busy(del, async () => { if (!confirmInline(del)) return; await S.backend.adminDeleteFeedback(x.id); toast("削除しました"); openAdmin(); });
+    return el("div", { class: "report" },
+      el("div", { class: "row" }, el("b", { text: x.nickname || "名無し" }), el("span", { class: "meta", text: timeAgo(x.createdAt) })),
+      el("p", { class: "note", text: x.text }), del);
+  };
   const days = (st?.days || []).slice(-14);
   const max = Math.max(1, ...days.map((d) => d.reports));
   openSheet(el("h2", { text: "🛠 運営者の管理画面" }),
@@ -1286,6 +1347,8 @@ async function openAdmin() {
       el("div", { class: "admin-stat" }, el("span", { class: "k", text: "報告した人（最近60日）" }), el("b", { text: sumErr ? "取得できません" : sum ? `${sum.reporters}人` : "-" })),
       el("div", { class: "admin-stat" }, el("span", { class: "k", text: "本日の報告件数（日本時間0時から）" }), el("b", { text: sumErr ? "取得できません" : sum ? `${sum.todayReports}件` : "-" }))),
     (ucErr || sumErr) ? el("p", { class: "small", text: "取得できない数字があります。通信状態と、運営者としてログインしているかを確認してください。" }) : null,
+    el("h3", { class: "mini-h", text: `💡 みんなからの改善点・ご意見（${fbs.length}件・新しい順）` }),
+    ...(fbs.length ? fbs.map(fbRow) : [el("p", { class: "small", text: "まだ届いていません。" })]),
     el("h3", { class: "mini-h", text: `👥 新しく登録した人（${users.length}人・新しい順）` }),
     ...(userRows.length ? userRows : [el("p", { class: "small", text: "登録した人はまだいません。" })]),
     el("h3", { class: "mini-h", text: `📝 みんなの抽選投稿（直近7日・${recent.length}件）` }),
@@ -1480,7 +1543,7 @@ function updateAccountBtn() {
   if (!S.user.nickname) return void (b.textContent = "設定");
   const ic = S.myIcon || "";
   const face = ic.startsWith("data:image/") ? el("img", { class: "acct-icon", src: ic, alt: "" }) : el("span", { text: ic || "👤" });
-  b.replaceChildren(face, document.createTextNode(` ${S.user.nickname.slice(0, 8)}`));
+  b.replaceChildren(face, document.createTextNode(` ${S.user.nickname.slice(0, 8)}${S.user.emailVerified && !welcomeSeen() ? " 💌" : ""}`));
 }
 // 自分のアイコンを読んで、右上のボタンに出す
 function loadMyIcon() {
@@ -3093,10 +3156,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261208d");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261208e");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261208d");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261208e");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
@@ -3110,6 +3173,7 @@ async function main() {
     if (u && await expireIfIdle()) { first = false; return; }
     if (!first && u && !$("#sheet").hidden) { if (u.emailVerified && !u.nickname) openNickname(); else if (!u.emailVerified) openVerify(); else closeSheet(); }
     first = false;
+    maybeWelcome();
   });
   // 使っているあいだは「最後に使った時刻」を更新。しばらく閉じていて戻ってきたら期限をチェック
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") expireIfIdle(); });

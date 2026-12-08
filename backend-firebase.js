@@ -365,6 +365,19 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
       const snap = await F.getDocs(F.query(F.collection(db, "reports"), F.where("uid", "==", auth.currentUser.uid), F.limit(400)));
       return snap.docs.map((d) => ({ id: d.id, ...d.data(), createdAt: ts(d.data().createdAt) })).sort((a, b) => b.createdAt - a.createdAt);
     },
+    // 運営への改善点・ご意見（1分に1回まで。rateLimits とセットで書く）
+    async sendFeedback(text) {
+      const uid = auth.currentUser.uid;
+      const b = F.writeBatch(db);
+      b.set(F.doc(db, "rateLimits", uid), { lastFeedback: F.serverTimestamp() }, { merge: true });
+      b.set(F.doc(F.collection(db, "feedback")), { uid, nickname: profile.nickname, text, createdAt: F.serverTimestamp() });
+      await b.commit();
+    },
+    async adminFeedback() {
+      const snap = await F.getDocs(F.query(F.collection(db, "feedback"), F.orderBy("createdAt", "desc"), F.limit(50)));
+      return snap.docs.map((d) => ({ id: d.id, ...d.data(), createdAt: ts(d.data().createdAt) }));
+    },
+    async adminDeleteFeedback(id) { await F.deleteDoc(F.doc(db, "feedback", id)); },
     // ---- 運営者 ----
     async isAdmin() {
       if (!auth.currentUser) return false;

@@ -78,9 +78,9 @@ service cloud.firestore {
       }
       allow read: if isMe(uid);
       allow create, update: if verified() && isMe(uid)
-        && request.resource.data.keys().hasOnly(['lastReport', 'lastStore', 'lastPhoto', 'lastLottery', 'lastPull', 'lastQa'])
+        && request.resource.data.keys().hasOnly(['lastReport', 'lastStore', 'lastPhoto', 'lastLottery', 'lastPull', 'lastQa', 'lastFeedback'])
         && stampOk('lastReport', 5) && stampOk('lastStore', 5) && stampOk('lastPhoto', 60) && stampOk('lastLottery', 60)
-        && stampOk('lastPull', 30) && stampOk('lastQa', 30);
+        && stampOk('lastPull', 30) && stampOk('lastQa', 30) && stampOk('lastFeedback', 60);
       allow delete: if false;
     }
 
@@ -419,6 +419,20 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/qa/$(id)).data.flags == get(/databases/$(database)/documents/qa/$(id)).data.flags + 1;
         allow update, delete: if false;
       }
+    }
+
+    // ---------- 運営への改善点・ご意見（送れるのは登録した人。読めるのは運営者だけ。1分に1回） ----------
+    match /feedback/{id} {
+      function d() { return request.resource.data; }
+      allow read: if isAdmin();
+      allow create: if verified()
+        && exactKeys(d(), ['uid', 'nickname', 'text', 'createdAt'])
+        && d().uid == request.auth.uid && d().nickname == myNickname()
+        && str(d().text, 1, 300) && okText(d().text)
+        && d().createdAt == request.time
+        && stamped('lastFeedback');
+      allow update: if false;
+      allow delete: if isAdmin();
     }
 
     // それ以外の場所はすべて禁止
