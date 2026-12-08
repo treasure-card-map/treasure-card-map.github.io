@@ -7,6 +7,37 @@ import { haptic, treasureMoment, enableSheetSwipe } from "./ux.js?v=1";
 // 他のサイトの中にこのアプリをうめこんで、だまして押させる攻撃（クリックジャッキング）を防ぐ
 if (window.top !== window.self) { try { window.top.location.replace(window.self.location.href); } catch { document.documentElement.style.display = "none"; } }
 
+// ---------- インスタ・TikTok・LINEなどのアプリ内ブラウザで開かれたら、ふつうのブラウザ（Safari・Chrome）へ移す ----------
+// アプリ内ブラウザでは Googleログインやホーム画面への追加がうまくいかないことが多いため
+(function openInRealBrowser() {
+  const ua = navigator.userAgent || "";
+  if (!/Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly|BytedanceWebview|Twitter/i.test(ua)) return;
+  const href = location.href;
+  const isIOS = /iPhone|iPad|iPod/i.test(ua), isAndroid = /Android/i.test(ua);
+  const go = () => {
+    if (/Line\//i.test(ua)) { const u = new URL(href); u.searchParams.set("openExternalBrowser", "1"); location.href = u.toString(); return; }
+    if (isAndroid) { const u = new URL(href); location.href = `intent://${u.host}${u.pathname}${u.search}${u.hash}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(href)};end`; return; }
+    if (isIOS) location.href = "x-safari-" + href; // iOS 17以降：Safariで開く
+  };
+  // 最初の1回だけ自動で移る。うまくいかなかったときのために案内も出す
+  let tried = false;
+  try { tried = sessionStorage.getItem("opmap-ext-tried") === "1"; sessionStorage.setItem("opmap-ext-tried", "1"); } catch { /* なにもしない */ }
+  if (!tried) setTimeout(go, 300);
+  const show = () => {
+    const bar = document.createElement("div");
+    bar.className = "inapp-bar";
+    const msg = document.createElement("span");
+    msg.textContent = "ブラウザで開くと、ログインやホーム画面への追加がスムーズです";
+    const btn = document.createElement("button"); btn.type = "button"; btn.textContent = isIOS ? "🧭 Safariで開く" : "🌐 ブラウザで開く"; btn.onclick = go;
+    const help = document.createElement("small");
+    help.textContent = "開かないときは、右上の「…」から「ブラウザで開く」を選んでね";
+    const x = document.createElement("button"); x.type = "button"; x.className = "inapp-x"; x.textContent = "×"; x.setAttribute("aria-label", "閉じる"); x.onclick = () => bar.remove();
+    bar.append(msg, btn, help, x);
+    document.body.prepend(bar);
+  };
+  if (document.body) show(); else document.addEventListener("DOMContentLoaded", show);
+})();
+
 // ---------- 定数 ----------
 export const PRODUCTS = { booster: "ブースターパック", extra: "エクストラブースター", premium: "プレミアムブースター", starter: "スタートデッキ", single: "シングルカード", other: "その他" };
 export const STATUS = { in: "🟦 在庫有り", low: "⭐ 残りわずか", out: "売り切れ", soon: "入荷予定", na: "取り扱いなし" };
@@ -2794,7 +2825,7 @@ const storyFont = (px, b = true) => `${b ? "800 " : ""}${px}px "Hiragino Sans","
 function loadImg(src) { return new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }); }
 function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 // いま見ている地図の範囲のお店を、画像の中に描く（地図の絵そのものはコピーできないので、ピンだけ描く）
-function drawMiniMap(g, x, y, w, h) {
+function drawMiniMap(g, x, y, w, h, list0 = null) {
   g.save(); roundRect(g, x, y, w, h, 44); g.clip();
   g.fillStyle = "#e9f7ef"; g.fillRect(x, y, w, h);
   g.strokeStyle = "#ffffff"; g.lineWidth = 10;
@@ -2803,8 +2834,8 @@ function drawMiniMap(g, x, y, w, h) {
   const latest = new Map();
   for (const r of S.reports) if ((r.flags || 0) < HIDE_FLAGS && !latest.has(r.storeId)) latest.set(r.storeId, r);
   // 地図の画面に入っているお店（少なければ、地図のまん中に近い40店）を、枠いっぱいに広げて描く
-  let list = [];
-  try {
+  let list = list0 || [];
+  if (!list0) try {
     const bd = S.map.getBounds(), ct = S.map.getCenter();
     list = S.stores.filter((st) => bd.contains([st.lat, st.lng]));
     if (list.length < 5) list = [...S.stores].sort((a, b) => distM(ct, a) - distM(ct, b)).slice(0, 40);
@@ -2829,6 +2860,68 @@ function drawMiniMap(g, x, y, w, h) {
   }
   g.restore();
   return { count: pins.length, stock };
+}
+// 本物の地図（国土地理院の地図タイル）に、お店のピンをのせて描く。タイルが読めないときは絵の地図にする
+function storesForStory() {
+  let list = [];
+  try {
+    const bd = S.map.getBounds(), ct = S.map.getCenter();
+    list = S.stores.filter((st) => bd.contains([st.lat, st.lng]));
+    if (list.length < 5) list = [...S.stores].sort((a, b) => distM(ct, a) - distM(ct, b)).slice(0, 40);
+  } catch { list = S.stores.slice(0, 40); }
+  return list.slice(0, 150);
+}
+function loadTile(src) { return new Promise((ok) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; setTimeout(() => ok(null), 6000); }); }
+async function drawRealMap(g, x, y, w, h) {
+  const list = storesForStory();
+  let ct; try { ct = S.map.getCenter(); } catch { ct = { lat: 33.59, lng: 130.4 }; }
+  // メルカトル図法：ズーム z での世界ピクセル座標
+  const proj = (lat, lng, z) => { const n = 256 * 2 ** z, s2 = Math.sin((lat * Math.PI) / 180); return [((lng + 180) / 360) * n, (0.5 - Math.log((1 + s2) / (1 - s2)) / (4 * Math.PI)) * n]; };
+  const S2 = 2; // タイルを2倍の大きさで描く（文字が読みやすい）
+  let z = 15, cx, cy;
+  if (list.length) {
+    const lats = list.map((v) => v.lat), lngs = list.map((v) => v.lng);
+    const c0 = { lat: (Math.min(...lats) + Math.max(...lats)) / 2, lng: (Math.min(...lngs) + Math.max(...lngs)) / 2 };
+    for (z = 17; z > 5; z--) {
+      const [x1, y1] = proj(Math.max(...lats), Math.min(...lngs), z), [x2, y2] = proj(Math.min(...lats), Math.max(...lngs), z);
+      if ((x2 - x1) * S2 < w - 160 && (y2 - y1) * S2 < h - 220) break;
+    }
+    [cx, cy] = proj(c0.lat, c0.lng, z);
+  } else [cx, cy] = proj(ct.lat, ct.lng, z);
+  const left = cx - w / S2 / 2, top = cy - (h - 90) / S2 / 2; // 下のラベルの分だけ少し上に
+  g.save(); roundRect(g, x, y, w, h, 44); g.clip();
+  g.fillStyle = "#e9f7ef"; g.fillRect(x, y, w, h);
+  const t0x = Math.floor(left / 256), t1x = Math.floor((left + w / S2) / 256), t0y = Math.floor(top / 256), t1y = Math.floor((top + h / S2) / 256);
+  const jobs = [];
+  for (let tx = t0x; tx <= t1x; tx++) for (let ty = t0y; ty <= t1y; ty++)
+    jobs.push(loadTile(`https://cyberjapandata.gsi.go.jp/xyz/std/${z}/${tx}/${ty}.png`).then((img) => ({ img, tx, ty })));
+  const tiles = await Promise.all(jobs);
+  const ok = tiles.filter((t) => t.img).length;
+  if (!ok) { g.restore(); return drawMiniMap(g, x, y, w, h, list); }
+  for (const { img, tx, ty } of tiles) if (img) g.drawImage(img, x + (tx * 256 - left) * S2, y + (ty * 256 - top) * S2, 256 * S2, 256 * S2);
+  // 少しだけ明るくして、ピンを見やすくする
+  g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(x, y, w, h);
+  const latest = new Map();
+  for (const r of S.reports) if ((r.flags || 0) < HIDE_FLAGS && !latest.has(r.storeId)) latest.set(r.storeId, r);
+  let stock = 0, count = 0;
+  for (const st of list) {
+    const [px0, py0] = proj(st.lat, st.lng, z);
+    const px = x + (px0 - left) * S2, py = y + (py0 - top) * S2;
+    if (px < x || py < y || px > x + w || py > y + h) continue;
+    count++;
+    const r = latest.get(st.id);
+    const on = r && ["in", "low"].includes(effStatus(r)) && Date.now() - r.createdAt < STAR_H * 3600e3;
+    if (on) stock++;
+    // しずく型のピン
+    const pr = on ? 26 : 19;
+    g.fillStyle = on ? "#4d96ff" : "#ff5d8f"; g.strokeStyle = "#ffffff"; g.lineWidth = 6;
+    g.beginPath(); g.arc(px, py - pr * 1.3, pr, Math.PI * 0.8, Math.PI * 0.2); g.lineTo(px, py); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = "#ffffff"; g.beginPath(); g.arc(px, py - pr * 1.3, pr * 0.4, 0, Math.PI * 2); g.fill();
+  }
+  g.fillStyle = "rgba(255,255,255,.8)"; g.fillRect(x + w - 220, y + 14, 200, 36);
+  g.fillStyle = "#333"; g.font = `500 22px sans-serif`; g.textAlign = "right"; g.fillText("出典：国土地理院", x + w - 30, y + 40); g.textAlign = "center";
+  g.restore();
+  return { count, stock };
 }
 // オリジナルのマスコット「ラッコ船長」（宝の地図を持ったラッコ）。中心 cx,cy・大きさ k
 function drawMascot(g, cx, cy, k) {
@@ -2908,14 +3001,14 @@ async function drawStory(url, shot) {
   outline("ワンピカの在庫、", 742, 66, "#ff5d8f");
   outline("みんなで見つけよう！", 826, 66, "#1d3557");
   // 地図（または自分のスクショ）
-  const fx = 90, fy = 880, fw = W - 180, fh = 540;
+  const fx = 90, fy = 875, fw = W - 180, fh = 480;
   g.fillStyle = "#ffffff"; roundRect(g, fx - 14, fy - 14, fw + 28, fh + 28, 56); g.fill();
   let info = null;
   if (shot) {
     g.save(); roundRect(g, fx, fy, fw, fh, 44); g.clip();
     const sc = Math.max(fw / shot.width, fh / shot.height), dw = shot.width * sc, dh = shot.height * sc;
     g.drawImage(shot, fx + (fw - dw) / 2, fy + (fh - dh) / 2, dw, dh); g.restore();
-  } else info = drawMiniMap(g, fx, fy, fw, fh);
+  } else info = await drawRealMap(g, fx, fy, fw, fh);
   if (info && info.count) {
     const label = info.stock ? `💙 在庫あり ${info.stock}店　📍 お店 ${info.count}店` : `📍 近くのお店 ${info.count}店`;
     g.fillStyle = "rgba(255,255,255,.92)"; roundRect(g, fx + 40, fy + fh - 96, fw - 80, 70, 35); g.fill();
@@ -2924,16 +3017,17 @@ async function drawStory(url, shot) {
   // QRコード（左下）
   const { default: qrcode } = await import("./vendor/qrcode/qrcode.mjs");
   const q = qrcode(0, "M"); q.addData(url); q.make();
-  const n = q.getModuleCount(), cell = Math.floor(250 / (n + 4)), qs = cell * (n + 4), qx = 100, qy = 1495;
-  g.fillStyle = "#ffffff"; roundRect(g, qx - 20, qy - 20, qs + 40, qs + 90, 40); g.fill();
+  outline("無料だから、とりあえず始めよう！", 1450, 50, "#ff5d8f");
+  const n = q.getModuleCount(), cell = Math.floor(240 / (n + 4)), qs = cell * (n + 4), qx = 100, qy = 1515;
+  g.fillStyle = "#ffffff"; roundRect(g, qx - 20, qy - 20, qs + 40, qs + 80, 40); g.fill();
   g.fillStyle = "#1d3557";
   for (let yy = 0; yy < n; yy++) for (let xx = 0; xx < n; xx++) if (q.isDark(yy, xx)) g.fillRect(qx + (xx + 2) * cell, qy + (yy + 2) * cell, cell, cell);
-  g.fillStyle = "#ff5d8f"; g.font = maru(30); g.fillText("読みとってね♪", qx + qs / 2, qy + qs + 50);
+  g.fillStyle = "#ff5d8f"; g.font = maru(30); g.fillText("読みとってね♪", qx + qs / 2, qy + qs + 44);
   // できること（右下）
   const bx = qx + qs + 60, bw = W - bx - 80;
-  g.fillStyle = "#ffffff"; roundRect(g, bx, qy - 20, bw, qs + 90, 40); g.fill();
+  g.fillStyle = "#ffffff"; roundRect(g, bx, qy - 20, bw, qs + 80, 40); g.fill();
   g.textAlign = "left"; g.fillStyle = "#1d3557"; g.font = maru(36);
-  ["💙 在庫が地図でわかる", "🏆 報告でポイントGET", "🎉 無料・かんたん！"].forEach((t, i) => g.fillText(t, bx + 36, qy + 60 + i * 88));
+  ["💙 在庫が地図でわかる", "🃏 シングルカード情報", "🎟 抽選情報もまとめて"].forEach((t, i) => g.fillText(t, bx + 36, qy + 70 + i * 82));
   g.textAlign = "center";
   // URL
   g.fillStyle = "#1d3557"; roundRect(g, 200, H - 112, W - 400, 76, 38); g.fill();
@@ -2977,7 +3071,7 @@ async function openInstaShare(back = openFeed) {
     const blob = await new Promise((ok) => canvas.toBlob(ok, "image/png"));
     const file = new File([blob], "treasure-card-map-story.png", { type: "image/png" });
     // 文章とURLも自動でいっしょに渡す（受け取れるアプリでは文章として入る）
-    const text = `ワンピースカードの在庫がわかる地図アプリ「トレジャーカードマップ」使ってます🏴‍☠️ コンビニ・本屋の入荷情報をみんなで報告できて無料！\n${url}\n#ワンピースカード #ワンピカ #トレジャーカードマップ`;
+    const text = `ワンピースカードの在庫がわかる地図アプリ「トレジャーカードマップ」使ってます🏴‍☠️ コンビニ・本屋の入荷情報、シングルカードの価格、抽選情報までまとめて見られる！無料だから、とりあえず始めよう👇\n${url}\n#ワンピースカード #ワンピカ #トレジャーカードマップ`;
     const withText = { files: [file], title: "トレジャーカードマップ", text };
     if (navigator.canShare?.({ files: [file] })) {
       toast(copied ? "🔗 URLをコピーしました。共有メニューで「Instagram」→「ストーリーズ」を選んでね" : "共有メニューで「Instagram」→「ストーリーズ」を選んでね");
@@ -3412,10 +3506,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261208i");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209a");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261208i");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261209a");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
