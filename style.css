@@ -9,7 +9,7 @@ html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Hir
 button,select,input,textarea{font:inherit}
 button{cursor:pointer}
 .topbar{position:fixed;top:0;left:0;right:0;height:52px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;background:var(--navy);color:#fff;z-index:1000;padding-top:env(safe-area-inset-top,0)}
-.brand{font-weight:800;font-size:clamp(12px,3.4vw,17px);letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;margin-right:8px}
+.brand{font-weight:800;font-size:clamp(10px,2.6vw,13px);letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;margin-right:8px}
 .tag{font-size:10px;font-weight:700;background:var(--gold);color:var(--navy);border-radius:4px;padding:2px 5px;margin-left:6px;vertical-align:middle}
 .sugg-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.sugg-chips:empty{display:none}.s-chip{border:1px solid #c9d2e3;background:#f4f7fc;color:#14213d;border-radius:999px;padding:6px 12px;font-size:14px;line-height:1.2;cursor:pointer}.s-chip:active{background:#dfe7f5}
 .btn.x-share{display:block;text-align:center;text-decoration:none;background:#000;color:#fff;margin-top:10px}
@@ -520,5 +520,5 @@ html[data-tone=gray] .bottom-nav{background:#4b5563;border-top:2px solid #9ca3af
 .home-title { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin: 8px 10px 0; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.92); border: 2px solid #c9a24a; color: #1d1d1f; font-size: 14px; cursor: pointer; }
 .home-title[hidden] { display: none; }
 .ht-name { font-weight: 700; }
-.ht-pt { font-weight: 700; color: #b45309; }
+.ht-pt { font-weight: 800; color: #b45309; font-size: 17px; }
 .ht-next { font-size: 12px; color: #52525b; width: 100%; }

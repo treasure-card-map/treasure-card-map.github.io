@@ -852,7 +852,7 @@ async function openAccount() {
   out.onclick = busy(out, async () => { await S.backend.signOut(); closeSheet(); toast("ログアウトしました"); });
   del.onclick = openDeleteAccount;
   const titleLine = el("p", { class: "title-line", text: "称号を読み込み中…" });
-  const ptBig = el("p", { class: "pt-big", text: "合計 … ฿" });
+  const ptBig = el("p", { class: "pt-big", text: "懸賞金 … ฿" });
   const ptFill = el("div", { class: "pt-fill" });
   const ptBar = el("div", { class: "pt-bar", role: "progressbar", "aria-label": "次の称号までの進み具合" }, ptFill);
   const ptNext = el("p", { class: "pt-next", text: "" });
@@ -893,7 +893,7 @@ async function openAccount() {
     b[3].textContent = pt;
     const t = titleFor(pt);
     titleLine.textContent = t.next ? `${t.icon} ${t.name}（次の「${t.next.name}」まであと${t.next.pt - pt}฿）` : `${t.icon} ${t.name}`;
-    ptBig.textContent = `合計 ${pt} ฿`;
+    ptBig.textContent = `懸賞金 ${pt} ฿`;
     acc.wBounty.textContent = `懸賞金 ${pt.toLocaleString("ja-JP")}฿`;
     const pct = t.next ? Math.max(0, Math.min(100, ((pt - t.pt) / (t.next.pt - t.pt)) * 100)) : 100;
     ptFill.style.width = `${Math.round(pct)}%`;
@@ -1715,7 +1715,7 @@ const GUIDE_KEY = "opmap-guide-done";
 const GUIDE = [
   { icon: "🗺", title: "在庫が地図でひと目で分かる", text: "🟦がついたピンは「在庫あり」のお店です。上の黄色い帯には、100km以内の在庫ありのお店が近い順に出ます。" },
   { icon: "📍", title: "見つけたらワンタップで報告", text: "お店で「📍 いるお店で報告」を押して「あった／なかった」を選ぶだけ。ログインが必要です（無料）。" },
-  { icon: "🏆", title: "報告でベリー・称号がもらえる", text: "報告10฿・👍5฿・開拓20฿。月間ランキングで表彰されます。右下の🧭メニューから、いろいろな機能を使えます。" },
+  { icon: "🏆", title: "報告で懸賞金・称号がもらえる", text: "報告10฿・👍5฿・開拓20฿。月間ランキングで表彰されます。右下の🧭メニューから、いろいろな機能を使えます。" },
 ];
 function openGuide(i = 0) {
   const g = GUIDE[i];
@@ -1775,7 +1775,7 @@ function renderHomeTitle() {
   const next = TITLES.find((x) => x.pt > t.pt);
   box.replaceChildren(
     el("span", { class: "ht-name", text: `${t.icon} ${t.name}` }),
-    el("span", { class: "ht-pt", text: `${t.pt.toLocaleString("ja-JP")}฿` }),
+    el("span", { class: "ht-pt", text: `懸賞金 ${t.pt.toLocaleString("ja-JP")}฿` }),
     el("span", { class: "ht-next", text: next ? `次の称号まで あと${(next.pt - t.pt).toLocaleString("ja-JP")}฿` : "最高の称号です" }));
   box.hidden = false;
 }
@@ -1871,7 +1871,7 @@ async function openRanking(p) {
     const title = period === "week" ? `今週（${board?.label || ""}）` : "総合（ずっと）";
     const list = board?.top || [];
     return openSheet(el("h2", { text: "🏆 ランキング" }), tabs,
-      el("p", { class: "sub", text: period === "week" ? "月曜0時（日本時間）から集計。毎週月曜にリセットします。" : "はじめからの合計ベリーです。" }),
+      el("p", { class: "sub", text: period === "week" ? "月曜0時（日本時間）から集計。毎週月曜にリセットします。" : "はじめからの懸賞金の合計ベリーです。" }),
       el("h3", { text: title }),
       list.length ? rankRows(list, me0) : el("p", { class: "small", text: "まだベリーがありません。一番乗りのチャンス！" }),
       el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
@@ -1888,7 +1888,7 @@ async function openRanking(p) {
     el("p", { class: "sub", text: `報告1回＝10฿・👍1つ＝5฿・開拓1店＝20฿。毎月1日にリセット。上位の人は毎月ここで表彰します（賞品なし・名誉だけ）。${upd ? `（${upd.getMonth() + 1}/${upd.getDate()} ${upd.getHours()}時 更新）` : ""}` }),
     el("h3", { text: monthLabel(cur.month) }),
     me ? el("p", { class: "pioneer-me", text: myIdx >= 0 ? `あなた（${me}）：${myIdx + 1}位・${cur.top[myIdx].pt}฿` : `あなた（${me}）：まだランク外。報告や開拓で฿をためよう！` }) : null,
-    ...(cur.top.length ? rankRows(cur.top, me) : [el("p", { class: "small", text: "今月はまだだれも฿を持っていません。一番乗りのチャンス！" })]),
+    ...(cur.top.length ? rankRows(cur.top, me) : [el("p", { class: "small", text: "今月はまだだれも懸賞金を集めていません。一番乗りのチャンス！" })]),
     last.top.length ? el("h3", { text: `🎉 ${monthLabel(last.month)}の表彰` }) : null,
     ...(last.top.length ? rankRows(last.top.slice(0, 3), me) : []),
     share,
@@ -3688,10 +3688,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209g");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209h");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261209g");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261209h");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
