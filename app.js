@@ -943,13 +943,13 @@ const titleKey = () => `opmap-title-${S.backend?.isDemo ? "me" : S.user?.uid || 
 function myTitle() { try { const t = JSON.parse(localStorage.getItem(titleKey()) || "null"); return t && t.icon && t.name ? t : null; } catch { return null; } }
 function saveMyTitle(pt) {
   const t = titleFor(pt);
-  try { localStorage.setItem(titleKey(), JSON.stringify({ icon: t.icon, name: t.name, at: Date.now() })); } catch { /* なにもしない */ }
+  try { localStorage.setItem(titleKey(), JSON.stringify({ icon: t.icon, name: t.name, pt, at: Date.now() })); } catch { /* なにもしない */ }
   updateAccountBtn();
 }
 async function refreshMyTitle(force = false) {
   if (!S.user?.emailVerified || !S.user?.nickname) return;
   const t = myTitle();
-  if (!force && t && Date.now() - (t.at || 0) < 30 * 60e3) return;
+  if (!force && t && Number.isFinite(t.pt) && Date.now() - (t.at || 0) < 30 * 60e3) return;
   try {
     const st = await S.backend.myStats();
     let shareAt = 0;
@@ -1607,8 +1607,8 @@ function updateAccountBtn() {
   const t = myTitle();
   b.replaceChildren(face, el("span", { class: "acct-txt" },
     el("span", { class: "acct-nick", text: `${S.user.nickname.slice(0, 8)}${S.user.emailVerified && !welcomeSeen() ? " 💌" : ""}` }),
-    t ? el("span", { class: "acct-title", text: `${t.icon} ${t.name}` }) : null));
-  b.title = t ? `称号：${t.name}` : "";
+    t ? el("span", { class: "acct-title" }, `${t.icon} ${t.name}`, Number.isFinite(t.pt) ? el("b", { class: "acct-pt", text: ` ${t.pt.toLocaleString("ja-JP")}pt` }) : null) : null));
+  b.title = t ? `称号：${t.name}${Number.isFinite(t.pt) ? `・${t.pt}pt` : ""}` : "";
 }
 // 自分のアイコンを読んで、右上のボタンに出す
 function loadMyIcon() {
@@ -3506,10 +3506,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209a");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209b");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261209a");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261209b");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
@@ -3555,6 +3555,8 @@ async function main() {
   setInterval(flushQueue, 60000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") flushQueue(); });
   // 開いてすぐ見える「𝕏」ボタン：アプリを紹介する文をXに入れて開く
+  $("#instaShareFab").onclick = () => openInstaShare();
+  $("#xModalInsta").onclick = () => { $("#xModal").hidden = true; openInstaShare(); };
   $("#xShareFab").href = `https://x.com/intent/post?text=${encodeURIComponent(`みんなでシェアしてカード集めよう！🗺\nワンピースカードの在庫を報告し合える地図アプリ「トレジャーカードマップ」\nコンビニ・本屋・家電量販店の入荷情報がひと目で分かる！無料で使えるよ\n${TAGS}`)}&url=${encodeURIComponent(APP_URL)}`;
   // 開いたときに画面の真ん中に「Xでシェアしてね」を出す（「今日はもう表示しない」を押した日は出さない）
   const XKEY = "opmap-xmodal-off";

@@ -27,7 +27,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="トレカマップ">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="style.css?v=20261209a">
+<link rel="stylesheet" href="style.css?v=20261209b">
 </head>
 <body>
 <header class="topbar">
@@ -79,7 +79,10 @@
 
 <div class="fabs">
   <button id="locateBtn" class="fab light" type="button">📍 現在地</button>
-  <a id="xShareFab" class="fab small x-fab" href="https://x.com/" target="_blank" rel="noopener noreferrer" aria-label="Xでアプリをシェア">𝕏</a>
+  <div class="fab-row">
+    <button id="instaShareFab" class="fab small insta-fab" type="button" aria-label="インスタのストーリーでアプリをシェア"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="#fff" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.2" fill="#fff" stroke="none"/></svg></button>
+    <a id="xShareFab" class="fab small x-fab" href="https://x.com/" target="_blank" rel="noopener noreferrer" aria-label="Xでアプリをシェア">𝕏</a>
+  </div>
   <button id="feedBtn" class="fab small" type="button" aria-label="メニュー（新着・近くの在庫・お気に入り・発売日・ランキング）">🧭</button>
   <button id="addStoreBtn" class="fab" type="button">＋ お店を登録</button>
 </div>
@@ -94,9 +97,12 @@
 <div id="xModal" class="x-modal" role="dialog" aria-modal="true" aria-labelledby="xModalTitle" hidden>
   <div class="x-card">
     <img src="icons/icon-192.png" alt="" width="88" height="88">
-    <h2 id="xModalTitle">Xでみんなにシェアして<br>カード集めよう！</h2>
+    <h2 id="xModalTitle">Xやインスタでシェアして<br>カード集めよう！</h2>
     <p>在庫の情報は、使う人が多いほど正確になります。友だちにも教えてね🗺</p>
-    <a id="xModalShare" class="btn x-share" href="https://x.com/" target="_blank" rel="noopener noreferrer">𝕏 でシェアする</a>
+    <div class="share-pair">
+      <a id="xModalShare" class="btn x-share" href="https://x.com/" target="_blank" rel="noopener noreferrer">𝕏 でシェア</a>
+      <button id="xModalInsta" class="btn insta" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="#fff" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.2" fill="#fff" stroke="none"/></svg> インスタ</button>
+    </div>
     <button id="xModalClose" class="btn ghost" type="button">あとで</button>
     <button id="xModalToday" class="x-today" type="button">今日はもう表示しない</button>
   </div>
@@ -111,6 +117,6 @@
 <div id="demoNote" class="demo-note" hidden>デモモード：データはこの端末の中だけに保存されます</div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script type="module" src="app.js?v=20261209a"></script>
+<script type="module" src="app.js?v=20261209b"></script>
 </body>
 </html>
