@@ -92,6 +92,9 @@
       "name" : "バロックワークス（オレタン福岡天神店）",
       "url" : "https:\/\/oretan.membercard.jp\/lottery?search_store_id=119"
     },
+    {"end": "2026-12-13T23:59:00+09:00", "name": "砂漠の王女と海賊たち（オレタン岡山本店）", "url": "https://oretan.membercard.jp/lottery?search_store_id=118"},
+    {"end": "2026-12-13T23:59:00+09:00", "name": "バロックワークス（オレタン岡山本店）", "url": "https://oretan.membercard.jp/lottery?search_store_id=118"},
+    
     {
       "end" : "2026-12-14T22:00:00+09:00",
       "name" : "受け継がれる意志（MINT沖縄店）",
@@ -118,6 +121,4 @@
       "url" : "https:\/\/forms.gle\/4eieCPeyCmCmxJ5i7"
     }
   ],
-  "note" : "まとめサイト・記事の情報。締切と条件は各店舗の公式ページで確認してください。",
-  "updatedAt" : "2026-12-08T00:05:00+09:00"
 }
