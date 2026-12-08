@@ -873,6 +873,11 @@ async function openAccount() {
     S.isAdmin ? el("button", { class: "btn sec admin", type: "button", text: "🛠 運営者の管理画面", onclick: openAdmin }) : null, aboutLink(), del,
     el("details", { class: "hall" }, el("summary", { class: "small", text: "あなたのユーザーID（運営者の設定に使います）" }),
       el("p", { class: "small", style: "user-select:all;word-break:break-all", text: S.backend.isDemo ? "me" : S.user.uid })));
+  // 手配書の写真・キャラ・自己紹介（自分のプロフィールから読む）
+  S.backend.getMyProfile().then((p) => {
+    setPosterIcon(acc.frame, p.icon);
+    profText.textContent = [p.character ? `好きなキャラ：${p.character}` : "", p.bio || ""].filter(Boolean).join("\n");
+  }).catch(() => {});
   try {
     const st = await S.backend.myStats();
     const b = stat.querySelectorAll("b");
@@ -889,6 +894,7 @@ async function openAccount() {
     const t = titleFor(pt);
     titleLine.textContent = t.next ? `${t.icon} ${t.name}（次の「${t.next.name}」まであと${t.next.pt - pt}ベリー）` : `${t.icon} ${t.name}`;
     ptBig.textContent = `合計 ${pt} ベリー`;
+    acc.wBounty.textContent = `懸賞金 ${pt.toLocaleString("ja-JP")}ベリー`;
     const pct = t.next ? Math.max(0, Math.min(100, ((pt - t.pt) / (t.next.pt - t.pt)) * 100)) : 100;
     ptFill.style.width = `${Math.round(pct)}%`;
     ptBar.setAttribute("aria-valuenow", String(Math.round(pct)));
@@ -3668,10 +3674,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209d");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209e");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261209d");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261209e");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
