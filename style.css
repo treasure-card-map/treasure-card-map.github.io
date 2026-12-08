@@ -454,3 +454,16 @@ body.has-strip .demo-banner{top:150px}
 .home-banner #homeBannerGo{flex:1;text-align:left;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
 .home-banner #homeBannerGo small{font-size:12px;font-weight:700;opacity:.95}
 .home-banner #homeBannerX{padding:0 14px;font-size:20px;background:rgba(0,0,0,.18)}
+
+/* 合計ポイントと次の称号までの見える化 */
+.pt-big{margin:6px 0 2px;font-size:22px;font-weight:900;color:var(--navy)}
+html[data-theme=dark] .pt-big{color:#fde68a}
+.pt-bar{height:12px;border-radius:999px;background:#e5e7eb;overflow:hidden;margin:6px 0}
+.pt-fill{height:100%;width:0;background:linear-gradient(90deg,#f2c14e,#f59e0b);border-radius:999px;transition:width .4s}
+.pt-next{margin:0 0 8px;font-size:13px;color:var(--muted)}
+/* グレーの表示（黒ベースで少し明るく） */
+html[data-tone=gray]{--bg:#4b5563}
+html[data-tone=gray] .filters,html[data-tone=gray] .sheet,html[data-tone=gray] .x-card{background:#6b7280}
+html[data-tone=gray] .chip,html[data-tone=gray] .chip-select,html[data-tone=gray] .btn.sec,html[data-tone=gray] .btn.ghost,html[data-tone=gray] .seg button,html[data-tone=gray] .s-chip,html[data-tone=gray] .fav-btn{background:#7c8594;border-color:#9ca3af;color:#fff}
+html[data-tone=gray] .stat div,html[data-tone=gray] .badge-item{background:#7c8594}
+html[data-tone=gray] .report,html[data-tone=gray] .feed-item,html[data-tone=gray] .rel-row,html[data-tone=gray] .pioneer-row{border-color:#6b7280}

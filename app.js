@@ -807,8 +807,12 @@ async function openAccount() {
   out.onclick = busy(out, async () => { await S.backend.signOut(); closeSheet(); toast("ログアウトしました"); });
   del.onclick = openDeleteAccount;
   const titleLine = el("p", { class: "title-line", text: "称号を読み込み中…" });
+  const ptBig = el("p", { class: "pt-big", text: "合計 … pt" });
+  const ptFill = el("div", { class: "pt-fill" });
+  const ptBar = el("div", { class: "pt-bar", role: "progressbar", "aria-label": "次の称号までの進み具合" }, ptFill);
+  const ptNext = el("p", { class: "pt-next", text: "" });
   const badgeBox = el("div", { class: "badges" });
-  openSheet(el("h2", { text: S.user.nickname }), titleLine, el("p", { class: "sub", text: "報告1回＝10pt、👍1つ＝5pt、開拓1店＝20pt、招待1人＝30pt、ミッション1つ＝5pt" }), stat,
+  openSheet(el("h2", { text: S.user.nickname }), titleLine, ptBig, ptBar, ptNext, el("p", { class: "sub", text: "報告1回＝10pt、👍1つ＝5pt、開拓1店＝20pt、招待1人＝30pt、ミッション1つ＝5pt" }), stat,
     el("h3", { class: "mini-h", text: "🎖 バッジ" }), badgeBox,
     el("button", { class: "btn sec", type: "button", text: "🎁 友だちを招待（30pt）", onclick: openInvite }),
     el("button", { class: "btn ghost", type: "button", text: "✏️ アイコンと自己紹介を変える", onclick: openProfileEdit }),
@@ -828,6 +832,11 @@ async function openAccount() {
     b[3].textContent = pt;
     const t = titleFor(pt);
     titleLine.textContent = t.next ? `${t.icon} ${t.name}（次の「${t.next.name}」まであと${t.next.pt - pt}pt）` : `${t.icon} ${t.name}`;
+    ptBig.textContent = `合計 ${pt} pt`;
+    const pct = t.next ? Math.max(0, Math.min(100, ((pt - t.pt) / (t.next.pt - t.pt)) * 100)) : 100;
+    ptFill.style.width = `${Math.round(pct)}%`;
+    ptBar.setAttribute("aria-valuenow", String(Math.round(pct)));
+    ptNext.textContent = t.next ? `次の称号「${t.next.icon} ${t.next.name}」まであと ${t.next.pt - pt} pt（${Math.round(pct)}%）` : "いまの最高の称号です！";
     let times = [];
     try { times = await S.backend.myReportTimes(); } catch { /* 読めなくてもバッジは出す */ }
     const streak = bestStreak(times);
@@ -1000,16 +1009,17 @@ function openFavorites() {
 
 // ---------- 表示（ダークモード） ----------
 const THEME_KEY = "opmap-theme";
-const THEMES = { auto: "自動", light: "ライト", dark: "ダーク" };
+const THEMES = { auto: "スマホに合わせる", light: "白", dark: "黒", gray: "グレー" };
 function getTheme() { try { return localStorage.getItem(THEME_KEY) || "auto"; } catch { return "auto"; } }
 function applyTheme() {
   const t = getTheme();
-  const dark = t === "dark" || (t === "auto" && window.matchMedia?.("(prefers-color-scheme: dark)").matches);
+  const dark = t === "dark" || t === "gray" || (t === "auto" && window.matchMedia?.("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
+  document.documentElement.dataset.tone = t === "gray" ? "gray" : "";
 }
 function cycleTheme(btn) {
-  const order = ["auto", "light", "dark"];
-  const next = order[(order.indexOf(getTheme()) + 1) % 3];
+  const order = ["auto", "light", "dark", "gray"];
+  const next = order[(order.indexOf(getTheme()) + 1) % order.length];
   try { localStorage.setItem(THEME_KEY, next); } catch { /* なにもしない */ }
   applyTheme();
   if (btn) btn.textContent = `🌙 表示：${THEMES[next]}`;
