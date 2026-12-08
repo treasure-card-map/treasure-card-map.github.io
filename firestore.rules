@@ -309,9 +309,9 @@ service cloud.firestore {
       function d() { return request.resource.data; }
       allow read: if true;
       allow create: if verified()
-        && exactKeys(d(), ['title', 'end', 'url', 'uid', 'nickname', 'createdAt'])
+        && exactKeys(d(), ['title', 'end', 'url', 'uid', 'createdAt'])
         && d().uid == request.auth.uid
-        && d().nickname == myNickname()
+        && myNickname() is string
         && str(d().title, 1, 60) && okText(d().title)
         && str(d().url, 12, 300) && d().url.matches('https://.*')
         && d().end is timestamp && d().end > request.time && d().end < request.time + duration.value(60, 'd')

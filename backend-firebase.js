@@ -233,7 +233,11 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
     async addUserLottery(x) {
       const uid = auth.currentUser.uid;
       const ref = F.doc(F.collection(db, "userLotteries"));
-      await F.setDoc(ref, { title: x.title, end: F.Timestamp.fromMillis(x.end), url: x.url, uid, nickname: profile.nickname, createdAt: F.serverTimestamp() });
+      await F.setDoc(ref, { title: x.title, end: F.Timestamp.fromMillis(x.end), url: x.url, uid, createdAt: F.serverTimestamp() });
+    },
+    async getUserNickname(uid) {
+      const snap = await F.getDoc(F.doc(db, "users", uid));
+      return snap.exists() ? (snap.data().nickname || "") : "";
     },
     async deleteUserLottery(id) { await F.deleteDoc(F.doc(db, "userLotteries", id)); },
     async deleteLottery(id) { await F.deleteDoc(F.doc(db, "lotteries", id)); },

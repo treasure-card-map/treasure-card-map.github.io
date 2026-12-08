@@ -2023,6 +2023,11 @@ async function openLotteries() {
   try {
     const now = Date.now();
     const mine = (await S.backend.listUserLotteries()).filter((x) => x.end > now && x.end <= now + 31 * 864e5);
+    // 登録者の名前は運営者だけ見られる（users は運営者だけ読める）
+    const names = {};
+    if (S.isAdmin && S.backend.getUserNickname) {
+      await Promise.all([...new Set(mine.map((x) => x.uid))].map(async (u) => { names[u] = await S.backend.getUserNickname(u).catch(() => ""); }));
+    }
     if (mine.length) {
       userNodes = [el("p", { class: "small", text: `みんなの投稿：${mine.length}件（承認なし・締切が近い順）` }),
         ...mine.map((x) => {
@@ -2034,7 +2039,8 @@ async function openLotteries() {
           } }) : null;
           return el("div", { class: "lot-web" },
             el("a", { href: x.url, target: "_blank", rel: "noopener", text: x.title }),
-            el("p", { class: "meta", text: `締切 ${deadline}・${x.nickname || "ユーザー"}さんの投稿（運営は確認していません）` }),
+            el("p", { class: "meta", text: `締切 ${deadline}・運営は確認していません` }),
+            S.isAdmin ? el("p", { class: "meta", text: `🛠 登録者：${names[x.uid] || "（名前なし）"}` }) : null,
             el("a", { class: "btn ghost lot-x", href: xShareUrl(x.title, deadline, x.url), target: "_blank", rel: "noopener", text: "Xで投稿" }),
             del);
         })];
@@ -2776,10 +2782,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition(showMe, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261206c");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261208a");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261206c");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261208a");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
