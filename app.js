@@ -604,6 +604,8 @@ function openLogin() {
     return [e, p];
   };
   g.onclick = busy(g, () => { touchSession(); return S.backend.signInGoogle(); });
+  const line = el("button", { class: "btn sec", type: "button", text: "LINEで登録・ログイン" });
+  line.onclick = busy(line, () => { touchSession(); return S.backend.signInLine(); });
   login.onclick = busy(login, () => { const a = check(); touchSession(); return S.backend.signInEmail(...a); });
   signup.onclick = busy(signup, async () => { const a = check(); touchSession(); await S.backend.signUpEmail(...a); toast("確認メールを送りました"); });
   forgot.onclick = busy(forgot, async () => {
@@ -614,7 +616,7 @@ function openLogin() {
   openSheet(
     el("h2", { text: "ログイン" }),
     el("p", { class: "sub", text: "在庫の報告・👍・通報にはログインが必要です。見るだけならログインなしでOK。" }),
-    g, el("p", { class: "divider", text: "または" }),
+    g, line, el("p", { class: "divider", text: "または" }),
     el("label", { text: "メールアドレス" }), email,
     el("label", { text: "パスワード" }), pw,
     login, signup, forgot,
@@ -2812,10 +2814,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition(showMe, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261208c");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261208d");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261208c");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261208d");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
