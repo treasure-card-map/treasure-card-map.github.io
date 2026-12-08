@@ -889,6 +889,7 @@ function openWelcome() {
     fb.value = ""; toast("ありがとうございます！運営に届きました🙏");
   });
   openSheet(el("h2", { text: "💌 運営からのメッセージ" }),
+    el("img", { src: "icons/mascot.jpg", alt: "トレジャーカードマップのキャラクター", style: "width:64%;max-width:260px;display:block;margin:4px auto 8px;border-radius:28px;box-shadow:0 3px 12px #0003" }),
     el("p", { class: "sub", text: "トレジャーカードマップ運営より" }),
     el("div", { class: "report" },
       el("p", { text: `${S.user?.nickname || ""}さん、トレジャーカードマップに登録していただき、ありがとうございます！🏴‍☠️` }),
@@ -2890,18 +2891,24 @@ async function drawStory(url, shot) {
   g.fillStyle = "#cdeaff"; g.beginPath(); g.moveTo(0, H - 95);
   for (let x = 0; x <= W; x += 80) g.quadraticCurveTo(x + 40, H - 125, x + 80, H - 95);
   g.lineTo(W, H); g.lineTo(0, H); g.fill();
-  // タイトル（白いカード）
-  g.fillStyle = "#ffffff"; roundRect(g, 60, 70, W - 120, 220, 60); g.fill();
-  const logo = await loadImg("icons/icon-512.png");
-  if (logo) { g.save(); roundRect(g, 95, 100, 160, 160, 36); g.clip(); g.drawImage(logo, 95, 100, 160, 160); g.restore(); }
-  g.fillStyle = "#1d3557"; g.font = maru(74); g.fillText("トレジャー", 285, 168); g.fillText("カードマップ", 285, 255);
+  // いちばん上：アプリのイラスト（読めないときは、絵で描いたマスコットとタイトル）
+  const hero = await loadImg("icons/mascot.jpg");
+  if (hero) {
+    const hs = 580, hx = (W - hs) / 2, hy = 50;
+    g.fillStyle = "#ffffff"; roundRect(g, hx - 14, hy - 14, hs + 28, hs + 28, 70); g.fill();
+    g.save(); roundRect(g, hx, hy, hs, hs, 58); g.clip(); g.drawImage(hero, hx, hy, hs, hs); g.restore();
+  } else {
+    g.fillStyle = "#ffffff"; roundRect(g, 60, 70, W - 120, 220, 60); g.fill();
+    g.fillStyle = "#1d3557"; g.font = maru(74); g.fillText("トレジャーカードマップ", 110, 210);
+    drawMascot(g, W / 2, 470, 1);
+  }
   // キャッチコピー
   g.textAlign = "center"; g.lineJoin = "round";
   const outline = (t, y, size, fill) => { g.font = maru(size); g.strokeStyle = "#ffffff"; g.lineWidth = 18; g.strokeText(t, W / 2, y); g.fillStyle = fill; g.fillText(t, W / 2, y); };
-  outline("ワンピカの在庫、", 400, 70, "#ff5d8f");
-  outline("みんなで見つけよう！", 488, 70, "#1d3557");
+  outline("ワンピカの在庫、", 742, 66, "#ff5d8f");
+  outline("みんなで見つけよう！", 826, 66, "#1d3557");
   // 地図（または自分のスクショ）
-  const fx = 90, fy = 545, fw = W - 180, fh = 650;
+  const fx = 90, fy = 880, fw = W - 180, fh = 540;
   g.fillStyle = "#ffffff"; roundRect(g, fx - 14, fy - 14, fw + 28, fh + 28, 56); g.fill();
   let info = null;
   if (shot) {
@@ -2911,22 +2918,23 @@ async function drawStory(url, shot) {
   } else info = drawMiniMap(g, fx, fy, fw, fh);
   if (info && info.count) {
     const label = info.stock ? `💙 在庫あり ${info.stock}店　📍 お店 ${info.count}店` : `📍 近くのお店 ${info.count}店`;
-    g.fillStyle = "rgba(255,255,255,.92)"; roundRect(g, fx + 40, fy + fh - 100, fw - 80, 72, 36); g.fill();
-    g.fillStyle = "#1d3557"; g.font = maru(38); g.fillText(label, W / 2, fy + fh - 50);
+    g.fillStyle = "rgba(255,255,255,.92)"; roundRect(g, fx + 40, fy + fh - 96, fw - 80, 70, 35); g.fill();
+    g.fillStyle = "#1d3557"; g.font = maru(36); g.fillText(label, W / 2, fy + fh - 48);
   }
-  // マスコットとふきだし
-  drawMascot(g, 810, 1480, 1.25);
-  g.fillStyle = "#ffffff"; roundRect(g, 400, 1250, 290, 110, 50); g.fill();
-  g.beginPath(); g.moveTo(640, 1352); g.lineTo(705, 1400); g.lineTo(675, 1345); g.fill();
-  g.fillStyle = "#ff5d8f"; g.font = maru(34); g.fillText("いっしょに", 545, 1297); g.fillText("お宝さがそ♪", 545, 1340);
-  // QRコード
+  // QRコード（左下）
   const { default: qrcode } = await import("./vendor/qrcode/qrcode.mjs");
   const q = qrcode(0, "M"); q.addData(url); q.make();
-  const n = q.getModuleCount(), cell = Math.floor(300 / (n + 4)), qs = cell * (n + 4), qx = 100, qy = 1400;
-  g.fillStyle = "#ffffff"; roundRect(g, qx - 20, qy - 20, qs + 40, qs + 100, 40); g.fill();
+  const n = q.getModuleCount(), cell = Math.floor(250 / (n + 4)), qs = cell * (n + 4), qx = 100, qy = 1495;
+  g.fillStyle = "#ffffff"; roundRect(g, qx - 20, qy - 20, qs + 40, qs + 90, 40); g.fill();
   g.fillStyle = "#1d3557";
   for (let yy = 0; yy < n; yy++) for (let xx = 0; xx < n; xx++) if (q.isDark(yy, xx)) g.fillRect(qx + (xx + 2) * cell, qy + (yy + 2) * cell, cell, cell);
-  g.fillStyle = "#ff5d8f"; g.font = maru(32); g.fillText("無料！読みとってね", qx + qs / 2, qy + qs + 55);
+  g.fillStyle = "#ff5d8f"; g.font = maru(30); g.fillText("読みとってね♪", qx + qs / 2, qy + qs + 50);
+  // できること（右下）
+  const bx = qx + qs + 60, bw = W - bx - 80;
+  g.fillStyle = "#ffffff"; roundRect(g, bx, qy - 20, bw, qs + 90, 40); g.fill();
+  g.textAlign = "left"; g.fillStyle = "#1d3557"; g.font = maru(36);
+  ["💙 在庫が地図でわかる", "🏆 報告でポイントGET", "🎉 無料・かんたん！"].forEach((t, i) => g.fillText(t, bx + 36, qy + 60 + i * 88));
+  g.textAlign = "center";
   // URL
   g.fillStyle = "#1d3557"; roundRect(g, 200, H - 112, W - 400, 76, 38); g.fill();
   g.fillStyle = "#ffffff"; g.font = maru(34); g.fillText("treasure-card-map.github.io", W / 2, H - 62);
@@ -3404,10 +3412,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261208h");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261208i");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261208h");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261208i");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
