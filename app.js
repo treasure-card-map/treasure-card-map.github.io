@@ -3104,21 +3104,14 @@ function storesForStory() {
 }
 function loadTile(src) { return new Promise((ok) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; setTimeout(() => ok(null), 6000); }); }
 async function drawRealMap(g, x, y, w, h) {
-  const list = storesForStory();
-  let ct; try { ct = S.map.getCenter(); } catch { ct = { lat: 33.59, lng: 130.4 }; }
+  // 日本全体の地図にする（今見ている場所は使わない）。お店のピンは全国のお店
+  const JAPAN = { lat: 37.6, lng: 137.0 };
+  const list = S.stores.slice(0, 2000);
   // メルカトル図法：ズーム z での世界ピクセル座標
   const proj = (lat, lng, z) => { const n = 256 * 2 ** z, s2 = Math.sin((lat * Math.PI) / 180); return [((lng + 180) / 360) * n, (0.5 - Math.log((1 + s2) / (1 - s2)) / (4 * Math.PI)) * n]; };
-  const S2 = 2; // タイルを2倍の大きさで描く（文字が読みやすい）
-  let z = 15, cx, cy;
-  if (list.length) {
-    const lats = list.map((v) => v.lat), lngs = list.map((v) => v.lng);
-    const c0 = { lat: (Math.min(...lats) + Math.max(...lats)) / 2, lng: (Math.min(...lngs) + Math.max(...lngs)) / 2 };
-    for (z = 17; z > 5; z--) {
-      const [x1, y1] = proj(Math.max(...lats), Math.min(...lngs), z), [x2, y2] = proj(Math.min(...lats), Math.max(...lngs), z);
-      if ((x2 - x1) * S2 < w - 160 && (y2 - y1) * S2 < h - 220) break;
-    }
-    [cx, cy] = proj(c0.lat, c0.lng, z);
-  } else [cx, cy] = proj(ct.lat, ct.lng, z);
+  const S2 = 1.5; // 日本全体が枠に入る大きさ
+  const z = 4; // 日本全体が入るズーム
+  const [cx, cy] = proj(JAPAN.lat, JAPAN.lng, z);
   const left = cx - w / S2 / 2, top = cy - (h - 90) / S2 / 2; // 下のラベルの分だけ少し上に
   g.save(); roundRect(g, x, y, w, h, 44); g.clip();
   g.fillStyle = "#e9f7ef"; g.fillRect(x, y, w, h);
@@ -3128,7 +3121,7 @@ async function drawRealMap(g, x, y, w, h) {
     jobs.push(loadTile(`https://cyberjapandata.gsi.go.jp/xyz/std/${z}/${tx}/${ty}.png`).then((img) => ({ img, tx, ty })));
   const tiles = await Promise.all(jobs);
   const ok = tiles.filter((t) => t.img).length;
-  if (!ok) { g.restore(); return drawMiniMap(g, x, y, w, h, list); }
+  if (!ok) { g.restore(); return drawMiniMap(g, x, y, w, h, list.slice(0, 40)); }
   for (const { img, tx, ty } of tiles) if (img) g.drawImage(img, x + (tx * 256 - left) * S2, y + (ty * 256 - top) * S2, 256 * S2, 256 * S2);
   // 少しだけ明るくして、ピンを見やすくする
   g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(x, y, w, h);
@@ -3152,7 +3145,7 @@ async function drawRealMap(g, x, y, w, h) {
   g.fillStyle = "rgba(255,255,255,.8)"; g.fillRect(x + w - 220, y + 14, 200, 36);
   g.fillStyle = "#333"; g.font = `500 22px sans-serif`; g.textAlign = "right"; g.fillText("出典：国土地理院", x + w - 30, y + 40); g.textAlign = "center";
   g.restore();
-  return { count, stock };
+  return { count, stock, japan: true };
 }
 // オリジナルのマスコット「ラッコ船長」（宝の地図を持ったラッコ）。中心 cx,cy・大きさ k
 function drawMascot(g, cx, cy, k) {
@@ -3241,7 +3234,7 @@ async function drawStory(url, shot) {
     g.drawImage(shot, fx + (fw - dw) / 2, fy + (fh - dh) / 2, dw, dh); g.restore();
   } else info = await drawRealMap(g, fx, fy, fw, fh);
   if (info && info.count) {
-    const label = info.stock ? `💙 在庫あり ${info.stock}店　📍 お店 ${info.count}店` : `📍 近くのお店 ${info.count}店`;
+    const label = info.stock ? `💙 在庫あり ${info.stock}店　📍 お店 ${info.count}店` : `📍 全国のお店 ${info.count}店`;
     g.fillStyle = "rgba(255,255,255,.92)"; roundRect(g, fx + 40, fy + fh - 96, fw - 80, 70, 35); g.fill();
     g.fillStyle = "#1d3557"; g.font = maru(36); g.fillText(label, W / 2, fy + fh - 48);
   }
@@ -3737,10 +3730,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209w");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209x");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261209w");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261209x");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
