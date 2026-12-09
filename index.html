@@ -27,12 +27,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="トレカマップ">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="style.css?v=20261209m">
+<link rel="stylesheet" href="style.css?v=20261209n">
 </head>
 <body>
 <header class="topbar">
   <div class="brand"><img class="brand-logo" src="icons/logo-64.png" alt="" width="30" height="30">トレジャーカードマップ</div>
-  <div class="top-actions"><span id="topTitle" class="top-title" hidden></span><button id="reloadBtn" class="pill reload-btn" type="button" aria-label="最新の情報に更新" title="更新">⟳</button><button id="accountBtn" class="pill" type="button">ログイン</button></div>
+  <div class="top-actions"><div id="topTitle" class="top-title" hidden></div><button id="accountBtn" class="pill" type="button">ログイン</button></div>
 </header>
 <div id="homeTitle" class="home-title" hidden role="button" tabindex="0" aria-label="称号を見る" onclick="openAccount()"></div>
 
@@ -118,7 +118,8 @@
 <div id="demoNote" class="demo-note" hidden>デモモード：データはこの端末の中だけに保存されます</div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script type="module" src="app.js?v=20261209m"></script>
+<script type="module" src="app.js?v=20261209n"></script>
 <img id="cornerLogo" class="corner-logo" src="icons/logo-64.png" alt="" width="40" height="40">
+<button id="reloadBtn" class="reload-btn" type="button" aria-label="最新の情報に更新" title="更新">⟳</button>
 </body>
 </html>

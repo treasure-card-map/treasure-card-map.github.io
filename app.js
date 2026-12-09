@@ -1797,7 +1797,13 @@ function updateAccountBtn() {
   renderHomeTitle();
   // ログインボタンの横にも称号を出す
   const tt = $("#topTitle");
-  if (tt) { tt.hidden = !t || !S.user?.nickname; tt.textContent = t ? `${t.icon} ${t.name}` : ""; }
+  if (tt) {
+    tt.hidden = !t || !S.user?.nickname;
+    tt.replaceChildren(...(t ? [
+      el("span", { class: "tt-name", text: `${t.icon} ${t.name}` }),
+      el("span", { class: "tt-pt", text: `懸賞金 ${Number.isFinite(t.pt) ? t.pt.toLocaleString("ja-JP") : "0"}฿` }),
+    ] : []));
+  }
 }
 // 自分のアイコンを読んで、右上のボタンに出す
 function loadMyIcon() {
@@ -3698,10 +3704,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209m");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209n");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261209m");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261209n");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
