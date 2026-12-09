@@ -3289,24 +3289,17 @@ async function openInstaShare(back = openFeed) {
   const share = el("button", { class: "btn insta", type: "button", text: "📸 インスタのストーリーでシェア" });
   share.onclick = busy(share, async () => {
     // 先にURLをコピー（ストーリーの「リンク」スタンプに貼るため）
-    let copied = false;
-    try { await navigator.clipboard.writeText(url); copied = true; } catch { /* コピーできない端末 */ }
+    try { await navigator.clipboard.writeText(url); } catch { /* コピーできない端末 */ }
     if (!canvas) await draw();
     const blob = await new Promise((ok) => canvas.toBlob(ok, "image/png"));
-    const file = new File([blob], "treasure-card-map-story.png", { type: "image/png" });
-    // 文章とURLも自動でいっしょに渡す（受け取れるアプリでは文章として入る）
-    const text = `ワンピースカードの在庫がわかる地図アプリ「トレジャーカードマップ」使ってます🏴‍☠️ コンビニ・本屋の入荷情報、シングルカードの価格、抽選情報までまとめて見られる！無料だから、とりあえず始めよう👇\n${url}\n#ワンピースカード #ワンピカ #トレジャーカードマップ`;
-    const withText = { files: [file], title: "トレジャーカードマップ", text };
-    if (navigator.canShare?.({ files: [file] })) {
-      toast(copied ? "🔗 URLをコピーしました。共有メニューで「Instagram」→「ストーリーズ」を選んでね" : "共有メニューで「Instagram」→「ストーリーズ」を選んでね");
-      let done = false;
-      try { await navigator.share(navigator.canShare(withText) ? withText : { files: [file] }); done = true; } catch { /* キャンセル */ }
-      if (done) await recordShare();
-    } else {
-      const a = el("a", { href: URL.createObjectURL(blob), download: "treasure-card-map-story.png" }); document.body.append(a); a.click(); a.remove();
-      toast("画像を保存しました。インスタのストーリーでこの画像を選んでね");
-      await recordShare();
-    }
+    // 画像を保存してから、インスタを直接開く（共有メニューは出さない）
+    const a = el("a", { href: URL.createObjectURL(blob), download: "treasure-card-map-story.png" }); document.body.append(a); a.click(); a.remove();
+    toast("画像を保存しました。インスタが開いたら、ストーリーで保存した画像を選んでね");
+    // アプリを開く。開けなかった時（アプリが入っていない時）は、ブラウザでインスタを開く
+    const opened = Date.now();
+    location.href = "instagram://story-camera";
+    setTimeout(() => { if (!document.hidden && Date.now() - opened < 4000) window.open("https://www.instagram.com/", "_blank", "noopener"); }, 1500);
+    await recordShare();
   });
   const copyBtn = el("button", { class: "btn ghost", type: "button", text: "🔗 URLだけコピー" });
   copyBtn.onclick = async () => { try { await navigator.clipboard.writeText(url); toast("URLをコピーしました"); } catch { toast(url); } };
@@ -3317,7 +3310,7 @@ async function openInstaShare(back = openFeed) {
     el("div", { class: "report" },
       el("b", { text: "リンクのつけ方" }),
       el("p", { class: "small", text: "① 上のボタンを押す（画像・紹介文・URLが自動でつきます。URLはコピーもされます）" }),
-      el("p", { class: "small", text: "② 共有メニューで「Instagram」→「ストーリーズ」を選ぶ" }),
+      el("p", { class: "small", text: "② インスタが開いたら、ストーリーで保存した画像を選ぶ" }),
       el("p", { class: "small", text: "③ 上の「スタンプ」→「リンク」を選んで、URLを貼り付ける" })),
     copyBtn,
     el("p", { class: "small", text: "ログインしていると、あなたの招待リンクになります（友だちが登録して報告すると2人に30฿）。" }),
@@ -3730,10 +3723,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209x");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209y");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261209x");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261209y");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
