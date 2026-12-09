@@ -3292,9 +3292,8 @@ async function openInstaShare(back = openFeed) {
     try { await navigator.clipboard.writeText(url); } catch { /* コピーできない端末 */ }
     if (!canvas) await draw();
     const blob = await new Promise((ok) => canvas.toBlob(ok, "image/png"));
-    // 画像を保存してから、インスタを直接開く（共有メニューは出さない）
-    const a = el("a", { href: URL.createObjectURL(blob), download: "treasure-card-map-story.png" }); document.body.append(a); a.click(); a.remove();
-    toast("画像を保存しました。インスタが開いたら、ストーリーで保存した画像を選んでね");
+    // iPhoneは自動で写真に保存できないため、下の画像を長押しして保存してもらう
+    toast("画像を長押しして「写真に保存」してね。インスタが開きます");
     // アプリを開く。開けなかった時（アプリが入っていない時）は、ブラウザでインスタを開く
     const opened = Date.now();
     location.href = "instagram://story-camera";
@@ -3306,13 +3305,13 @@ async function openInstaShare(back = openFeed) {
   openSheet(el("h2", { text: "📸 インスタでシェア" }),
     el("p", { class: "sub", text: "ストーリー用の画像を作りました。今見ている地図か、自分のスクショを使えます。" }),
     el("p", { class: "warn", text: `🎁 ログインしてシェアすると、1日後に${SHARE_PT}ベリー！（1人1回だけ）` }),
-    preview, share, pickBtn, mapBtn, pick,
+    preview, share,
     el("div", { class: "report" },
       el("b", { text: "ストーリーに投稿する手順" }),
-      el("p", { class: "small", text: "① 上のボタンを押す（画像が保存され、URLもコピーされます）" }),
-      el("p", { class: "small", text: "② インスタを開き、画面の「+」→「ストーリー」を選ぶ" }),
-      el("p", { class: "small", text: "③ 左下の写真のアイコンを押し、保存した「treasure-card-map-story」の画像を選ぶ" }),
-      el("p", { class: "small", text: "④ 上の「スタンプ」→「リンク」を押し、URLを貼り付ける（コピー済み）" }),
+      el("p", { class: "small", text: "① 上の画像を長押しして「写真に保存」を選ぶ" }),
+      el("p", { class: "small", text: "② 「インスタのストーリーでシェア」を押す（インスタが開き、URLもコピーされます）" }),
+      el("p", { class: "small", text: "③ インスタの「+」→「ストーリー」→ 左下の写真から、保存した画像を選ぶ" }),
+      el("p", { class: "small", text: "④ 「スタンプ」→「リンク」を押し、URLを貼り付ける（コピー済み）" }),
       el("p", { class: "small", text: "⑤ 右下の「シェア」→「ストーリーズ」で投稿する" })),
     copyBtn,
     el("p", { class: "small", text: "ログインしていると、あなたの招待リンクになります（友だちが登録して報告すると2人に30฿）。" }),
@@ -3725,10 +3724,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209z");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209A");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261209z");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261209A");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
