@@ -28,7 +28,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in data/ranking.json data/trends.json data/stats.json data/trust.json sitemap.xml robots.txt area; do [ -e "$f" ] && git add "$f"; done; true
+          for f in data/ranking.json data/titles.json data/trends.json data/stats.json data/trust.json sitemap.xml robots.txt area; do [ -e "$f" ] && git add "$f"; done; true
           if git diff --cached --quiet; then echo "変更なし"; exit 0; fi
           git commit -m "ランキング・地域ページを更新"
           git pull --rebase origin main

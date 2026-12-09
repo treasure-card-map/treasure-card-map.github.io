@@ -994,7 +994,20 @@ async function refreshMyTitle(force = false) {
     try { shareAt = await S.backend.myShare(); } catch { /* なくても計算する */ }
     const pioneered = S.stores.filter((x) => x.createdBy && x.createdBy === S.user.uid).length;
     saveMyTitle(st.reports * 10 + st.likes * 5 + pioneered * PIONEER_PT + shareBonus(shareAt));
-  } catch (e) { console.warn(e); }
+  } catch (e) {
+    console.warn(e);
+    // 自分で計算できなかった時は、自動で作られた数字（data/titles.json）を使う
+    const pt = await titlePtFromFile();
+    if (pt !== null) saveMyTitle(pt);
+  }
+}
+async function titlePtFromFile() {
+  try {
+    const res = await fetch("data/titles.json", { cache: "no-cache" });
+    if (!res.ok) return null;
+    const j = await res.json();
+    return Number.isFinite(j.users?.[S.user?.uid]) ? j.users[S.user.uid] : 0;
+  } catch { return null; }
 }
 // ---------- 称号とバッジ ----------
 const TITLES = [
@@ -3724,10 +3737,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209t");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209u");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261209t");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261209u");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }

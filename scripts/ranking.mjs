@@ -103,7 +103,7 @@ async function rangeRank(label, from, to) {
     .sort((a, b) => b.pt - a.pt || b.reports - a.reports);
   console.log(`${label}: 報告${reports.length}件・新しいお店${stores.length}店・参加者${list.length}人`);
   // 参加者数は公開しない（「〇人が参加中」の表示をやめた）
-  return { label, top: list.slice(0, TOP) }; // 100人まで全員表示
+  return { label, top: list.slice(0, TOP), all: list }; // 100人まで全員表示（all は全員分。称号の計算に使う）
 }
 async function rank(y, m) {
   const r = await rangeRank(key(y, m), monthStart(y, m).toISOString(), monthStart(m === 12 ? y + 1 : y, m === 12 ? 1 : m + 1).toISOString());
@@ -327,6 +327,16 @@ async function main() {
   const wl = `${new Date(ws.getTime() + 9 * 3600e3).toISOString().slice(5, 10).replace("-", "/")}〜`;
   const weekly = await rangeRank(wl, ws.toISOString(), FAR_FUTURE);
   const total = await rangeRank("総合", ALL_TIME_FROM, FAR_FUTURE);
+
+  // 称号と合計ポイント（懸賞金）：全員分を data/titles.json に保存する（アプリはこれを読む）
+  const titles = {};
+  for (const x of total.all) titles[x.uid] = x.pt;
+  let oldTitles = {};
+  try { oldTitles = JSON.parse(readFileSync("data/titles.json", "utf8")); } catch { /* はじめて */ }
+  if (JSON.stringify(oldTitles.users) !== JSON.stringify(titles)) {
+    writeFileSync("data/titles.json", JSON.stringify({ updated: new Date().toISOString(), users: titles }) + "\n");
+    console.log(`称号：${Object.keys(titles).length}人分を保存`);
+  }
 
   const body = { points: PT, current, last, hall: hall.slice(0, 24), weekly, total };
   const same = JSON.stringify({ points: old.points, current: old.current, last: old.last, hall: old.hall, weekly: old.weekly, total: old.total }) === JSON.stringify(body);
