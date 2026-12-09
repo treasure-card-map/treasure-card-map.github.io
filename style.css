@@ -509,7 +509,7 @@ html[data-tone=gray] .bottom-nav{background:#4b5563;border-top:2px solid #9ca3af
 /* ---- 手配書（WANTEDポスター風のプロフィール）20261209d ---- */
 .wanted { position: relative; width: min(50%, 170px); aspect-ratio: 565 / 800; margin: 10px auto 12px; container-type: inline-size; }
 .wanted-bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.w-frame { position: absolute; left: 14.2%; top: 23.1%; width: 74.2%; height: 40%; overflow: hidden; display: grid; place-items: center; background: #fff; }
+.w-frame { position: absolute; left: 24%; top: 23.1%; width: 52%; height: 36.7%; overflow: hidden; display: grid; place-items: center; background: #fff; }
 .w-frame img { width: 100%; height: 100%; object-fit: cover; }
 .w-emoji { font-size: min(13vw, 55px); line-height: 1; }
 .w-name, .w-bounty { position: absolute; left: 8%; width: 84%; text-align: center; color: #3b2a1a; font-family: Georgia, "Hiragino Mincho ProN", "Yu Mincho", serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

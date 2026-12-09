@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "firestore.rules"
+      - "firestore.indexes.json"
+      - "firebase.json"
       - "tests/**"
       - ".github/workflows/deploy-rules.yml"
 permissions:
@@ -39,5 +41,5 @@ jobs:
           fi
           printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
-          npx firebase deploy --only firestore:rules --project onepiece-card-map --non-interactive
+          npx firebase deploy --only firestore:rules,firestore:indexes --project onepiece-card-map --non-interactive
           rm -f "$RUNNER_TEMP/sa.json"
