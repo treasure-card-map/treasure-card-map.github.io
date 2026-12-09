@@ -1775,7 +1775,11 @@ function renderHomeTitle() {
   const box = $("#homeTitle");
   if (!box) return;
   const t = myTitle();
-  if (!S.user || !S.user.nickname || !t || !Number.isFinite(t.pt)) { box.hidden = true; return; }
+  if (!S.user || !S.user.nickname) { box.hidden = true; return; }
+  if (!t || !Number.isFinite(t.pt)) { // まだ称号が読めていない時は「読み込み中」を出す
+    box.replaceChildren(el("span", { class: "ht-name", text: "称号を読み込み中…" }), el("span", { class: "ht-pt", text: "懸賞金 ---฿" }));
+    box.hidden = false; return;
+  }
   const next = TITLES.find((x) => x.pt > t.pt);
   box.replaceChildren(
     el("span", { class: "ht-name", text: `${t.icon} ${t.name}` }),
@@ -1798,11 +1802,14 @@ function updateAccountBtn() {
   // ログインボタンの横にも称号を出す
   const tt = $("#topTitle");
   if (tt) {
-    tt.hidden = !t || !S.user?.nickname;
+    tt.hidden = !S.user?.nickname;
     tt.replaceChildren(...(t ? [
       el("span", { class: "tt-name", text: `${t.icon} ${t.name}` }),
-      el("span", { class: "tt-pt", text: `懸賞金 ${Number.isFinite(t.pt) ? t.pt.toLocaleString("ja-JP") : "0"}฿` }),
-    ] : []));
+      el("span", { class: "tt-pt", text: `懸賞金 ${Number.isFinite(t.pt) ? t.pt.toLocaleString("ja-JP") : "---"}฿` }),
+    ] : [
+      el("span", { class: "tt-name", text: "称号を読み込み中…" }),
+      el("span", { class: "tt-pt", text: "懸賞金 ---฿" }),
+    ]));
   }
 }
 // 自分のアイコンを読んで、右上のボタンに出す
@@ -3704,10 +3711,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209o");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209p");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261209o");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261209p");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
