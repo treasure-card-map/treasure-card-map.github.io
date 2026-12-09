@@ -3308,10 +3308,12 @@ async function openInstaShare(back = openFeed) {
     el("p", { class: "warn", text: `🎁 ログインしてシェアすると、1日後に${SHARE_PT}ベリー！（1人1回だけ）` }),
     preview, share, pickBtn, mapBtn, pick,
     el("div", { class: "report" },
-      el("b", { text: "リンクのつけ方" }),
-      el("p", { class: "small", text: "① 上のボタンを押す（画像・紹介文・URLが自動でつきます。URLはコピーもされます）" }),
-      el("p", { class: "small", text: "② インスタが開いたら、ストーリーで保存した画像を選ぶ" }),
-      el("p", { class: "small", text: "③ 上の「スタンプ」→「リンク」を選んで、URLを貼り付ける" })),
+      el("b", { text: "ストーリーに投稿する手順" }),
+      el("p", { class: "small", text: "① 上のボタンを押す（画像が保存され、URLもコピーされます）" }),
+      el("p", { class: "small", text: "② インスタを開き、画面の「+」→「ストーリー」を選ぶ" }),
+      el("p", { class: "small", text: "③ 左下の写真のアイコンを押し、保存した「treasure-card-map-story」の画像を選ぶ" }),
+      el("p", { class: "small", text: "④ 上の「スタンプ」→「リンク」を押し、URLを貼り付ける（コピー済み）" }),
+      el("p", { class: "small", text: "⑤ 右下の「シェア」→「ストーリーズ」で投稿する" })),
     copyBtn,
     el("p", { class: "small", text: "ログインしていると、あなたの招待リンクになります（友だちが登録して報告すると2人に30฿）。" }),
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: back }));
@@ -3723,10 +3725,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209y");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209z");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261209y");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261209z");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
