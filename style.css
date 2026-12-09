@@ -507,14 +507,14 @@ html[data-tone=gray] .bottom-nav{background:#4b5563;border-top:2px solid #9ca3af
 .up-icon img { width: 100%; height: 100%; object-fit: cover; }
 
 /* ---- 手配書（WANTEDポスター風のプロフィール）20261209d ---- */
-.wanted { position: relative; width: min(100%, 340px); aspect-ratio: 565 / 800; margin: 10px auto 12px; }
+.wanted { position: relative; width: min(50%, 170px); aspect-ratio: 565 / 800; margin: 10px auto 12px; container-type: inline-size; }
 .wanted-bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .w-frame { position: absolute; left: 14.2%; top: 23.1%; width: 74.2%; height: 40%; overflow: hidden; display: grid; place-items: center; background: #fff; }
 .w-frame img { width: 100%; height: 100%; object-fit: cover; }
-.w-emoji { font-size: min(26vw, 110px); line-height: 1; }
+.w-emoji { font-size: min(13vw, 55px); line-height: 1; }
 .w-name, .w-bounty { position: absolute; left: 8%; width: 84%; text-align: center; color: #3b2a1a; font-family: Georgia, "Hiragino Mincho ProN", "Yu Mincho", serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.w-name { top: 70%; font-size: clamp(16px, 5.5vw, 26px); font-weight: 700; }
-.w-bounty { top: 80.5%; font-size: clamp(12px, 3.8vw, 17px); font-weight: 700; }
+.w-name { top: 70%; font-size: 7cqw; font-weight: 700; }
+.w-bounty { top: 80.5%; font-size: 4.6cqw; font-weight: 700; }
 
 /* ---- ホームの称号欄（20261209g） ---- */
 .home-title { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin: 8px 10px 0; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.92); border: 2px solid #c9a24a; color: #1d1d1f; font-size: 14px; cursor: pointer; }
