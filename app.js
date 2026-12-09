@@ -910,7 +910,15 @@ async function openAccount() {
       return el("div", { class: "badge-item" + (got ? " got" : ""), title: x.hint },
         el("span", { class: "b-ic", text: got ? x.icon : "🔒" }), el("span", { class: "b-name", text: x.name }), el("span", { class: "b-hint", text: x.hint }));
     }));
-  } catch (e) { console.warn(e); titleLine.textContent = ""; }
+  } catch (e) {
+    console.warn(e);
+    // 読めなかった時は、前に保存した懸賞金を出す（なければ読めなかったと出す）
+    const saved = myTitle();
+    const txt = saved && Number.isFinite(saved.pt) ? `懸賞金 ${saved.pt.toLocaleString("ja-JP")} ฿` : `懸賞金を読めませんでした（${String(e?.code || e?.message || "不明").slice(0, 60)}）`;
+    ptBig.textContent = txt;
+    acc.wBounty.textContent = txt;
+    titleLine.textContent = saved ? `${saved.icon} ${saved.name}` : "";
+  }
 }
 // ---------- 運営からのお礼メッセージ（登録した人に1回だけ自動で表示。マイページからいつでも読める） ----------
 const WELCOME_V = "1"; // 文章を大きく変えたときに数字を上げると、もう一度みんなに表示される
@@ -3711,10 +3719,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209q");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209r");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261209q");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261209r");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
