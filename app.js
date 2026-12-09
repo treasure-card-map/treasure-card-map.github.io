@@ -1920,7 +1920,7 @@ async function openRanking(p) {
     return openSheet(el("h2", { text: "🏆 ランキング" }), tabs,
       el("p", { class: "sub", text: period === "week" ? "月曜0時（日本時間）から集計。毎週月曜にリセットします。" : "はじめからの懸賞金の合計ベリーです。" }),
       el("h3", { text: title }),
-      list.length ? rankRows(list, me0) : el("p", { class: "small", text: "まだベリーがありません。一番乗りのチャンス！" }),
+      ...(list.length ? rankRows(list, me0) : [el("p", { class: "small", text: "まだベリーがありません。一番乗りのチャンス！" })]),
       el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
   }
   const me = S.user?.nickname;
@@ -3724,10 +3724,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209B");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209C");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261209B");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261209C");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
