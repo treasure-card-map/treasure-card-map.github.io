@@ -699,14 +699,19 @@ async function photoToIcon(file) {
     const img = new Image();
     img.src = url;
     await img.decode();
-    const size = 240; // 手配書で大きく出すので、少し大きめに保存する（96pxだと粗く見える）
-    const c = document.createElement("canvas");
-    c.width = size; c.height = size;
+    // 手配書で大きく出すので、なるべく大きく保存する。ただし保存できる大きさ（約58,000文字）を超えないように、少しずつ小さく・軽くする
     const m = Math.min(img.naturalWidth, img.naturalHeight);
-    c.getContext("2d").drawImage(img, (img.naturalWidth - m) / 2, (img.naturalHeight - m) / 2, m, m, 0, 0, size, size);
-    let out = c.toDataURL("image/webp", 0.85);
-    if (!out.startsWith("data:image/webp")) out = c.toDataURL("image/jpeg", 0.85);
-    return out;
+    for (const size of [240, 200, 160, 128]) {
+      const c = document.createElement("canvas");
+      c.width = size; c.height = size;
+      c.getContext("2d").drawImage(img, (img.naturalWidth - m) / 2, (img.naturalHeight - m) / 2, m, m, 0, 0, size, size);
+      for (const q of [0.85, 0.7, 0.55]) {
+        let out = c.toDataURL("image/webp", q);
+        if (!out.startsWith("data:image/webp")) out = c.toDataURL("image/jpeg", q);
+        if (out.length <= 58000) return out;
+      }
+    }
+    throw new Error("画像が大きすぎます");
   } finally { URL.revokeObjectURL(url); }
 }
 // ---------- ホーム画面に追加（Android・PCは1タップ。iPhoneは手順を案内） ----------
@@ -817,7 +822,7 @@ function openProfileEdit() {
     if (charSel.value === "__other" && !ch) return (msg.textContent = "キャラ名を入力してください");
     save.disabled = true;
     try { await S.backend.saveMyProfile({ icon, bio: b, character: ch }); S.myIcon = icon; updateAccountBtn(); toast("保存しました"); openAccount(); }
-    catch (e) { console.warn(e); save.disabled = false; msg.textContent = "保存できませんでした。もう一度試してください。"; }
+    catch (e) { console.warn(e); save.disabled = false; msg.textContent = `保存できませんでした（${String(e?.code || e?.message || "不明").slice(0, 60)}）`; }
   } });
   S.backend.getMyProfile().then((p) => { icon = p.icon || ""; bio.value = p.bio || ""; const pc = p.character || ""; if (PROFILE_CHARS.includes(pc)) { charSel.value = pc; } else if (pc) { charSel.value = "__other"; charOther.value = pc; charOther.hidden = false; } paint(); showPreview(); }).catch(() => { paint(); showPreview(); });
   openSheet(el("h2", { text: "アイコンと自己紹介" }),
@@ -3719,10 +3724,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209s");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209t");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261209s");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261209t");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
