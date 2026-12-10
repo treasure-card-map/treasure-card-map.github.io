@@ -272,7 +272,7 @@ body.has-strip .release-banner.lot-news{top:242px}
 .mission-total{font-weight:800;font-size:16px}
 .kw-box{margin-top:14px;display:flex;flex-direction:column;gap:8px}
 /* 自分が報告したお店の印・報告履歴・Q&A・当たり報告 */
-.pin-mine{position:absolute;left:-6px;bottom:-4px;background:#2563eb;color:#fff;font-size:10px;font-weight:900;width:15px;height:15px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #fff;pointer-events:none}
+.pin-mine{position:absolute;right:-10px;top:-11px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;line-height:1;color:#3b2a00;background:radial-gradient(circle at 35% 30%,#fff8cc 0%,#f7cf4a 45%,#c98a0b 100%);clip-path:polygon(50% 0%,61% 14%,78% 6%,80% 24%,97% 25%,89% 41%,100% 52%,89% 63%,97% 79%,80% 80%,78% 97%,61% 89%,50% 100%,39% 89%,22% 97%,20% 80%,3% 79%,11% 63%,0% 52%,11% 41%,3% 25%,20% 24%,22% 6%,39% 14%);pointer-events:none}
 .pinwrap{position:relative}
 .hist-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin:8px 0}
 .hist-stats div{background:var(--card,#fff);border-radius:10px;padding:10px 4px;box-shadow:0 1px 3px #0001}
