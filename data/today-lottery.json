@@ -1,27 +1,7 @@
 {
-  "updatedAt": "2026-12-08T22:59:24+09:00",
+  "updatedAt": "2026-12-10T14:50:23+09:00",
   "note": "まとめサイト・記事の情報（関東・九州・近畿）。締切と条件は各店舗の公式ページで確認してください。",
   "items": [
-    {
-      "end": "2026-12-09T22:59:00+09:00",
-      "name": "砂漠の王女と海賊たち（スーパーブックス新白河店）",
-      "url": "https://livepocket.jp/e/02n4j"
-    },
-    {
-      "end": "2026-12-09T22:59:00+09:00",
-      "name": "砂漠の王女と海賊たち（トレカ丸渋川中央店）",
-      "url": "https://livepocket.jp/e/eu66l"
-    },
-    {
-      "end": "2026-12-09T22:59:00+09:00",
-      "name": "砂漠の王女と海賊たち（トレカ丸倉賀野店）",
-      "url": "https://livepocket.jp/e/6yckr"
-    },
-    {
-      "end": "2026-12-09T22:59:00+09:00",
-      "name": "バロックワークス（トレカ丸倉賀野店）",
-      "url": "https://livepocket.jp/e/k7cva"
-    },
     {
       "end": "2026-12-10T23:00:00+09:00",
       "name": "神の支配（プレミアムバンダイ）",
@@ -138,31 +118,6 @@
       "url": "https://forms.gle/4eieCPeyCmCmxJ5i7"
     },
     {
-      "name": "砂漠の王女と海賊たち（文真堂 トレカ丸 倉賀野店・群馬）",
-      "end": "2026-12-09T22:59:00+09:00",
-      "url": "https://x.com/buntckuraga_jp/status/2129002815083159872"
-    },
-    {
-      "name": "砂漠の王女と海賊たち（文真堂 トレカ丸 渋川中央店・群馬）",
-      "end": "2026-12-09T22:59:00+09:00",
-      "url": "https://livepocket.jp/e/husfn"
-    },
-    {
-      "name": "バロックワークス・砂漠の王女と海賊たち（文真堂トレカ丸 幸手店・埼玉）",
-      "end": "2026-12-09T22:59:00+09:00",
-      "url": "https://x.com/buntcsatte_jp/status/2129002813560934449"
-    },
-    {
-      "name": "砂漠の王女と海賊たち・バロックワークス（キントレ竹の塚店・東京）",
-      "end": "2026-12-09T22:59:00+09:00",
-      "url": "https://x.com/kt_takenotsuka/status/2129017914758205477"
-    },
-    {
-      "name": "神の支配・世界最強の戦士（ブックオフスーパーバザー ららぽーとTOKYO-BAY North Gate店・千葉）",
-      "end": "2026-12-09T23:59:00+09:00",
-      "url": "https://x.com/bookoff_LaLa/status/2129743695306186960"
-    },
-    {
       "name": "バロックワークス・砂漠の王女と海賊たち（ホビーオフ愛川店・神奈川）",
       "end": "2026-12-11T23:59:00+09:00",
       "url": "https://x.com/hobbyoffaikawa/status/2129395403540099203"
@@ -186,11 +141,6 @@
       "name": "世界最強の戦士・決戦の刻（ミント沖縄店・沖縄）",
       "end": "2026-12-14T22:00:00+09:00",
       "url": "https://docs.google.com/forms/d/e/1FAIpQLSfVRFqriY0qY-9dcSBqdvGu4AcFTfHVzlHSGtxuXAbiQfyKuw/viewform"
-    },
-    {
-      "name": "カードショップ＠ほ～む。鹿児島店（鹿児島）",
-      "end": "2026-12-09T23:59:00+09:00",
-      "url": "https://x.com/AThome_kagosima/status/2127696992608653629"
     }
   ]
 }
