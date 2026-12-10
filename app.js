@@ -217,7 +217,7 @@ function render() {
     const fresh = r && Date.now() - r.createdAt < 30 * 60e3; // 30分以内の報告は光らせる
     const wrap = el("div", { class: "pinwrap" + (star ? " has-star" : "") + (fresh ? " fresh" : "") }, el("div", { class: `pin ${aged ? "aged" : cls}${stale ? " stale" : ""}`, title: aged ? "在庫ありの報告から12時間以上たっています" : null }),
       star ? el("span", { class: "pin-star", text: "🟦" }) : null, ch ? cvsBadge(ch) : null,
-      S.myStores.has(s.id) ? el("span", { class: "pin-mine", title: "自分が報告したお店", text: "✔" }) : null);
+      null);
     const icon = L.divIcon({ className: "", html: wrap, iconSize: [26, 26], iconAnchor: [13, 26] });
     if (star && !S.map.getPane("stock")) S.map.createPane("stock").style.zIndex = 660; // 在庫ありはほかのお店より前に出す
     L.marker([s.lat, s.lng], { icon, title: s.name, keyboard: true, ...(star ? { pane: "stock" } : {}) }).on("click", () => openStore(s.id)).addTo(S.layer);
@@ -3748,10 +3748,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261210D");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261210E");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261210D");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261210E");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
