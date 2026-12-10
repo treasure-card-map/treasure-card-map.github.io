@@ -1,7 +1,7 @@
 [hidden]{display:none!important}
 :root{
   --navy:#14213d; --red:#d62828; --gold:#f2b705; --bg:#f7f5f0; --ink:#1d1d1f; --muted:#6b7280;
-  --in:#16a34a; --low:#f59e0b; --out:#dc2626; --soon:#2563eb; --none:#9ca3af;--na:#1f2937;
+  --in:#2563eb; --low:#f59e0b; --out:#dc2626; --soon:#7c3aed; --none:#9ca3af;--na:#1f2937;
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
 *{box-sizing:border-box}
