@@ -27,13 +27,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="トレカマップ">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="style.css?v=20261209E">
+<link rel="stylesheet" href="style.css?v=20261209F">
 </head>
 <body>
 <header class="topbar">
   <div class="brand"><img class="brand-logo" src="icons/logo-64.png" alt="" width="30" height="30">トレジャーカードマップ</div>
   <div class="top-actions"><button id="accountBtn" class="pill" type="button">ログイン</button></div>
 </header>
+<div class="top-stack">
 <div id="homeTitle" class="home-title" hidden role="button" tabindex="0" aria-label="称号を見る" onclick="openAccount()"></div>
 
 <div class="filters" role="toolbar" aria-label="絞り込み">
@@ -51,6 +52,7 @@
   <button class="chip" data-f="fav" type="button">❤️ お気に入り</button>
   <select id="productFilter" class="chip-select" aria-label="商品で絞り込み"></select>
   <select id="prefFilter" class="chip-select" aria-label="都道府県で絞り込み"><option value="">全国</option></select>
+</div>
 </div>
 
 <div id="homeBanner" class="home-banner" hidden><button id="homeBannerGo" type="button">📲 ホーム画面に置く<small>押すとワンタップで開けます</small></button><button id="homeBannerX" type="button" aria-label="閉じる">×</button></div>
@@ -118,7 +120,7 @@
 <div id="demoNote" class="demo-note" hidden>デモモード：データはこの端末の中だけに保存されます</div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script type="module" src="app.js?v=20261209E"></script>
+<script type="module" src="app.js?v=20261209F"></script>
 <img id="cornerLogo" class="corner-logo" src="icons/logo-64.png" alt="" width="40" height="40">
 <button id="reloadBtn" class="reload-btn" type="button" aria-label="最新の情報に更新" title="更新">⟳</button>
 </body>
