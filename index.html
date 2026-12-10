@@ -27,7 +27,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="トレカマップ">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="style.css?v=20261210E">
+<link rel="stylesheet" href="style.css?v=20261210F">
 </head>
 <body>
 <header class="topbar">
@@ -38,6 +38,7 @@
 <div id="homeTitle" class="home-title" hidden role="button" tabindex="0" aria-label="称号を見る" onclick="openAccount()"></div>
 
 <div class="filters" role="toolbar" aria-label="絞り込み">
+  <button id="gameBtn" class="chip game-chip" type="button">🏴‍☠️ ワンピース ▸</button>
   <button id="stockListBtn" class="chip stock-list" type="button">📋 在庫リスト</button>
   <button id="hereBtn" class="chip here-chip" type="button">📍 いるお店で報告</button>
   <button id="lotChip" class="chip lot-chip" type="button">🎟 抽選情報</button>
@@ -120,7 +121,7 @@
 <div id="demoNote" class="demo-note" hidden>デモモード：データはこの端末の中だけに保存されます</div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script type="module" src="app.js?v=20261210E"></script>
+<script type="module" src="app.js?v=20261210F"></script>
 <img id="cornerLogo" class="corner-logo" src="icons/logo-64.png" alt="" width="40" height="40">
 <button id="reloadBtn" class="reload-btn" type="button" aria-label="最新の情報に更新" title="更新">⟳</button>
 </body>

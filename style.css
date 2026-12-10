@@ -555,3 +555,8 @@ body:has(#homeTitle:not([hidden])) .leaflet-top.leaflet-left { margin-top: 60px;
 .top-stack .filters .chip.lot-chip{background:linear-gradient(180deg,#fff3e4,#ffc98f);border-color:#c2410c;box-shadow:3px 3px 0 #7c2d12;color:#7c2d12}
 .top-stack .filters .chip.lot-chip::after{border-color:rgba(194,65,12,.5)}
 .top-stack .filters .chip.on{background:var(--deep);border-color:var(--deep);color:#f6d98b;box-shadow:3px 3px 0 #000}
+
+/* ---- ゲーム切り替えボタン（ワンピース／ポケモン／ナルト）20261210F ---- */
+.top-stack .filters .chip.game-chip{background:linear-gradient(180deg,#1e293b,#0f172a);border-color:#f2c14e;box-shadow:3px 3px 0 #000;color:#f6d98b;font-weight:800}
+html[data-game=pokemon] .top-stack .filters .chip.game-chip{background:linear-gradient(180deg,#fff7b0,#facc15);border-color:#1d4ed8;box-shadow:3px 3px 0 #1e3a8a;color:#1e3a8a}
+html[data-game=naruto] .top-stack .filters .chip.game-chip{background:linear-gradient(180deg,#ffedd5,#fb923c);border-color:#c2410c;box-shadow:3px 3px 0 #7c2d12;color:#7c2d12}

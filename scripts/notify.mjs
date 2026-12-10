@@ -12,6 +12,7 @@ const STATE = "data/push-state.json";
 const HIDE_FLAGS = 3;
 const STATUS = { in: "🟦 在庫有り", low: "⭐ 残りわずか" };
 const PRODUCTS = { booster: "ブースターパック", extra: "エクストラブースター", premium: "プレミアムブースター", starter: "スタートデッキ", other: "その他" };
+for (const p of ["pk_", "nr_"]) for (const k of Object.keys(PRODUCTS).filter((x) => !x.includes("_"))) PRODUCTS[p + k] = PRODUCTS[k];
 const val = (f) => f == null ? null : f.stringValue ?? f.timestampValue ?? (f.integerValue != null ? Number(f.integerValue) : f.doubleValue ?? null);
 
 async function runQuery(collection, fields, from, to) {
