@@ -544,3 +544,14 @@ body:has(#homeTitle:not([hidden])) .leaflet-top.leaflet-left { margin-top: 60px;
 .title-row { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 10px; font-size: 13px; background: rgba(255,255,255,.5); margin-bottom: 4px; }
 .title-row.now { background: #fff3c4; border: 1.5px solid #c9a24a; font-weight: 700; }
 .title-pt { color: #b45309; white-space: nowrap; }
+
+/* ---- 上のボタン欄を「宝の地図の札」風に（20261210D） ---- */
+.top-stack .filters{background:#f6ebd0;background-image:radial-gradient(rgba(138,106,42,.18) 1px,transparent 1.2px);background-size:9px 9px;border-bottom:2px dotted #8a6a2a;padding:10px 12px;gap:12px}
+.top-stack .filters .chip{position:relative;background:linear-gradient(180deg,#fffaf0,#f1dfb0);border:2px solid #8a6a2a;border-radius:6px 16px 6px 16px;box-shadow:3px 3px 0 #5b4319;color:#3b2a00;font-weight:800;padding:7px 14px;letter-spacing:.03em;transition:transform .08s,box-shadow .08s}
+.top-stack .filters .chip::after{content:"";position:absolute;inset:3px;border:1px dashed rgba(138,106,42,.55);border-radius:inherit;pointer-events:none}
+.top-stack .filters .chip:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #5b4319}
+.top-stack .filters .chip.stock-list{background:linear-gradient(180deg,#eafbec,#b7ecc2);border-color:#15803d;box-shadow:3px 3px 0 #14532d;color:#14532d}
+.top-stack .filters .chip.stock-list::after{border-color:rgba(21,128,61,.5)}
+.top-stack .filters .chip.lot-chip{background:linear-gradient(180deg,#fff3e4,#ffc98f);border-color:#c2410c;box-shadow:3px 3px 0 #7c2d12;color:#7c2d12}
+.top-stack .filters .chip.lot-chip::after{border-color:rgba(194,65,12,.5)}
+.top-stack .filters .chip.on{background:var(--deep);border-color:var(--deep);color:#f6d98b;box-shadow:3px 3px 0 #000}
