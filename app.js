@@ -866,7 +866,12 @@ async function openAccount() {
   const acc = wantedPoster(S.user.nickname);
   const profText = el("p", { class: "note", text: "" });
   const followLine = el("p", { class: "meta", text: "フォロワー …人・フォロー中 …人" });
-  openSheet(el("h2", { text: "マイページ" }), acc.poster, followLine, profText, titleLine, ptBig, ptBar, ptNext, el("p", { class: "sub", text: "報告1回＝10฿、👍1つ＝5฿、開拓1店＝20฿、招待1人＝30฿、ミッション1つ＝5฿、インスタでシェア＝100ベリー（1回・1日後）" }), stat, shareLine,
+  const titleTable = el("div", { class: "title-list" },
+    el("h3", { text: "称号一覧" }),
+    ...TITLES.map((t, i) => el("div", { class: "title-row" + (myTitle()?.name === t.name ? " now" : "") },
+      el("span", { text: `${t.icon} ${t.name}` }),
+      el("span", { class: "title-pt", text: `${t.pt.toLocaleString("ja-JP")}฿〜${i + 1 < TITLES.length ? (TITLES[i + 1].pt - 1).toLocaleString("ja-JP") + "฿" : ""}` }))));
+  openSheet(el("h2", { text: "マイページ" }), acc.poster, followLine, profText, titleLine, ptBig, ptBar, ptNext, titleTable, el("p", { class: "sub", text: "報告1回＝10฿、👍1つ＝5฿、開拓1店＝20฿、招待1人＝30฿、ミッション1つ＝5฿、インスタでシェア＝100ベリー（1回・1日後）" }), stat, shareLine,
     el("h3", { class: "mini-h", text: "🎖 バッジ" }), badgeBox,
     el("button", { class: "btn sec", type: "button", text: welcomeSeen() ? "💌 運営からのメッセージ・改善点を送る" : "💌 運営からのメッセージ（未読 1）", onclick: openWelcome }),
     el("button", { class: "btn sec", type: "button", text: "🎁 友だちを招待（30฿）", onclick: openInvite }),
@@ -917,7 +922,17 @@ async function openAccount() {
     }));
   } catch (e) {
     console.warn(e);
+    // 読めなかった時は、自動で作られた数字（data/titles.json）を出す。なければ前に保存した懸賞金を出す
+    const fs = await titleStatsFromFile();
+    if (fs) {
+      const b = stat.querySelectorAll("b");
+      b[0].textContent = fs.reports ?? 0; b[1].textContent = fs.likes ?? 0; b[2].textContent = fs.pioneer ?? 0;
+      const txt = `懸賞金 ${Number(fs.pt || 0).toLocaleString("ja-JP")} ฿`;
+      ptBig.textContent = txt; acc.wBounty.textContent = txt;
+      saveMyTitle(fs.pt || 0);
+    }
     // 読めなかった時は、前に保存した懸賞金を出す（なければ読めなかったと出す）
+    if (fs) return;
     const saved = myTitle();
     const txt = saved && Number.isFinite(saved.pt) ? `懸賞金 ${saved.pt.toLocaleString("ja-JP")} ฿` : `懸賞金を読めませんでした（${String(e?.code || e?.message || "不明").slice(0, 60)}）`;
     ptBig.textContent = txt;
@@ -1006,7 +1021,16 @@ async function titlePtFromFile() {
     const res = await fetch("data/titles.json", { cache: "no-cache" });
     if (!res.ok) return null;
     const j = await res.json();
-    return Number.isFinite(j.users?.[S.user?.uid]) ? j.users[S.user.uid] : 0;
+    const v = j.users?.[S.user?.uid];
+    return v == null ? 0 : Number.isFinite(v) ? v : Number.isFinite(v.pt) ? v.pt : 0;
+  } catch { return null; }
+}
+// 自動で作られた数字（報告・もらった・開拓）。読めない時の代わりに使う
+async function titleStatsFromFile() {
+  try {
+    const res = await fetch("data/titles.json", { cache: "no-cache" });
+    const v = (await res.json()).users?.[S.user?.uid];
+    return v && typeof v === "object" ? v : null;
   } catch { return null; }
 }
 // ---------- 称号とバッジ ----------
@@ -3724,10 +3748,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209F");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261209G");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261209F");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261209G");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }

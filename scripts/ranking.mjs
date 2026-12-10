@@ -330,7 +330,7 @@ async function main() {
 
   // 称号と合計ポイント（懸賞金）：全員分を data/titles.json に保存する（アプリはこれを読む）
   const titles = {};
-  for (const x of total.all) titles[x.uid] = x.pt;
+  for (const x of total.all) titles[x.uid] = { pt: x.pt, reports: x.reports, likes: x.likes, pioneer: x.pioneer };
   let oldTitles = {};
   try { oldTitles = JSON.parse(readFileSync("data/titles.json", "utf8")); } catch { /* はじめて */ }
   if (JSON.stringify(oldTitles.users) !== JSON.stringify(titles)) {

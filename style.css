@@ -538,3 +538,9 @@ body:has(#homeTitle:not([hidden])) .leaflet-top.leaflet-left { margin-top: 60px;
 .top-title .tt-name { font-size: 11px; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .top-title .tt-pt { font-size: 11px; white-space: nowrap; }
 .top-title[hidden] { display: none; }
+
+.title-list { margin: 14px 0 6px; }
+.title-list h3 { margin: 0 0 6px; font-size: 15px; }
+.title-row { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 10px; font-size: 13px; background: rgba(255,255,255,.5); margin-bottom: 4px; }
+.title-row.now { background: #fff3c4; border: 1.5px solid #c9a24a; font-weight: 700; }
+.title-pt { color: #b45309; white-space: nowrap; }
