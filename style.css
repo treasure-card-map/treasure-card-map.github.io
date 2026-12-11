@@ -570,3 +570,9 @@ html:not([data-theme=light]) .bottom-nav.app-tabs button{color:#cbd5e1;font-weig
 html:not([data-theme=light]) .bottom-nav.app-tabs button:hover,html:not([data-theme=light]) .bottom-nav.app-tabs button:focus-visible{color:#f6d98b}
 html:not([data-theme=light]) .bottom-nav.app-tabs button:active{transform:scale(.9)}
 html:not([data-theme=light]) .bottom-nav.app-tabs .ic{font-size:21px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}
+
+/* ---- 下のメニューを見やすく（20261211B） ---- */
+html:not([data-theme=light]) .bottom-nav.app-tabs{background:rgba(15,23,42,.97);border-color:rgba(242,193,78,.5)}
+html:not([data-theme=light]) .bottom-nav.app-tabs button{color:#fff;font-size:12px;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+html:not([data-theme=light]) .bottom-nav.app-tabs button + button{border-left:1px solid rgba(255,255,255,.1)}
+html:not([data-theme=light]) .bottom-nav.app-tabs .ic{font-size:22px}
