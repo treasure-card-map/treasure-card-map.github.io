@@ -211,7 +211,9 @@ function render() {
   const now = Date.now();
   for (const s of list) {
     const r = latestFor(S.reports, s.id, S.product);
-    const cls = r ? effStatus(r) : "none";
+    if (!r || effStatus(r) === "none") continue; // 取り扱いなし・まだレビューがないお店は地図に出さない
+    const old = Date.now() - r.createdAt > 24 * 3600e3; // 24時間以上レビューがないお店は🟢
+    const cls = old ? "old" : effStatus(r);
     const stale = r && now - r.createdAt > STALE_H * 3600e3;
     const ch = chainOf(s.name);
     // 在庫あり（最近の報告）は⭐マークでひと目で分かるように
@@ -3788,10 +3790,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261211D");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261211E");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261211D");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261211E");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
