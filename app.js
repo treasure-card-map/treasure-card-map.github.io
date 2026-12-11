@@ -1675,13 +1675,16 @@ function applyGame() {
   if (b) b.textContent = `${GAMES[currentGame()].icon} ${GAMES[currentGame()].name} ▸`;
   fillProductFilter();
 }
-function switchGame() {
-  const i = GAME_KEYS.indexOf(currentGame());
-  S.game = GAME_KEYS[(i + 1) % GAME_KEYS.length];
+function setGame(g) {
+  S.game = g;
   S.product = "";
   try { localStorage.setItem(GAME_KEY, S.game); } catch { /* なにもしない */ }
   applyGame(); render();
   toast(`${GAMES[S.game].icon} ${GAMES[S.game].name}の在庫を表示します`);
+}
+function openGamePicker() {
+  const opts = GAME_KEYS.map((g) => el("button", { type: "button", class: "btn" + (g === currentGame() ? "" : " sec"), text: GAMES[g].icon + " " + GAMES[g].name + (g === currentGame() ? "（表示中）" : ""), onclick: () => { closeSheet(); if (g !== currentGame()) setGame(g); } }));
+  openSheet(el("h2", { text: "🎴 カードを選ぶ" }), el("p", { class: "sub", text: "選んだカードの在庫だけを地図に表示します。" }), ...opts);
 }
 function loadGame() { try { const v = localStorage.getItem(GAME_KEY); return GAMES[v] ? v : "onepiece"; } catch { return "onepiece"; } }
 
@@ -3728,7 +3731,7 @@ function initFilters() {
   fillProductFilter();
   pf.onchange = () => { S.product = pf.value; render(); };
   S.game = loadGame(); applyGame();
-  $("#gameBtn").onclick = switchGame;
+  $("#gameBtn").onclick = openGamePicker;
   $("#prefFilter").onchange = (e) => {
     S.pref = e.target.value; render();
     const pts = S.stores.filter((s) => s.pref === S.pref).map((s) => [s.lat, s.lng]);
@@ -3784,10 +3787,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261210F");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261210G");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261210F");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261210G");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
