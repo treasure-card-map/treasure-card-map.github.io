@@ -211,8 +211,7 @@ function render() {
   const now = Date.now();
   for (const s of list) {
     const r = latestFor(S.reports, s.id, S.product);
-    if (r && effStatus(r) === "none") continue; // 取り扱いなしのお店は地図に出さない
-    const old = r && Date.now() - r.createdAt > 24 * 3600e3; // 24時間以上レビューがないお店は🟢
+    const old = r && effStatus(r) !== "none" && Date.now() - r.createdAt > 24 * 3600e3; // 在庫の報告が24時間以上前のお店は🟢（取り扱いなしは今まで通り）
     const cls = old ? "old" : r ? effStatus(r) : "none"; // レビューがないお店は今まで通りの表示
     const stale = r && now - r.createdAt > STALE_H * 3600e3;
     const ch = chainOf(s.name);
@@ -3790,10 +3789,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261211F");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261211G");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261211F");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261211G");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
