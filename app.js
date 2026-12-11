@@ -3789,10 +3789,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261211G");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261212A");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261211G");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261212A");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
@@ -3860,7 +3860,6 @@ async function main() {
   let guideDone = false;
   try { guideDone = localStorage.getItem(GUIDE_KEY) === "1"; } catch { /* なにもしない */ }
   if (!guideDone && !new URLSearchParams(location.search).get("s")) openGuide();
-  else if (off !== today && !new URLSearchParams(location.search).get("s")) modal.hidden = false;
   $("#modeCancel").onclick = () => { S.mode = null; $("#modeBanner").hidden = true; };
   $(".sheet-close").onclick = closeSheet;
   loadFukuoka(); // 待たずに先に読み込む（お店の点はすぐ出す）
