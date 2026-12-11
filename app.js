@@ -3787,10 +3787,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261211B");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261211C");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261211B");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261211C");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
