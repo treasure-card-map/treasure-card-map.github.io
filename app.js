@@ -515,7 +515,7 @@ function renderFukuoka() {
   for (const p of dotPlaces()) {
     if (S.placesMode === "conv" && p.kind !== "conv") continue;
     if (!b.contains([p.lat, p.lng]) || isRegistered(p)) continue;
-    L.circleMarker([p.lat, p.lng], { renderer: S.canvas, radius: r, weight: 1, color: "#fff", fillColor: FK_COLOR[p.kind] || "#111", fillOpacity: 0.9 })
+    L.circleMarker([p.lat, p.lng], { renderer: S.canvas, radius: r, weight: 1, color: "#fff", fillColor: "#6b7280", fillOpacity: 0.85 })
       .on("click", () => openPlace(placeById.get(p.id) || p)).addTo(S.fk);
   }
 }
@@ -3654,6 +3654,7 @@ function renderDemo() {
   if (banner) banner.hidden = !demoOn();
   if (!demoOn()) return;
   const z = S.map.getZoom();
+  if (z < PLACE_MIN_ZOOM) return; // 引いた地図では見本の色は出さない（未登録のお店に色をつけないため）
   const b = S.map.getBounds().pad(0.1);
   const r = z < 9 ? 3 : z < 11 ? 4.5 : z < PLACE_MIN_ZOOM ? 6 : 9;
   const seen = new Set();
@@ -3787,10 +3788,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261211C");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261211D");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261211C");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261211D");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
