@@ -560,3 +560,13 @@ body:has(#homeTitle:not([hidden])) .leaflet-top.leaflet-left { margin-top: 60px;
 .top-stack .filters .chip.game-chip{background:linear-gradient(180deg,#1e293b,#0f172a);border-color:#f2c14e;box-shadow:3px 3px 0 #000;color:#f6d98b;font-weight:800}
 html[data-game=pokemon] .top-stack .filters .chip.game-chip{background:linear-gradient(180deg,#fff7b0,#facc15);border-color:#1d4ed8;box-shadow:3px 3px 0 #1e3a8a;color:#1e3a8a}
 html[data-game=naruto] .top-stack .filters .chip.game-chip{background:linear-gradient(180deg,#ffedd5,#fb923c);border-color:#c2410c;box-shadow:3px 3px 0 #7c2d12;color:#7c2d12}
+
+/* ---- 上の帯・下のメニューをガラス風のスマホアプリ風デザインに（20261211A） ---- */
+html:not([data-theme=light]) .topbar.app-bar{background:linear-gradient(180deg,rgba(9,14,28,.94),rgba(17,24,39,.86));-webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%);border-bottom:none;box-shadow:0 1px 0 rgba(242,193,78,.45),0 10px 28px rgba(0,0,0,.4)}
+html:not([data-theme=light]) .topbar.app-bar .brand{background:linear-gradient(90deg,#fde68a,#f2c14e 55%,#d4a017);-webkit-background-clip:text;background-clip:text;color:transparent}
+html:not([data-theme=light]) .topbar.app-bar .brand-logo{-webkit-background-clip:border-box;background-clip:border-box;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}
+html:not([data-theme=light]) .bottom-nav.app-tabs{left:12px;right:12px;bottom:calc(8px + var(--safe-b));height:62px;padding:0;border:1px solid rgba(242,193,78,.28);border-radius:22px;background:rgba(15,23,42,.86);-webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%);box-shadow:0 14px 32px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden}
+html:not([data-theme=light]) .bottom-nav.app-tabs button{color:#cbd5e1;font-weight:700;transition:color .2s,transform .15s}
+html:not([data-theme=light]) .bottom-nav.app-tabs button:hover,html:not([data-theme=light]) .bottom-nav.app-tabs button:focus-visible{color:#f6d98b}
+html:not([data-theme=light]) .bottom-nav.app-tabs button:active{transform:scale(.9)}
+html:not([data-theme=light]) .bottom-nav.app-tabs .ic{font-size:21px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}
