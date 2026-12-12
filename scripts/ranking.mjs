@@ -9,9 +9,11 @@ const PROJECT = "onepiece-card-map";
 const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const OUT = "data/ranking.json";
 const HIDE_FLAGS = 3;
-const PT = { report: 10, like: 5, pioneer: 20, invite: 30, mission: 5, share: 100 };
+const PT = { report: 10, like: 5, pioneer: 20, invite: 30, mission: 5, share: 100, inviteBonus: 100 };
 const SHARE_WAIT_MS = 864e5; // インスタでシェアのボーナスは、押してから1日後に入る
 const INVITE_CAP = 10; // 1人が1か月に招待ポイントをもらえるのは10人まで
+const INVITE_BONUS_REVIEWS = 5; // 紹介した人が通算このレビュー数以上で、紹介の100ptが両方に入る
+let lifeReports = new Map(); // 1人ずつの通算レビュー数（main で作る）
 
 const val = (f) => f == null ? null : f.stringValue ?? f.timestampValue ?? (f.integerValue != null ? Number(f.integerValue) : f.doubleValue ?? null);
 
@@ -57,7 +59,7 @@ async function rangeRank(label, from, to) {
   const stores = await readAll("stores", ["createdBy", "pioneer", "createdAt"], from, to);
   const users = new Map();
   const u = (id) => {
-    if (!users.has(id)) users.set(id, { name: "", reports: 0, likes: 0, pioneer: 0, invites: 0, missions: 0, shares: 0 });
+    if (!users.has(id)) users.set(id, { name: "", reports: 0, likes: 0, pioneer: 0, invites: 0, bonus: 0, missions: 0, shares: 0 });
     return users.get(id);
   };
   for (const r of reports) {
@@ -90,6 +92,7 @@ async function rangeRank(label, from, to) {
     const host = u(iv.by);
     if (host.invites >= INVITE_CAP) continue;
     host.invites++; newbie.invites++;
+    if ((lifeReports.get(iv.by) || 0) >= INVITE_BONUS_REVIEWS) { host.bonus++; newbie.bonus++; }
   }
   // インスタでシェアのボーナス：押した時刻＋1日が、この期間に入っている人に100pt（1人1回）
   const shift = (iso) => new Date(Date.parse(iso) - SHARE_WAIT_MS).toISOString();
@@ -98,7 +101,7 @@ async function rangeRank(label, from, to) {
   const shares = await readAll("shares", ["createdAt"], shift(from), shareTo);
   for (const sh of shares) if (users.has(sh._id)) users.get(sh._id).shares = 1;
   const list = [...users.entries()].filter(([, x]) => x.name)
-    .map(([uid, x]) => ({ uid, name: x.name, pt: x.reports * PT.report + x.likes * PT.like + x.pioneer * PT.pioneer + x.invites * PT.invite + x.missions * PT.mission + x.shares * PT.share, reports: x.reports, likes: x.likes, pioneer: x.pioneer, invites: x.invites, missions: x.missions, shares: x.shares }))
+    .map(([uid, x]) => ({ uid, name: x.name, pt: x.reports * PT.report + x.likes * PT.like + x.pioneer * PT.pioneer + x.invites * PT.invite + x.bonus * PT.inviteBonus + x.missions * PT.mission + x.shares * PT.share, reports: x.reports, likes: x.likes, pioneer: x.pioneer, invites: x.invites, missions: x.missions, shares: x.shares }))
     .filter((x) => x.pt > 0)
     .sort((a, b) => b.pt - a.pt || b.reports - a.reports);
   console.log(`${label}: 報告${reports.length}件・新しいお店${stores.length}店・参加者${list.length}人`);
@@ -304,6 +307,8 @@ ${rows}
 }
 
 async function main() {
+  lifeReports = new Map();
+  for (const o of await readAll("reports", ["uid"], ALL_TIME_FROM, FAR_FUTURE)) lifeReports.set(o.uid, (lifeReports.get(o.uid) || 0) + 1);
   mkdirSync("data", { recursive: true });
   await trends();
   await areaPages();

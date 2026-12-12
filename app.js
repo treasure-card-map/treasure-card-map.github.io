@@ -876,7 +876,7 @@ async function openAccount() {
     ...TITLES.map((t, i) => el("div", { class: "title-row" + (myTitle()?.name === t.name ? " now" : "") },
       el("span", { text: `${t.icon} ${t.name}` }),
       el("span", { class: "title-pt", text: `${t.pt.toLocaleString("ja-JP")}฿〜${i + 1 < TITLES.length ? (TITLES[i + 1].pt - 1).toLocaleString("ja-JP") + "฿" : ""}` }))));
-  openSheet(el("h2", { text: "マイページ" }), acc.poster, followLine, profText, titleLine, ptBig, ptBar, ptNext, titleTable, el("p", { class: "sub", text: "報告1回＝10฿、👍1つ＝5฿、開拓1店＝20฿、招待1人＝30฿、ミッション1つ＝5฿、インスタでシェア＝100ベリー（1回・1日後）" }), stat, shareLine,
+  openSheet(el("h2", { text: "マイページ" }), acc.poster, followLine, profText, titleLine, ptBig, ptBar, ptNext, titleTable, el("p", { class: "sub", text: "報告1回＝10฿、👍1つ＝5฿、開拓1店＝20฿、招待1人＝30฿（通算5レビュー以上の人が紹介すると＋100฿）、ミッション1つ＝5฿、インスタでシェア＝100ベリー（1回・1日後）" }), stat, shareLine,
     el("h3", { class: "mini-h", text: "🎖 バッジ" }), badgeBox,
     el("button", { class: "btn sec", type: "button", text: welcomeSeen() ? "💌 運営からのメッセージ・改善点を送る" : "💌 運営からのメッセージ（未読 1）", onclick: openWelcome }),
     el("button", { class: "btn sec", type: "button", text: "🎁 友だちを招待（30฿）", onclick: openInvite }),
@@ -2870,23 +2870,27 @@ async function claimInviteOnce() {
   let r = "";
   try { r = localStorage.getItem(REF_KEY) || ""; } catch { return; }
   if (!r) return;
-  try { await S.backend.claimInvite(r); toast("🎁 招待でようこそ！報告すると、あなたと招待した人に30ベリーずつ入ります"); } catch { /* 古いアカウントなどは対象外 */ }
+  try { await S.backend.claimInvite(r); toast("🎁 招待でようこそ！報告すると、あなたと招待した人に30ベリーずつ入ります（通算5レビューで100ベリーずつ追加）"); } catch { /* 古いアカウントなどは対象外 */ }
   try { localStorage.removeItem(REF_KEY); } catch { /* なにもしない */ }
 }
 async function openInvite() {
   if (!ready()) return;
   const url = `${APP_URL}?ref=${encodeURIComponent(S.backend.isDemo ? "demo" : S.user.uid)}`;
   const count = el("b", { text: "…" });
+  const progress = el("b", { text: "…" });
   const copy = el("button", { class: "btn sec", type: "button", text: "🔗 招待リンクをコピー" });
   copy.onclick = async () => { try { await navigator.clipboard.writeText(url); toast("コピーしました"); } catch { toast("コピーできませんでした"); } };
   const text = "ワンピースカードの在庫を地図でみんなで報告し合えるアプリ「トレジャーカードマップ」に招待するよ🗺 このリンクから登録して報告すると、2人ともベリーがもらえる！";
   openSheet(el("h2", { text: "🎁 友だちを招待" }),
     el("p", { class: "sub", text: "このリンクから登録した友だちが、その月に1回報告すると、あなたと友だちに30ベリーずつ入ります（1か月10人まで）。" }),
     el("p", {}, "これまでに招待した人：", count, "人"),
+    el("p", { class: "sub", text: "【100ベリーのボーナス】あなたが通算5レビューすると、紹介した友だちと、あなたに100ベリーずつ入ります。" }),
+    el("p", {}, "あなたの通算レビュー：", progress, "/5"),
     copy, xShareBtn(`${text}\n${TAGS}`, url), lineShareBtn(text, url),
     el("p", { class: "small", text: "※ リンクには、あなたを見分けるための番号（ユーザーID）が入ります。メールアドレスは入りません。" }),
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openAccount }));
   try { count.textContent = await S.backend.myInviteCount(); } catch { count.textContent = "-"; }
+  const st = await titleStatsFromFile(); progress.textContent = st ? String(st.reports ?? 0) : "-";
 }
 
 // ---------- 在庫の通知（お気に入りのお店に「在庫あり」の報告が来たらお知らせ） ----------
@@ -3789,10 +3793,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261212A");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261212B");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261212A");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261212B");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
