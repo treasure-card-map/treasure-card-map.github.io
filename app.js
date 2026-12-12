@@ -2746,8 +2746,7 @@ async function openLotteries() {
             const deadline = new Date(Date.parse(x.end)).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
             return el("div", { class: "lot-web" },
               el("a", { href: x.url, target: "_blank", rel: "noopener", text: x.name }),
-              el("p", { class: "meta", text: `締切 ${deadline}` }),
-              el("a", { class: "btn ghost lot-x", href: xShareUrl(x.name, deadline, x.url), target: "_blank", rel: "noopener", text: "Xで投稿" }));
+              el("p", { class: "meta", text: `締切 ${deadline}` }));
           })];
       }
     }
@@ -2775,7 +2774,6 @@ async function openLotteries() {
             el("a", { href: x.url, target: "_blank", rel: "noopener", text: x.title }),
             el("p", { class: "meta", text: `締切 ${deadline}・運営は確認していません` }),
             S.isAdmin ? el("p", { class: "meta", text: `🛠 登録者：${names[x.uid] || "（名前なし）"}` }) : null,
-            el("a", { class: "btn ghost lot-x", href: xShareUrl(x.title, deadline, x.url), target: "_blank", rel: "noopener", text: "Xで投稿" }),
             del);
         })];
     }
@@ -3793,10 +3791,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261212B");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261212C");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261212B");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261212C");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
