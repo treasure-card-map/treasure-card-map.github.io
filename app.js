@@ -1042,11 +1042,11 @@ async function titleStatsFromFile() {
 }
 // ---------- 称号とバッジ ----------
 const TITLES = [
-  { pt: 0, icon: "🏝️", name: "東の海の見習い" }, { pt: 1000, icon: "🏴‍☠️", name: "麦わらの一味" }, { pt: 3000, icon: "🧭", name: "航海の見習い" },
-  { pt: 6000, icon: "🍖", name: "船のコック" }, { pt: 10000, icon: "🦌", name: "船医見習い" }, { pt: 15000, icon: "🗺️", name: "地図職人" },
-  { pt: 22000, icon: "⚔️", name: "剣士" }, { pt: 30000, icon: "🎯", name: "狙撃手" }, { pt: 40000, icon: "🌊", name: "グランドラインの航海士" },
-  { pt: 55000, icon: "🐋", name: "偉大なる航路の冒険者" }, { pt: 70000, icon: "🔥", name: "新世界の猛者" }, { pt: 90000, icon: "🏯", name: "四皇に挑む者" },
-  { pt: 120000, icon: "💎", name: "伝説の海図師" }, { pt: 160000, icon: "🌅", name: "ひとつなぎの大秘宝を追う者" }, { pt: 200000, icon: "👑", name: "ラフテルにたどり着いた海賊王" },
+  { pt: 0, icon: "🏝️", name: "東の海の見習い" }, { pt: 10000, icon: "🏴‍☠️", name: "麦わらの一味" }, { pt: 30000, icon: "🧭", name: "航海の見習い" },
+  { pt: 60000, icon: "🍖", name: "船のコック" }, { pt: 100000, icon: "🦌", name: "船医見習い" }, { pt: 150000, icon: "🗺️", name: "地図職人" },
+  { pt: 220000, icon: "⚔️", name: "剣士" }, { pt: 300000, icon: "🎯", name: "狙撃手" }, { pt: 400000, icon: "🌊", name: "グランドラインの航海士" },
+  { pt: 550000, icon: "🐋", name: "偉大なる航路の冒険者" }, { pt: 700000, icon: "🔥", name: "新世界の猛者" }, { pt: 900000, icon: "🏯", name: "四皇に挑む者" },
+  { pt: 1200000, icon: "💎", name: "伝説の海図師" }, { pt: 1600000, icon: "🌅", name: "ひとつなぎの大秘宝を追う者" }, { pt: 2000000, icon: "👑", name: "ラフテルにたどり着いた海賊王" },
 ];
 function titleFor(pt) {
   let i = 0;
@@ -3810,10 +3810,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261213B");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261213C");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261213B");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261213C");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
