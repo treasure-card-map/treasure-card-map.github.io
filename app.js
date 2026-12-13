@@ -870,7 +870,9 @@ async function openAccount() {
   const shareLine = el("button", { class: "btn ghost", type: "button", text: "📸 インスタでシェア", onclick: () => openInstaShare(openAccount) });
   const acc = wantedPoster(S.user.nickname);
   const profText = el("p", { class: "note", text: "" });
-  const followLine = el("p", { class: "meta", text: "フォロワー …人・フォロー中 …人" });
+  const followersBtn = el("button", { class: "btn sec", type: "button", text: "フォロワー …人", onclick: () => openFollowList("followers") });
+  const followingBtn = el("button", { class: "btn sec", type: "button", text: "フォロー中 …人", onclick: () => openFollowList("following") });
+  const followLine = el("div", { class: "follow-counts" }, followersBtn, followingBtn);
   const titleTable = el("div", { class: "title-list" },
     el("h3", { text: "称号一覧" }),
     ...TITLES.map((t, i) => el("div", { class: "title-row" + (myTitle()?.name === t.name ? " now" : "") },
@@ -890,7 +892,7 @@ async function openAccount() {
     el("details", { class: "hall" }, el("summary", { class: "small", text: "あなたのユーザーID（運営者の設定に使います）" }),
       el("p", { class: "small", style: "user-select:all;word-break:break-all", text: S.backend.isDemo ? "me" : S.user.uid })));
   // 自分のフォロワー数・フォロー中の数
-  if (!S.backend.isDemo) S.backend.followCounts(S.user.uid).then((c) => { followLine.textContent = `フォロワー ${c.followers}人・フォロー中 ${c.following}人`; }).catch(() => {});
+  if (!S.backend.isDemo) S.backend.followCounts(S.user.uid).then((c) => { followersBtn.textContent = `フォロワー ${c.followers}人`; followingBtn.textContent = `フォロー中 ${c.following}人`; }).catch(() => {});
   // 手配書の写真・キャラ・自己紹介（自分のプロフィールから読む）
   S.backend.getMyProfile().then((p) => {
     setPosterIcon(acc.frame, p.icon);
@@ -1359,6 +1361,23 @@ async function openSingles(q = "") {
     input, box,
     el("p", { class: "small", text: "※ 価格は報告したときのものです。お店で確認してね。" }),
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
+}
+
+// ---------- フォロワー・フォロー中の一覧（名前を押すとその人のページへ） ----------
+async function openFollowList(kind) {
+  const uid = S.user?.uid;
+  if (!uid || S.backend.isDemo) return;
+  const box = el("div", {}, el("p", { class: "meta", text: "読み込み中…" }));
+  openSheet(el("h2", { text: kind === "followers" ? "👥 フォロワー" : "👥 フォロー中" }), box,
+    el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openAccount }));
+  try {
+    const list = kind === "followers" ? await S.backend.listFollowers(uid) : await S.backend.listMyFollows();
+    box.replaceChildren(...(list.length
+      ? list.map((x) => el("button", { class: "btn sec", type: "button", text: x.nickname || "名無し", onclick: () => openUserPage(x.uid, x.nickname || "") }))
+      : [el("p", { class: "small", text: kind === "followers" ? "まだフォロワーはいません。" : "まだ誰もフォローしていません。" })]));
+  } catch {
+    box.replaceChildren(el("p", { class: "small", text: "読み込めませんでした。少し待ってからもう一度ためしてね" }));
+  }
 }
 
 // ---------- フォロー中の人の報告 ----------
@@ -3791,10 +3810,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261212C");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261213A");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261212C");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261213A");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
