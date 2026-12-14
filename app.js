@@ -861,7 +861,7 @@ async function openAccount() {
   nick.onclick = () => openNickname(openAccount);
   out.onclick = busy(out, async () => { await S.backend.signOut(); closeSheet(); toast("ログアウトしました"); });
   del.onclick = openDeleteAccount;
-  const titleLine = el("p", { class: "title-line", text: "称号を読み込み中…" });
+  const titleLine = el("p", { class: "title-line", text: "" });
   const ptBig = el("p", { class: "pt-big", text: "懸賞金 … ฿" });
   const ptFill = el("div", { class: "pt-fill" });
   const ptBar = el("div", { class: "pt-bar", role: "progressbar", "aria-label": "次の称号までの進み具合" }, ptFill);
@@ -3810,10 +3810,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261213C");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261214A");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261213C");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261214A");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
