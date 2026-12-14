@@ -22,7 +22,7 @@
 <main>
   <h1>ワンピースカードの抽選情報リンク集</h1>
   <p class="note"><strong>情報は必ず公式の案内でご確認ください。</strong></p>
-  <p class="small">最終更新：2026年12月7日（日本時間）</p>
+  <p class="small">最終更新：2026年12月14日（日本時間）</p>
   <p class="small" id="linkStatus">リンクの確認結果：読み込み中…</p>
 
   <h2>公式（いちばん信頼できる情報源）</h2>
@@ -33,8 +33,6 @@
 
   <h2>今週の抽選・再販（公式で確認できたもの）</h2>
   <p class="small">今週は公式で確認できた抽選情報はありません。</p>
-  <ul id="officialNews"></ul>
-  <p class="small" id="candStatus"></p>
 
   <h2>まとめサイト（非公式・参考）</h2>
   <ul>
@@ -44,7 +42,7 @@
   <h2>困ったときは</h2>
   <ul>
     <li>応募条件は、必ず公式ページで確認してください。</li>
-    <li>1人1BOXまでなど、数量の条件も公式の案内でご確認ください。</li>
+    <li>数量の条件（1人あたりの購入数など）も、公式の案内でご確認ください。</li>
   </ul>
 
   <a class="back" href="./">← 地図にもどる</a>
@@ -57,22 +55,6 @@ fetch("data/lottery-status.json", { cache: "no-cache" }).then(r => r.ok ? r.json
   const ok = d.links.filter(l => l.ok).length;
   const day = new Date(d.checkedAt).toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" });
   el.textContent = `リンクの確認結果：${day}に確認、${ok}/${d.links.length}件が開けました`;
-}).catch(() => {});
-</script>
-<script>
-// 公式のお知らせから自動で集めた見出し（文章は取っていません。見出しとリンクだけ）
-fetch("data/lottery-candidates.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).then(d => {
-  const st = document.getElementById("candStatus");
-  const ul = document.getElementById("officialNews");
-  if (!d || d.status !== "ok" || !d.items || !d.items.length) return;
-  const day = new Date(d.checkedAt).toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" });
-  st.textContent = `${day}に公式サイトから自動で集めた見出しです（${d.items.length}件）。`;
-  for (const it of d.items.slice(0, 10)) {
-    const li = document.createElement("li");
-    const a = document.createElement("a");
-    a.href = it.url; a.rel = "noopener"; a.target = "_blank"; a.textContent = it.title;
-    li.appendChild(a); ul.appendChild(li);
-  }
 }).catch(() => {});
 </script>
 </body>
