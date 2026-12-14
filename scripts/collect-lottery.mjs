@@ -2,17 +2,27 @@
 // ・公式サイト（ONE PIECEカードゲーム）の /news/ だけを、週に1回だけ読みに行く
 // ・文章は保存しない。見出し・リンク・取った日時だけを data/lottery-candidates.json に書く
 // ・robots.txt で /news/ が禁止されていたら、何もせずに終わる
-// ・ここで集めたものは「候補」。画面（抽選情報ページ）には、人が確認してから出す
-import { writeFileSync } from "node:fs";
+// ・ここで集めたものは「候補」。Firestore officialLotteryCandidates（アプリから読めない）に保存し、人が確認してから officialLotteries へ出す
+import { firestoreAuthHeaders } from "./firestore-auth.mjs";
 
 const BASE = "https://www.onepiece-cardgame.com";
 const NEWS_PATH = "/news/";
 const KEYWORDS = /抽選|再販|予約|応募|受付/;
 const UA = "treasure-card-map-lottery-collect (weekly, polite)";
-const OUT = "data/lottery-candidates.json";
+const PROJECT = "onepiece-card-map";
 
-function save(obj) {
-  writeFileSync(OUT, JSON.stringify(obj, null, 2) + "\n");
+async function save(obj) {
+  const headers = { "content-type": "application/json", ...(await firestoreAuthHeaders()) };
+  const fields = {
+    checkedAt: { timestampValue: obj.checkedAt },
+    source: { stringValue: obj.source || "" },
+    status: { stringValue: obj.status || "" },
+    reason: { stringValue: obj.reason || "" },
+    itemsJson: { stringValue: JSON.stringify(obj.items || []).slice(0, 900000) },
+  };
+  const url = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/officialLotteryCandidates/current`;
+  const res = await fetch(url, { method: "PATCH", headers, body: JSON.stringify({ fields }) });
+  if (!res.ok) throw new Error(`候補の保存に失敗: ${res.status}`);
 }
 
 // robots.txt の確認。読めない・禁止のときは集めない（安全側）
@@ -68,7 +78,7 @@ export function extractItems(html, pageUrl) {
 const checkedAt = new Date().toISOString();
 const rb = await allowedByRobots();
 if (!rb.ok) {
-  save({ checkedAt, source: `${BASE}${NEWS_PATH}`, status: "skipped", reason: rb.reason, items: [] });
+  await save({ checkedAt, source: `${BASE}${NEWS_PATH}`, status: "skipped", reason: rb.reason, items: [] });
   console.log(`スキップ：${rb.reason}`);
   process.exit(0);
 }
@@ -78,9 +88,9 @@ try {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const html = await res.text();
   const items = extractItems(html, `${BASE}${NEWS_PATH}`);
-  save({ checkedAt, source: `${BASE}${NEWS_PATH}`, status: "ok", reason: "", items });
+  await save({ checkedAt, source: `${BASE}${NEWS_PATH}`, status: "ok", reason: "", items });
   console.log(`候補 ${items.length} 件`);
 } catch (e) {
-  save({ checkedAt, source: `${BASE}${NEWS_PATH}`, status: "error", reason: String(e.message || e), items: [] });
+  await save({ checkedAt, source: `${BASE}${NEWS_PATH}`, status: "error", reason: String(e.message || e), items: [] });
   console.log(`エラー：${e.message || e}`);
 }

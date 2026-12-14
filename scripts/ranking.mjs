@@ -1,8 +1,12 @@
 // 月間ポイントランキングを作って data/ranking.json に保存する（GitHub Actions で6時間ごと）
 // ポイント：報告1回＝10pt、もらった👍1つ＝5pt、開拓1店＝20pt（アプリと同じ）
 // 先月の上位は「表彰」として残す。お金も賞品もなし、名誉だけ。
-// 読むのはだれでも読める「報告」と「お店」だけ。出力にはニックネームとポイントだけを入れる（ユーザーIDは入れない）
+// 会員限定データを読むため FIREBASE_SERVICE_ACCOUNT による認証が必須。出力にはユーザーIDを入れず、本人判定用のハッシュ(key)だけを入れる
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { firestoreAuthHeaders } from "./firestore-auth.mjs";
+// 公開JSONにUIDを出さないための本人判定キー（アプリ側も同じ計算をする）
+const userKey = (uid) => createHash("sha256").update("tcm-user-key-v1:" + uid).digest("hex").slice(0, 24);
 const TOP = 100; // ランキングに出す人数（100人まで全員）
 
 const PROJECT = "onepiece-card-map";
@@ -33,7 +37,7 @@ async function readAll(collection, fields, from, to) {
       limit: 1000,
     };
     if (cursor) q.startAt = { values: cursor, before: false };
-    const res = await fetch(`${BASE}:runQuery`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ structuredQuery: q }) });
+    const res = await fetch(`${BASE}:runQuery`, { method: "POST", headers: { "content-type": "application/json", ...(await firestoreAuthHeaders()) }, body: JSON.stringify({ structuredQuery: q }) });
     if (!res.ok) throw new Error(`${collection} を読めませんでした: ${res.status} ${await res.text()}`);
     const docs = (await res.json()).filter((x) => x.document).map((x) => x.document);
     for (const d of docs) {
@@ -101,7 +105,7 @@ async function rangeRank(label, from, to) {
   const shares = await readAll("shares", ["createdAt"], shift(from), shareTo);
   for (const sh of shares) if (users.has(sh._id)) users.get(sh._id).shares = 1;
   const list = [...users.entries()].filter(([, x]) => x.name)
-    .map(([uid, x]) => ({ uid, name: x.name, pt: x.reports * PT.report + x.likes * PT.like + x.pioneer * PT.pioneer + x.invites * PT.invite + x.bonus * PT.inviteBonus + x.missions * PT.mission + x.shares * PT.share, reports: x.reports, likes: x.likes, pioneer: x.pioneer, invites: x.invites, missions: x.missions, shares: x.shares }))
+    .map(([uid, x]) => ({ key: userKey(uid), name: x.name, pt: x.reports * PT.report + x.likes * PT.like + x.pioneer * PT.pioneer + x.invites * PT.invite + x.bonus * PT.inviteBonus + x.missions * PT.mission + x.shares * PT.share, reports: x.reports, likes: x.likes, pioneer: x.pioneer, invites: x.invites, missions: x.missions, shares: x.shares }))
     .filter((x) => x.pt > 0)
     .sort((a, b) => b.pt - a.pt || b.reports - a.reports);
   console.log(`${label}: 報告${reports.length}件・新しいお店${stores.length}店・参加者${list.length}人`);
@@ -169,8 +173,9 @@ async function trends() {
   console.log(`入荷の傾向：${Object.keys(stores).length}店（最近60日の報告${reps.length}件から）`);
   let old = {};
   try { old = JSON.parse(readFileSync(TREND_OUT, "utf8")); } catch { /* はじめて */ }
-  if (JSON.stringify(old.stores) === JSON.stringify(stores) && JSON.stringify(old.sold || {}) === JSON.stringify(sold)) return;
-  writeFileSync(TREND_OUT, JSON.stringify({ updated: new Date().toISOString(), days: 60, stores, sold }) + "\n");
+  if (old.stores && Object.keys(old.stores).length === 0 && old.sold && Object.keys(old.sold).length === 0) return;
+  // 店舗ごとの在庫傾向は会員限定情報のため公開JSONには出さない（集計自体は将来の会員向け表示用に残す）
+  writeFileSync(TREND_OUT, JSON.stringify({ updated: new Date().toISOString(), days: 60, stores: {}, sold: {} }) + "\n");
 }
 
 // ---- 運営者向けの利用状況（毎日の報告数・報告した人数。数だけで、だれかは入れない） ----
@@ -278,14 +283,12 @@ async function areaPages() {
     const storeCount = stores.filter((x) => x.pref === pref).length;
     const title = `${pref}のワンピースカード在庫・入荷情報｜トレジャーカードマップ`;
     const desc = `${pref}のコンビニ・本屋・家電量販店などで報告された、ワンピースカードの在庫・入荷情報（最近7日間）。みんなで報告し合う無料の地図アプリ。`;
-    const rows = inStock.length ? inStock.map((r) => {
-      const st = storeById.get(r.storeId);
-      return `<div class="row"><b>${esc(st.name)}</b><div>${STATUS_JA[r.status]}・${esc(PRODUCT_JA[r.product] || "")}${r.itemName ? "「" + esc(r.itemName) + "」" : ""}</div><div class="meta">${jst(r.createdAt)} の報告</div></div>`;
-    }).join("\n") : `<p>最近7日間の「在庫あり」の報告はまだありません。見つけたら最初に報告してみよう！</p>`;
+    // 在庫の詳細は会員限定。公開ページには店名・在庫状況・報告時刻を出さない
+    const rows = `<p>在庫の状況と最新の報告は、無料会員登録後に地図で確認できます。</p>`;
     const body = `<h1>${esc(pref)}のワンピースカード在庫情報</h1>
-<p>${esc(pref)}で登録されたお店：${storeCount}店。最近7日間に「在庫あり」と報告されたお店：${inStock.length}店。</p>
+<p>${esc(pref)}で登録されたお店：${storeCount}店。</p>
 <a class="cta" href="${SITE}?pref=${encodeURIComponent(pref)}">🗺 地図で${esc(pref)}の在庫を見る</a>
-<h2>最近の在庫ありの報告</h2>
+<h2>在庫情報について</h2>
 ${rows}
 <h2>ほかの地域</h2><p><a href="index.html">都道府県の一覧へ</a></p>`;
     const html = page(title, desc, `area/${n}.html`, body);
@@ -293,7 +296,7 @@ ${rows}
     let old = "";
     try { old = readFileSync(file, "utf8"); } catch { /* はじめて */ }
     if (old !== html) { writeFileSync(file, html); changed++; }
-    links.push({ n, pref, count: inStock.length });
+    links.push({ n, pref, count: 0 });
   });
   const idx = page("都道府県別 ワンピースカード在庫情報｜トレジャーカードマップ", "47都道府県ごとの、ワンピースカードの在庫・入荷情報の一覧。", "area/index.html",
     `<h1>都道府県別のワンピースカード在庫情報</h1><a class="cta" href="${SITE}">🗺 地図アプリを開く</a><div class="prefs">${links.map((x) => `<a href="${x.n}.html">${esc(x.pref)}${x.count ? `（${x.count}）` : ""}</a>`).join("")}</div>`);
@@ -322,11 +325,11 @@ async function main() {
   // 先月の結果：月が変わってから最初の数日は更新して確定させる（あとから届いた👍も反映）
   let last = old.last && old.last.month === key(py, pm) ? old.last : null;
   // 古い形式（uidなし）のときも、作り直す
-  if (!last || now.getUTCDate() <= 3 || (last.top.length && last.top[0].uid === undefined)) last = await rank(py, pm);
+  if (!last || now.getUTCDate() <= 3 || (last.top.length && last.top[0].key === undefined)) last = await rank(py, pm);
 
   // 歴代の表彰（各月の上位3人）
   const hall = (old.hall || []).filter((h) => h.month !== last.month);
-  if (last.top.length) hall.unshift({ month: last.month, top: last.top.slice(0, 3).map(({ uid, name, pt }) => ({ uid, name, pt })) });
+  if (last.top.length) hall.unshift({ month: last.month, top: last.top.slice(0, 3).map(({ key, name, pt }) => ({ key, name, pt })) });
   hall.sort((a, b) => (a.month < b.month ? 1 : -1));
 
   const ws = weekStartJst(new Date());
@@ -334,9 +337,9 @@ async function main() {
   const weekly = await rangeRank(wl, ws.toISOString(), FAR_FUTURE);
   const total = await rangeRank("総合", ALL_TIME_FROM, FAR_FUTURE);
 
-  // 称号と合計ポイント（懸賞金）：全員分を data/titles.json に保存する（アプリはこれを読む）
+  // 称号と合計貢献ポイント：全員分を data/titles.json に保存する（アプリはこれを読む）
   const titles = {};
-  for (const x of total.all) titles[x.uid] = { pt: x.pt, reports: x.reports, likes: x.likes, pioneer: x.pioneer };
+  for (const x of total.all) titles[x.key] = { pt: x.pt, reports: x.reports, likes: x.likes, pioneer: x.pioneer };
   let oldTitles = {};
   try { oldTitles = JSON.parse(readFileSync("data/titles.json", "utf8")); } catch { /* はじめて */ }
   if (JSON.stringify(oldTitles.users) !== JSON.stringify(titles)) {

@@ -16,6 +16,17 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
     initializeAppCheck(app, { provider: new ReCaptchaV3Provider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
   }
   const auth = A.getAuth(app);
+  // Analytics: measurementId が設定されたときだけ有効化（未設定でもアプリは止めない）
+  let analyticsLog = null;
+  if (config.measurementId) {
+    try {
+      const AN = await import(`${base}/firebase-analytics.js`);
+      if (await AN.isSupported().catch(() => false)) {
+        const an = AN.getAnalytics(app);
+        analyticsLog = (name, params) => { try { AN.logEvent(an, name, params || {}); } catch { /* 計測失敗で止めない */ } };
+      }
+    } catch { /* 計測は任意 */ }
+  }
   auth.languageCode = "ja";
   const db = F.getFirestore(app);
   let profile = null;
@@ -33,6 +44,21 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
 
   return {
     isDemo: false,
+    logEvent(name, params) { if (analyticsLog) analyticsLog(name, params); },
+    // 重要操作の再認証（パスワード方式は入力、Google方式はポップアップ）
+    async reauthenticate(password) {
+      const u = auth.currentUser;
+      if (!u) throw { code: "auth/no-current-user" };
+      const providers = (u.providerData || []).map((x) => x.providerId);
+      if (providers.includes("google.com")) {
+        await A.reauthenticateWithPopup(u, new A.GoogleAuthProvider());
+      } else {
+        if (!password) throw { code: "auth/password-required" };
+        await A.reauthenticateWithCredential(u, A.EmailAuthProvider.credential(u.email, password));
+      }
+      await u.getIdToken(true);
+    },
+    authProviders() { return (auth.currentUser?.providerData || []).map((x) => x.providerId); },
     onAuth(cb) {
       A.onAuthStateChanged(auth, async (u) => {
         profile = u ? await loadProfile(u).catch(() => null) : null;
@@ -203,12 +229,18 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
       const u = auth.currentUser;
       const last = Date.parse(u?.metadata?.lastSignInTime || 0);
       if (!u || Date.now() - last > 5 * 60 * 1000) throw { code: "auth/requires-recent-login" };
-      for (const col of ["photos", "reports", "lotteries", "pulls", "qa"]) {
+      for (const col of ["photos", "reports", "lotteries", "pulls", "qa", "userLotteries"]) {
         const snap = await F.getDocs(F.query(F.collection(db, col), F.where("uid", "==", u.uid)));
         for (const d of snap.docs) {
           if (col === "photos") await this.deletePhoto(d.id); else await F.deleteDoc(d.ref);
         }
       }
+      // 自分の口コミ（写真含む）とお気に入り・公開プロフィールも消す
+      const revs = await F.getDocs(F.query(F.collection(db, "reviews"), F.where("uid", "==", u.uid))).catch(() => ({ docs: [] }));
+      for (const d of revs.docs) await this.deleteReview(d.id).catch(() => {});
+      const favs = await F.getDocs(F.collection(db, "users", u.uid, "favorites")).catch(() => ({ docs: [] }));
+      for (const d of favs.docs) await F.deleteDoc(d.ref).catch(() => {});
+      await F.deleteDoc(F.doc(db, "publicProfiles", u.uid)).catch(() => {});
       await F.deleteDoc(F.doc(db, "pushSubs", u.uid)).catch(() => {});
       await F.deleteDoc(F.doc(db, "users", u.uid));
       profile = null;
@@ -240,6 +272,22 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
       const uid = auth.currentUser.uid;
       const ref = F.doc(F.collection(db, "userLotteries"));
       await F.setDoc(ref, { title: x.title, end: F.Timestamp.fromMillis(x.end), url: x.url, uid, createdAt: F.serverTimestamp() });
+    },
+    async listOfficialLotteries() {
+      const q = F.query(F.collection(db, "officialLotteries"), F.where("end", ">=", F.Timestamp.fromMillis(Date.now() - 864e5)), F.orderBy("end", "asc"), F.limit(300));
+      const snap = await F.getDocs(q);
+      return snap.docs.map((d) => { const x = d.data(); return { id: d.id, name: x.name || x.title || "", url: x.url || "", end: ts(x.end) }; });
+    },
+    // お気に入り（クラウド同期）
+    async listFavorites() {
+      const snap = await F.getDocs(F.collection(db, "users", auth.currentUser.uid, "favorites"));
+      return snap.docs.map((d) => d.id);
+    },
+    async addFavorite(storeId) {
+      await F.setDoc(F.doc(db, "users", auth.currentUser.uid, "favorites", storeId), { createdAt: F.serverTimestamp() });
+    },
+    async removeFavorite(storeId) {
+      await F.deleteDoc(F.doc(db, "users", auth.currentUser.uid, "favorites", storeId));
     },
     // 運営者の管理画面用：直近7日に登録されたみんなの抽選投稿（新しい順）
     async listRecentUserLotteries(days = 7) {
@@ -479,16 +527,19 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
       return snap.docs.map((d) => d.data().data);
     },
     // レビューと写真は同じ書き込みでまとめて送る（片方だけ残らないように）
-    async addReview({ storeId, text, photos }) {
+    async addReview({ storeId, text, photos, ratings }) {
       const uid = auth.currentUser.uid;
-      const ref = F.doc(F.collection(db, "reviews"));
-      const data = { storeId, uid, nickname: profile.nickname, text, photoCount: photos.length, flags: 0, createdAt: F.serverTimestamp() };
+      const ref = F.doc(db, "reviews", `${uid}_${storeId}`); // 1人1店舗1件
+      const data = { storeId, uid, nickname: profile.nickname, text, photoCount: photos.length, flags: 0, createdAt: F.serverTimestamp(), ...(ratings || {}) };
       const b = F.writeBatch(db);
       b.set(F.doc(db, "rateLimits", uid), { lastReview: F.serverTimestamp() }, { merge: true });
       b.set(ref, data);
       photos.forEach((p, i) => b.set(F.doc(db, "reviews", ref.id, "images", String(i)), { data: p }));
       await b.commit();
       return { id: ref.id, ...data, createdAt: Date.now() };
+    },
+    async updateReview(id, { text, ratings }) {
+      await F.updateDoc(F.doc(db, "reviews", id), { text, ...(ratings || {}), updatedAt: F.serverTimestamp() });
     },
     async deleteReview(id) {
       const imgs = await F.getDocs(F.collection(db, "reviews", id, "images"));

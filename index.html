@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://www.google.com https://www.recaptcha.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cyberjapandata.gsi.go.jp; connect-src 'self' https://*.googleapis.com https://nominatim.openstreetmap.org https://overpass-api.de https://overpass.kumi.systems https://raw.githubusercontent.com https://www.google.com https://www.recaptcha.net; frame-src https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.googletagmanager.com https://apis.google.com https://www.google.com https://www.recaptcha.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cyberjapandata.gsi.go.jp; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://*.googleapis.com https://nominatim.openstreetmap.org https://overpass-api.de https://overpass.kumi.systems https://raw.githubusercontent.com https://www.google.com https://www.recaptcha.net; frame-src https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#14213d">
 <meta name="google" content="notranslate">
@@ -27,11 +27,11 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="トレカマップ">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="style.css?v=20261214A">
+<link rel="stylesheet" href="style.css?v=20261215A">
 </head>
 <body>
 <header class="topbar app-bar">
-  <div class="brand"><img class="brand-logo" src="icons/logo-64.png" alt="" width="30" height="30">トレジャーカードマップ</div>
+  <div class="brand"><img class="brand-logo" src="icons/pirate-ship.svg" alt="" width="42" height="32">トレジャーカードマップ<small style="display:block;font-size:.68rem;font-weight:600">海賊たちよ、次の宝物を探しに行こう！</small></div>
   <div class="top-actions"><button id="accountBtn" class="pill" type="button">ログイン</button></div>
 </header>
 <div class="top-stack">
@@ -39,7 +39,7 @@
 
 <div class="filters" role="toolbar" aria-label="絞り込み">
   <button id="gameBtn" class="chip game-chip" type="button">🏴‍☠️ ワンピース ▸</button>
-  <button id="stockListBtn" class="chip stock-list" type="button">📋 在庫リスト</button>
+  <button id="stockListBtn" class="chip stock-list" hidden type="button">📋 在庫リスト</button>
   <button id="hereBtn" class="chip here-chip" type="button">📍 いるお店で報告</button>
   <button id="lotChip" class="chip lot-chip" type="button">🎟 抽選情報</button>
   <button id="newProductBtn" class="chip" type="button">🆕 新商品リスト</button>
@@ -48,10 +48,10 @@
   <select id="placesMode" class="chip-select" aria-label="周辺のお店の表示"><option value="all">🏪 周辺：全部</option><option value="conv">🏪 コンビニだけ</option><option value="off">🙈 未登録をかくす</option></select>
   <button id="hideUnregBtn" class="chip" type="button" aria-pressed="false">🙈 未登録をかくす</button>
   <button class="chip on" data-f="all" type="button">すべて</button>
-  <button class="chip" data-f="stock" type="button">🟦 在庫有り</button>
-  <button class="chip" data-f="today" type="button">🕒 今日の情報</button>
+  <button class="chip" data-f="stock" hidden type="button">🟦 在庫有り</button>
+  <button class="chip" data-f="today" hidden type="button">🕒 今日の情報</button>
   <button class="chip" data-f="fav" type="button">❤️ お気に入り</button>
-  <select id="productFilter" class="chip-select" aria-label="商品で絞り込み"></select>
+  <select id="productFilter" hidden class="chip-select" aria-label="商品で絞り込み"></select>
   <select id="prefFilter" class="chip-select" aria-label="都道府県で絞り込み"><option value="">全国</option></select>
 </div>
 </div>
@@ -121,7 +121,7 @@
 <div id="demoNote" class="demo-note" hidden>デモモード：データはこの端末の中だけに保存されます</div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script type="module" src="app.js?v=20261214A"></script>
+<script type="module" src="app.js?v=20261215A"></script>
 <img id="cornerLogo" class="corner-logo" src="icons/logo-64.png" alt="" width="40" height="40">
 <button id="reloadBtn" class="reload-btn" type="button" aria-label="最新の情報に更新" title="更新">⟳</button>
 </body>

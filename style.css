@@ -589,3 +589,22 @@ html:not([data-theme=light]) .bottom-nav.app-tabs button:active{background:rgba(
 /* ---- フォロワー・フォロー中のボタン（20261213A） ---- */
 .follow-counts{display:flex;gap:8px;margin:8px 0}
 .follow-counts .btn{flex:1}
+
+/* ===== 海賊×宝島デザイン（大型アップデート） ===== */
+:root{--sea:#12b5c9;--navy:#0b2a4a;--flag:#d62828;--sand:#f6ebd2;--gold:#f2b705}
+header{background:linear-gradient(90deg,var(--navy),#0e5a73 55%,var(--sea));color:#fff}
+header h1{color:#fff}
+.member-lock{margin:16px 0;padding:20px 16px;text-align:center;background:linear-gradient(180deg,#fff8e6,var(--sand));border:3px dashed var(--gold);border-radius:18px;color:var(--navy)}
+.member-lock h3{margin:8px 0 6px;font-size:1.15rem}
+.member-lock p{margin:6px 0;line-height:1.6}
+.member-lock .btn{background:var(--flag);color:#fff;font-size:1.05rem;padding:14px 18px;border-radius:999px}
+.lock-art{display:block;margin:4px auto;max-width:60%;height:auto}
+.pin.guest{background:var(--navy);border-color:var(--gold)}
+.pin.guest .pin-chest{font-size:15px}
+.rating-line{color:#b8860b;font-weight:600;margin:4px 0}
+.rating-avg{font-weight:700;color:var(--navy)}
+.voyage-card{position:relative;border:3px solid var(--gold);border-radius:16px;overflow:hidden;background:var(--sand)}
+.voyage-bg{width:100%;height:auto;display:block;opacity:.9}
+.login-art{width:min(320px,85%);height:auto;display:block;margin:0 auto}
+body.guest #stockStrip,body.guest #lotBanner{display:none!important}
+@media (max-width:480px){.member-lock .btn{width:100%}}
