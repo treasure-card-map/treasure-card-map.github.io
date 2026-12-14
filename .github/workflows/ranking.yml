@@ -24,8 +24,8 @@ jobs:
         with:
           node-version: 20
       - name: ランキングを集計
-      env:
-      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: node scripts/ranking.mjs
       - name: 変わっていたら保存
         run: |
