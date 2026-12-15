@@ -240,7 +240,9 @@ await t("フォロー一覧は会員なら見られる", assertSucceeds(getDocs(
 const review = (db, id, over = {}, photos = {}) => {
   const b = writeBatch(db);
   b.set(doc(db, "rateLimits", "bob"), { lastReview: serverTimestamp() }, { merge: true });
-  b.set(doc(db, "reviews", id), { storeId: "s1", uid: "bob", nickname: "ボブ", text: "棚に並んでいました", photoCount: 0, flags: 0, createdAt: serverTimestamp(), ratingOverall: 5, ratingEase: 4, ...over });
+  const data = { storeId: "s1", uid: "bob", nickname: "ボブ", text: "棚に並んでいました", photoCount: 0, flags: 0, createdAt: serverTimestamp(), ratingOverall: 5, ratingEase: 4, ...over };
+  for (const k of Object.keys(data)) if (data[k] === undefined) delete data[k]; // undefinedはクライアントが例外を投げるため、項目なしとして送る
+  b.set(doc(db, "reviews", id), data);
   for (const [n, d] of Object.entries(photos)) b.set(doc(db, "reviews", id, "images", n), { data: d });
   return b.commit();
 };
