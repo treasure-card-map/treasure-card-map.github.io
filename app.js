@@ -918,13 +918,25 @@ function setPosterIcon(frame, icon) {
   if (!icon) return;
   frame.replaceChildren(icon.startsWith("data:image/") ? el("img", { src: icon, alt: "" }) : el("span", { class: "w-emoji", text: icon }));
 }
+// ---------- マイページの部品（アイコン・題名・説明・矢印／スイッチ） ----------
+function mpRow(icon, title, sub, onclick, color = "blue", toggle) {
+  const right = toggle === undefined ? el("span", { class: "mp-chev", text: "›" })
+    : el("span", { class: "mp-switch" + (toggle ? " on" : ""), role: "switch", "aria-checked": toggle ? "true" : "false" });
+  return el("button", { class: "mp-row", type: "button", onclick },
+    el("span", { class: `mp-ic ${color}`, text: icon }),
+    el("span", { class: "mp-body" }, el("b", { text: title }), sub ? el("small", { text: sub }) : null),
+    right);
+}
+function mpGroup(title, ...rows) {
+  return el("section", { class: "mp-group" }, el("h3", { class: "mp-group-h", text: title }), el("div", { class: "mp-list" }, ...rows));
+}
 async function openAccount() {
   if (!S.user || !S.user.emailVerified || !S.user.nickname) return void ready();
   const stat = el("div", { class: "stat" }, el("div", {}, el("b", { text: "…" }), "報告"), el("div", {}, el("b", { text: "…" }), "もらった👍"), el("div", {}, el("b", { text: "…" }), "開拓"));
-  const nick = el("button", { class: "btn ghost", type: "button", text: "ニックネームを変える" });
-  const out = el("button", { class: "btn ghost", type: "button", text: "ログアウト" });
-  const del = el("button", { class: "btn ghost danger", type: "button", text: "アカウントを削除" });
-  nick.onclick = () => openNickname(openAccount);
+  const nick = mpRow("🏷", "ニックネームを変える", "地図に出る名前", null, "blue");
+  const out = el("button", { class: "mp-text-btn", type: "button", text: "ログアウト" });
+  const del = el("button", { class: "mp-text-btn danger", type: "button", text: "アカウントを削除" });
+  nick.addEventListener("click", () => openNickname(openAccount));
   out.onclick = busy(out, async () => { await S.backend.signOut(); closeSheet(); toast("ログアウトしました"); });
   del.onclick = openDeleteAccount;
   const titleLine = el("p", { class: "title-line", text: "" });
@@ -933,7 +945,9 @@ async function openAccount() {
   const ptBar = el("div", { class: "pt-bar", role: "progressbar", "aria-label": "次の称号までの進み具合" }, ptFill);
   const ptNext = el("p", { class: "pt-next", text: "" });
   const badgeBox = el("div", { class: "badges" });
-  const shareLine = el("button", { class: "btn ghost", type: "button", text: "📸 インスタでシェア", onclick: () => openInstaShare(openAccount) });
+  const shareSub = el("span", { class: "mp-cta-sub", text: "1日後に+100pt" });
+  const shareLine = el("button", { class: "mp-cta insta", type: "button", onclick: () => openInstaShare(openAccount) },
+    el("span", { class: "mp-cta-ic", text: "📸" }), el("span", { class: "mp-cta-t", text: "インスタでシェア" }), shareSub);
   const acc = voyageCard(S.user.nickname);
   const profText = el("p", { class: "note", text: "" });
   const followersBtn = el("button", { class: "btn sec", type: "button", text: "フォロワー …人", onclick: () => openFollowList("followers") });
@@ -944,18 +958,30 @@ async function openAccount() {
     ...TITLES.map((t, i) => el("div", { class: "title-row" + (myTitle()?.name === t.name ? " now" : "") },
       el("span", { text: `${t.icon} ${t.name}` }),
       el("span", { class: "title-pt", text: `${t.pt.toLocaleString("ja-JP")}pt〜${i + 1 < TITLES.length ? (TITLES[i + 1].pt - 1).toLocaleString("ja-JP") + "pt" : ""}` }))));
-  openSheet(el("h2", { text: "📖 マイページ（航海日誌）" }), el("img", { class: "lock-art", src: "icons/pirate-compass.svg", alt: "", width: 72, height: 72 }), acc.poster, followLine, profText, titleLine, ptBig, ptBar, ptNext, titleTable, el("p", { class: "sub", text: "報告1回＝10pt、👍1つ＝5pt、開拓1店＝20pt、招待1人＝30pt（通算5レビュー以上の人が紹介すると＋100pt）、ミッション1つ＝5pt、インスタでシェア＝100ポイント（1回・1日後）" }), stat, shareLine,
+  openSheet(el("h2", { text: "📖 マイページ（航海日誌）" }), el("img", { class: "lock-art", src: "icons/pirate-compass.svg", alt: "", width: 72, height: 72 }), acc.poster, followLine, profText, titleLine, ptBig, ptBar, ptNext, titleTable, el("p", { class: "sub", text: "報告1回＝10pt、👍1つ＝5pt、開拓1店＝20pt、招待1人＝30pt（通算5レビュー以上の人が紹介すると＋100pt）、ミッション1つ＝5pt、インスタでシェア＝100ポイント（1回・1日後）" }), stat,
     el("h3", { class: "mini-h", text: "🎖 バッジ" }), badgeBox,
-    el("button", { class: "btn sec", type: "button", text: welcomeSeen() ? "💌 運営からのメッセージ・改善点を送る" : "💌 運営からのメッセージ（未読 1）", onclick: openWelcome }),
-    el("button", { class: "btn sec", type: "button", text: "🎁 友だちを招待（30pt）", onclick: openInvite }),
-    el("button", { class: "btn ghost", type: "button", text: "✏️ アイコンと自己紹介を変える", onclick: openProfileEdit }),
-    el("button", { class: "btn ghost", type: "button", text: "📲 ホーム画面に追加", onclick: addToHome }),
-    el("button", { class: "btn ghost", type: "button", text: nearAlertOn() ? "📍 近くの在庫のお知らせ：ON（タップでOFF）" : "📍 近くの在庫のお知らせ：OFF（タップでON）", onclick: toggleNearAlert }), nick, out,
-    el("button", { class: "btn ghost", type: "button", text: "❤️ お気に入り店舗", onclick: openFavorites }),
-    el("button", { class: "btn ghost", type: "button", text: "🗂 自分の口コミ履歴", onclick: () => openUserPage(S.user.uid) }),
-    el("button", { class: "btn ghost", type: "button", text: "🏆 月間ランキング・表彰", onclick: openRanking }),
-    el("button", { class: "btn ghost", type: "button", text: "🏴 開拓者ランキング", onclick: openPioneers }),
-    S.isAdmin ? el("button", { class: "btn sec admin", type: "button", text: "🛠 運営者の管理画面", onclick: openAdmin }) : null, aboutLink(), del,
+    // ポイントがもらえる2つ（目立つカード）
+    el("div", { class: "mp-cta-grid" },
+      el("button", { class: "mp-cta invite", type: "button", onclick: openInvite },
+        el("span", { class: "mp-cta-ic", text: "🎁" }), el("span", { class: "mp-cta-t", text: "友だちを招待" }), el("span", { class: "mp-cta-sub", text: "1人ごとに+30pt" })),
+      shareLine),
+    // 運営からのメッセージ（未読があれば赤い印）
+    el("button", { class: "mp-msg" + (welcomeSeen() ? "" : " unread"), type: "button", onclick: openWelcome },
+      el("span", { class: "mp-ic red", text: "💌" }),
+      el("span", { class: "mp-body" }, el("b", { text: "運営からのメッセージ" }), el("small", { text: welcomeSeen() ? "改善してほしい点もここから送れます" : "新しいメッセージが届いています" })),
+      welcomeSeen() ? el("span", { class: "mp-chev", text: "›" }) : el("span", { class: "mp-dot", text: "1" })),
+    mpGroup("📚 あなたの記録",
+      mpRow("❤️", "お気に入り店舗", "よく行くお店をすぐ開ける", openFavorites, "red"),
+      mpRow("🗂", "自分の口コミ履歴", "これまでの報告を見る", () => openUserPage(S.user.uid), "blue"),
+      mpRow("🏆", "月間ランキング・表彰", "今月の順位をチェック", openRanking, "gold"),
+      mpRow("🏴", "開拓者ランキング", "最初にお店を登録した人", openPioneers, "green")),
+    mpGroup("⚙️ プロフィール・設定",
+      mpRow("✏️", "アイコンと自己紹介", "手配書の写真と紹介文", openProfileEdit, "gold"),
+      nick,
+      mpRow("📍", "近くの在庫のお知らせ", "画面を開いている間お知らせ", toggleNearAlert, "green", nearAlertOn()),
+      mpRow("📲", "ホーム画面に追加", "アプリのようにすぐ開ける", addToHome, "blue")),
+    S.isAdmin ? mpGroup("🛠 運営者", mpRow("🛠", "運営者の管理画面", "", openAdmin, "gold")) : null,
+    el("div", { class: "mp-footer" }, aboutLink("ℹ️ このアプリについて・規約"), out, del),
     el("details", { class: "hall" }, el("summary", { class: "small", text: "あなたのユーザーID（運営者の設定に使います）" }),
       el("p", { class: "small", style: "user-select:all;word-break:break-all", text: S.backend.isDemo ? "me" : S.user.uid })));
   // 自分のフォロワー数・フォロー中の数
@@ -973,9 +999,9 @@ async function openAccount() {
     let shareAt = 0;
     try { shareAt = await S.backend.myShare(); } catch { /* 読めなくても続ける */ }
     const pt = st.reports * 10 + st.likes * 5 + pioneered * PIONEER_PT + shareBonus(shareAt);
-    shareLine.textContent = !shareAt ? `📸 インスタでシェアすると、1日後に${SHARE_PT}ポイント（1回だけ）`
-      : shareBonus(shareAt) ? `📸 シェアボーナス ${SHARE_PT}pt 受け取りずみ`
-      : `📸 シェアボーナス：あと${Math.ceil((SHARE_WAIT_MS - (Date.now() - shareAt)) / 3600e3)}時間で${SHARE_PT}pt`;
+    shareSub.textContent = !shareAt ? `1日後に+${SHARE_PT}pt`
+      : shareBonus(shareAt) ? `+${SHARE_PT}pt 受け取りずみ✓`
+      : `あと${Math.ceil((SHARE_WAIT_MS - (Date.now() - shareAt)) / 3600e3)}時間で+${SHARE_PT}pt`;
     saveMyTitle(pt);
     const t = titleFor(pt);
     titleLine.textContent = t.next ? `${t.icon} ${t.name}（次の「${t.next.name}」まであと${t.next.pt - pt}pt）` : `${t.icon} ${t.name}`;
