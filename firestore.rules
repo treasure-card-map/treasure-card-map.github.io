@@ -53,14 +53,23 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
+      // 任意の登録項目（性別・年齢区分・都道府県）。「答えない」ならnone
+      function profileOk(d) {
+        return (!('gender' in d) || d.gender in ['male', 'female', 'other', 'none'])
+          && (!('ageGroup' in d) || d.ageGroup in ['10s', '20s', '30s', '40s', '50s', '60plus', 'none'])
+          && (!('prefecture' in d) || d.prefecture == 'none' || (d.prefecture is string && d.prefecture.size() >= 2 && d.prefecture.size() <= 4));
+      }
       allow read: if isMe(uid) || isAdmin();
       allow create: if verified() && isMe(uid)
-        && exactKeys(request.resource.data, ['nickname', 'createdAt'])
+        && request.resource.data.keys().hasAll(['nickname', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['nickname', 'createdAt', 'gender', 'ageGroup', 'prefecture'])
         && str(request.resource.data.nickname, 1, 20) && okNick(request.resource.data.nickname)
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        && profileOk(request.resource.data);
       allow update: if verified() && isMe(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nickname'])
-        && str(request.resource.data.nickname, 1, 20) && okNick(request.resource.data.nickname);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nickname', 'gender', 'ageGroup', 'prefecture'])
+        && str(request.resource.data.nickname, 1, 20) && okNick(request.resource.data.nickname)
+        && profileOk(request.resource.data);
       // アカウント削除のときだけ、自分のニックネームを消せる
       allow delete: if isMe(uid);
 

@@ -91,11 +91,11 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
     async signOut() {
       await A.signOut(auth);
     },
-    async setNickname(nickname) {
+    async setNickname(nickname, extra = {}) {
       const ref = F.doc(db, "users", auth.currentUser.uid);
-      if (profile) await F.updateDoc(ref, { nickname });
-      else await F.setDoc(ref, { nickname, createdAt: F.serverTimestamp() });
-      profile = { ...(profile || {}), nickname };
+      if (profile) await F.updateDoc(ref, { nickname, ...extra });
+      else await F.setDoc(ref, { nickname, createdAt: F.serverTimestamp(), ...extra });
+      profile = { ...(profile || {}), nickname, ...extra };
     },
     async listStores() {
       const snap = await F.getDocs(F.query(F.collection(db, "stores"), F.limit(5000)));
@@ -302,7 +302,7 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
     // 運営者の管理画面用：新しく登録した人の一覧（ニックネームと登録日だけ。メールなどは出さない）
     async listRecentUsers(limit = 50) {
       const snap = await F.getDocs(F.query(F.collection(db, "users"), F.orderBy("createdAt", "desc"), F.limit(limit)));
-      return snap.docs.map((d) => { const x = d.data(); return { uid: d.id, nickname: x.nickname || "", createdAt: ts(x.createdAt) }; });
+      return snap.docs.map((d) => { const x = d.data(); return { uid: d.id, nickname: x.nickname || "", createdAt: ts(x.createdAt), gender: x.gender || "", ageGroup: x.ageGroup || "", prefecture: x.prefecture || "" }; });
     },
     async getMyProfile() {
       const snap = await F.getDoc(F.doc(db, "publicProfiles", auth.currentUser.uid));

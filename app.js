@@ -750,8 +750,19 @@ function openVerify() {
     el("p", { class: "sub", text: "なりすまし防止のため、確認メールのリンクを押した人だけ投稿できます。迷惑メールフォルダも見てね。" }),
     done, again, out);
 }
+// 初回登録の任意項目（すべて「答えない」を選べる）
+const GENDER_OPTS = [["none", "答えない"], ["male", "男性"], ["female", "女性"], ["other", "その他"]];
+const AGE_OPTS = [["none", "答えない"], ["10s", "10代"], ["20s", "20代"], ["30s", "30代"], ["40s", "40代"], ["50s", "50代"], ["60plus", "60代以上"]];
+const PREF_OPTS = [["none", "答えない"], ...PREFS.map((p) => [p, p])];
+const optLabel = (opts, v) => (opts.find((o) => o[0] === v) || [])[1] || "";
 function openNickname(after) {
+  const firstTime = !S.user?.nickname;
   const input = el("input", { type: "text", maxLength: 20, placeholder: "例：お宝ハンター", value: S.user?.nickname || "" });
+  const mkSel = (opts, label) => el("select", { class: "range-sel", "aria-label": label },
+    ...opts.map(([v, t]) => el("option", { value: v, text: t })));
+  const genderSel = mkSel(GENDER_OPTS, "性別");
+  const ageSel = mkSel(AGE_OPTS, "年齢");
+  const prefSel = mkSel(PREF_OPTS, "利用する都道府県");
   const save = el("button", { class: "btn", type: "button", text: "決定" });
   save.onclick = busy(save, async () => {
     const n = clean(input.value, 20);
@@ -759,16 +770,21 @@ function openNickname(after) {
     if (/@/.test(n)) return toast("記号の @ は使えません");
     if (textProblem(n)) return toast(textProblem(n));
     if (NICK_NG.test(n)) return toast("運営・公式とまちがえやすい名前は使えません");
-    const firstTime = !S.user?.nickname;
-    await S.backend.setNickname(n);
+    const extra = firstTime ? { gender: genderSel.value, ageGroup: ageSel.value, prefecture: prefSel.value } : {};
+    await S.backend.setNickname(n, extra);
     S.user = { ...S.user, nickname: n };
     if (firstTime) { claimInviteOnce(); logEvent("signup_complete"); syncFavorites(); }
     updateAccountBtn(); toast("ニックネームを保存しました");
     after ? after() : closeSheet();
     if (firstTime) maybeWelcome();
   });
+  const extraNodes = firstTime ? [
+    el("p", { class: "sub", text: "次の3つは任意です。「答えない」を選べます。運営者だけが見られ、ほかの人には表示しません。" }),
+    el("label", { text: "性別" }), genderSel,
+    el("label", { text: "年齢" }), ageSel,
+    el("label", { text: "利用する都道府県" }), prefSel] : [];
   openSheet(el("h2", { text: "ニックネーム" }), el("p", { class: "sub", text: "報告といっしょに表示されます（20文字まで）。本名はやめておこう。" }),
-    el("label", { text: "ニックネーム" }), input, save);
+    el("label", { text: "ニックネーム" }), input, ...extraNodes, save);
 }
 // 好きな冒険スタイル（オリジナル表現。以前の保存値がある場合は「その他」としてそのまま保持）
 const PROFILE_CHARS = ["宝探し名人", "地図を読むのが好き", "コンビニ巡り派", "書店巡り派", "家電量販店巡り派", "シングルカード収集家", "BOX開封派", "抽選ハンター", "のんびり航海派", "スピード重視派"];
@@ -1793,7 +1809,7 @@ async function openAdmin(skipReauth = false) {
   const userRows = users.map((u) => el("div", { class: "report" },
     // 名前をタップすると、その人のプロフィール（フォロー・レビュー）を開く
     el("button", { class: "btn sec", type: "button", text: u.nickname || "（ニックネームなし）", onclick: () => openUserPage(u.uid, u.nickname || "") }),
-    el("div", { class: "meta", text: u.createdAt ? `登録：${new Date(u.createdAt).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : "" })));
+    el("div", { class: "meta", text: [u.createdAt ? `登録：${new Date(u.createdAt).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : "", u.prefecture && u.prefecture !== "none" ? `📍${u.prefecture}` : "", u.ageGroup && u.ageGroup !== "none" ? optLabel(AGE_OPTS, u.ageGroup) : "", u.gender && u.gender !== "none" ? optLabel(GENDER_OPTS, u.gender) : ""].filter(Boolean).join("・") })));
   // みんなの抽選投稿（直近7日・登録者名つき・運営者だけ）
   let recent = [];
   try { recent = await S.backend.listRecentUserLotteries(7); } catch (e) { console.warn(e); }
@@ -4076,7 +4092,7 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261215D");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261216A");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
     const { createDemoBackend } = await import("./backend-demo.js?v=20261215B");
