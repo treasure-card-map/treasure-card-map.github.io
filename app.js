@@ -902,6 +902,9 @@ function openProfileEdit() {
 function voyageCard(name) {
   const frame = el("div", { class: "w-frame" }, el("img", { src: "icons/straw-hat.svg", alt: "" }));
   const wName = el("div", { class: "w-name", text: name || "名無し" });
+  // 名前が長いときは、文字を小さくして枠の中に収める（最小でも約3.5%の大きさ）
+  const nameLen = [...(name || "名無し")].length;
+  wName.style.fontSize = `${Math.max(3.5, Math.min(9, 68 / nameLen)).toFixed(2)}cqw`;
   const wBounty = el("div", { class: "w-bounty", text: "฿ …-" });
   const poster = el("div", { class: "voyage-card wanted-poster", role: "img", "aria-label": `${name || "名無し"}の手配書風プロフィール` },
     frame, wName, wBounty);
