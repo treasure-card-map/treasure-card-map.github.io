@@ -3095,15 +3095,14 @@ async function showLotteryNews() {
   b.hidden = false;
 }
 
-// ---------- 発売日カウントダウン（地図の上の小さいボタン） ----------
+// ---------- 新商品ボタンに、次の発売日を書く（「🆕 新商品リスト」のボタン） ----------
 async function showCountdown() {
   const next = (await loadReleases()).map((x) => ({ ...x, d: daysUntil(x.date) })).filter((x) => x.d >= 0).sort((a, b) => a.d - b.d)[0];
-  const c = $("#countdownChip");
-  if (!next || !c) return;
-  c.textContent = next.d === 0 ? `🎉 今日発売：${next.code || next.name}` : `⏳ ${next.code || next.name}まであと${next.d}日`;
-  c.title = next.name;
-  c.hidden = false;
-  c.onclick = openCalendar;
+  const b = $("#newProductBtn");
+  if (!next || !b) return;
+  const md = next.date.slice(5).replace("-", "/");
+  b.textContent = next.d === 0 ? `🆕 今日発売：${next.code || next.name}` : `🆕 ${next.code || next.name} ${md}発売（あと${next.d}日）`;
+  b.title = next.name;
 }
 
 // ---------- 友だち招待（招待した人・された人の両方に30pt） ----------
