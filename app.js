@@ -759,7 +759,6 @@ function openNickname(after) {
 }
 // 好きな冒険スタイル（オリジナル表現。以前の保存値がある場合は「その他」としてそのまま保持）
 const PROFILE_CHARS = ["宝探し名人", "地図を読むのが好き", "コンビニ巡り派", "書店巡り派", "家電量販店巡り派", "シングルカード収集家", "BOX開封派", "抽選ハンター", "のんびり航海派", "スピード重視派"];
-const PROFILE_ICONS = ["🏴‍☠️", "🍖", "🗺️", "⚓", "🧭", "🦌", "⚔️", "🎯", "🐋", "🔥", "🌊", "💎", "👑", "🌸", "🐱", "🐹", "🍀", "⭐"];
 // 写真を、まん中で切り取って240×240の画像にする（無料のまま保存できる大きさ）
 async function photoToIcon(file) {
   const url = URL.createObjectURL(file);
@@ -858,21 +857,16 @@ function addToHome() {
 function openProfileEdit() {
   if (!ready()) return;
   let icon = "";
-  const grid = el("div", { class: "icon-grid" });
   const preview = el("div", { class: "icon-now" });
   const isPhoto = (v) => v && v.startsWith("data:image/");
   const showPreview = () => {
     preview.replaceChildren(isPhoto(icon) ? el("img", { class: "icon-photo", src: icon, alt: "選んだ写真" }) : el("span", { class: "icon-emoji", text: icon || "未選択" }));
   };
-  const paint = () => {
-    grid.replaceChildren(...PROFILE_ICONS.map((e) => el("button", { type: "button", class: "icon-pick" + (e === icon ? " on" : ""), text: e,
-      onclick: () => { icon = e; paint(); showPreview(); } })));
-  };
   const file = el("input", { type: "file", accept: "image/*" });
   file.onchange = async () => {
     const f = file.files && file.files[0];
     if (!f) return;
-    try { icon = await photoToIcon(f); paint(); showPreview(); }
+    try { icon = await photoToIcon(f); showPreview(); }
     catch (e) { console.warn(e); msg.textContent = "写真を読み込めませんでした。別の写真で試してください。"; }
   };
   const bio = el("input", { type: "text", maxlength: "60", placeholder: "例：週末に地元の店を回っています" });
@@ -892,12 +886,11 @@ function openProfileEdit() {
     try { await S.backend.saveMyProfile({ icon, bio: b, character: ch }); S.myIcon = icon; updateAccountBtn(); toast("保存しました"); openAccount(); }
     catch (e) { console.warn(e); save.disabled = false; msg.textContent = `保存できませんでした（${String(e?.code || e?.message || "不明").slice(0, 60)}）`; }
   } });
-  S.backend.getMyProfile().then((p) => { icon = p.icon || ""; bio.value = p.bio || ""; const pc = p.character || ""; if (PROFILE_CHARS.includes(pc)) { charSel.value = pc; } else if (pc) { charSel.value = "__other"; charOther.value = pc; charOther.hidden = false; } paint(); showPreview(); }).catch(() => { paint(); showPreview(); });
+  S.backend.getMyProfile().then((p) => { icon = p.icon || ""; bio.value = p.bio || ""; const pc = p.character || ""; if (PROFILE_CHARS.includes(pc)) { charSel.value = pc; } else if (pc) { charSel.value = "__other"; charOther.value = pc; charOther.hidden = false; } showPreview(); }).catch(() => { showPreview(); });
   openSheet(el("h2", { text: "アイコンと自己紹介" }),
-    el("p", { class: "sub", text: "写真フォルダの写真を使うか、下の絵から選んでください。自己紹介は60文字まで。" }),
+    el("p", { class: "sub", text: "写真フォルダの写真をアイコンにできます。自己紹介は60文字まで。" }),
     el("label", { text: "今のアイコン" }), preview,
     el("label", { text: "写真フォルダから選ぶ" }), file,
-    el("label", { text: "絵から選ぶ" }), grid,
     el("label", { text: "好きな冒険スタイル" }), charSel, charOther,
     el("label", { text: "自己紹介" }), bio, msg, save,
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openAccount }));
