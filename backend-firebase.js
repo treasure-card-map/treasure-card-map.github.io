@@ -577,6 +577,11 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
       const snap = await F.getDocs(F.query(F.collection(db, "follows"), F.where("followee", "==", uid), F.limit(500)));
       return snap.docs.map((d) => ({ uid: d.data().follower, nickname: d.data().followerNickname || "名無し" }));
     },
+    // 運営者の確認用：その人がフォローしている人の一覧
+    async listFollowingOf(uid) {
+      const snap = await F.getDocs(F.query(F.collection(db, "follows"), F.where("follower", "==", uid), F.limit(500)));
+      return snap.docs.map((d) => ({ uid: d.data().followee, nickname: d.data().followeeNickname || "名無し" }));
+    },
     async followCounts(uid) {
       const [a, b] = await Promise.all([
         F.getCountFromServer(F.query(F.collection(db, "follows"), F.where("followee", "==", uid))),

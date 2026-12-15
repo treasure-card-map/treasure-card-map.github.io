@@ -1648,9 +1648,16 @@ async function openUserPage(uid, nickname = "") {
     count.textContent = `フォロワー ${c.followers}人・フォロー中 ${c.following}人`;
   });
   const folList = el("div");
+  // 運営者だけ：その人がフォローしている人の一覧
+  const folingBox = el("div");
   const revBox = el("div", { class: "reviews" }, el("p", { class: "small", text: "読み込み中…" }));
   openSheet(el("h2", { text: mine ? "🗂 自分の航海日誌・レビュー履歴" : "👤 航海日誌（プロフィール）" }),
-    poster, count, bio, folBtn, folList, el("h3", { class: "mini-h", text: mine ? "⭐ 書いたレビュー" : "⭐ レビュー" }), revBox);
+    poster, count, bio, folBtn, folList, ...(S.isAdmin && !mine ? [folingBox] : []), el("h3", { class: "mini-h", text: mine ? "⭐ 書いたレビュー" : "⭐ レビュー" }), revBox);
+  if (S.isAdmin && !mine) {
+    S.backend.listFollowingOf(uid).then((ing) => folingBox.replaceChildren(ing.length
+      ? el("details", { class: "hall" }, el("summary", { text: `フォロー中を見る（${ing.length}人）` }), el("p", { class: "small", text: ing.map((x) => x.nickname).join("、") }))
+      : el("p", { class: "small", text: "フォロー中の人はいません" }))).catch(() => folingBox.replaceChildren(el("p", { class: "small", text: "読めませんでした" })));
+  }
   try {
     const [p, c, fl, rs, st] = await Promise.all([
       S.backend.getPublicProfileOf(uid), S.backend.followCounts(uid), S.backend.listFollowers(uid), S.backend.listUserReviews(uid), S.backend.publicStats(uid),
@@ -1740,7 +1747,8 @@ async function openAdmin(skipReauth = false) {
   let users = [];
   try { users = await S.backend.listRecentUsers(50); } catch (e) { console.warn(e); }
   const userRows = users.map((u) => el("div", { class: "report" },
-    el("b", { text: u.nickname || "（ニックネームなし）" }),
+    // 名前をタップすると、その人のプロフィール（フォロー・レビュー）を開く
+    el("button", { class: "btn sec", type: "button", text: u.nickname || "（ニックネームなし）", onclick: () => openUserPage(u.uid, u.nickname || "") }),
     el("div", { class: "meta", text: u.createdAt ? `登録：${new Date(u.createdAt).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : "" })));
   // みんなの抽選投稿（直近7日・登録者名つき・運営者だけ）
   let recent = [];
@@ -4002,7 +4010,7 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261215B");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261215C");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
     const { createDemoBackend } = await import("./backend-demo.js?v=20261215B");
