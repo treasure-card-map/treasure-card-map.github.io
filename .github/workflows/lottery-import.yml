@@ -1,0 +1,25 @@
+name: 公式抽選をFirestoreへ移行する
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/lottery-import.yml"
+permissions:
+  contents: read
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: data/today-lottery.json を officialLotteries へ移行
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node scripts/official-lottery.mjs import-json
+      - name: 締切が過ぎた分を削除
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node scripts/official-lottery.mjs prune
