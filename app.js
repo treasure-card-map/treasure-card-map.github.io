@@ -190,8 +190,6 @@ function applyMemberUi() {
   document.body.classList.toggle("guest", !m);
   document.querySelectorAll('.chip[data-f="stock"], .chip[data-f="today"]').forEach((b) => { b.hidden = !m; });
   const sl = document.querySelector("#stockListBtn"); if (sl) sl.hidden = !m;
-  const mb = document.querySelector("#mutualBtn"); if (mb) mb.hidden = !m;
-  if (!m) S.mutualOnly = false;
   const pf = document.querySelector("#productFilter"); if (pf) pf.hidden = !m;
   if (!m) {
     if (S.filter === "stock" || S.filter === "today") S.filter = "all";
@@ -218,8 +216,6 @@ async function syncFavorites() {
 export function latestFor(reports, storeId, product) {
   for (const r of reports) {
     if (r.storeId !== storeId || (r.flags || 0) >= HIDE_FLAGS) continue;
-    // 「相互の報告だけ」がオンのときは、相互フォローの人（と自分）の報告だけを使う
-    if (S.mutualOnly && r.uid !== S.user?.uid && !S.mutualCache?.set?.has(r.uid)) continue;
     if (!inGame(r.product) || (product && r.product !== product)) continue;
     return r;
   }
@@ -1463,19 +1459,6 @@ async function mutualIds(force = false) {
   const set = new Set(fol.map((x) => x.uid).filter((u) => have.has(u)));
   S.mutualCache = { uid: me, at: Date.now(), set };
   return set;
-}
-// 地図の「🤝 相互の報告だけ」を切り替える
-async function toggleMutualOnly() {
-  const btn = $("#mutualBtn");
-  if (S.mutualOnly) S.mutualOnly = false;
-  else {
-    try { await mutualIds(true); } catch { return toast("相互フォローを読めませんでした。少し待ってからもう一度ためしてね"); }
-    S.mutualOnly = true;
-    if (!S.mutualCache.set.size) toast("まだ相互フォローの人がいません");
-  }
-  btn.setAttribute("aria-pressed", String(S.mutualOnly));
-  btn.classList.toggle("on", S.mutualOnly);
-  render();
 }
 async function openFollowList(kind) {
   const uid = S.user?.uid;
@@ -3101,7 +3084,7 @@ async function showCountdown() {
   const b = $("#newProductBtn");
   if (!next || !b) return;
   const md = next.date.slice(5).replace("-", "/");
-  b.textContent = next.d === 0 ? `🆕 今日発売：${next.code || next.name}` : `🆕 ${next.code || next.name} ${md}発売（あと${next.d}日）`;
+  b.textContent = next.d === 0 ? `🆕 今日発売：${next.code || next.name}` : `🆕 ${next.code || next.name} 発売日 ${md}（あと${next.d}日）`;
   b.title = next.name;
 }
 
@@ -4085,7 +4068,6 @@ async function main() {
   $("#addStoreBtn").onclick = openAddStore;
   $("#feedBtn").onclick = openFeed;
   $("#stockListBtn").onclick = openNearby;
-  $("#mutualBtn").onclick = toggleMutualOnly;
   $("#hereBtn").onclick = openHere;
   $("#lotChip").onclick = openLotteries;
   $("#newProductBtn").onclick = openCalendar;
