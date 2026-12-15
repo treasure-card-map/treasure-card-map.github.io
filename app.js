@@ -902,7 +902,7 @@ function openProfileEdit() {
 function voyageCard(name) {
   const frame = el("div", { class: "w-frame" }, el("img", { src: "icons/straw-hat.svg", alt: "" }));
   const wName = el("div", { class: "w-name", text: name || "名無し" });
-  const wBounty = el("div", { class: "w-bounty", text: "… ベリー" });
+  const wBounty = el("div", { class: "w-bounty", text: "฿ …-" });
   const poster = el("div", { class: "voyage-card wanted-poster", role: "img", "aria-label": `${name || "名無し"}の手配書風プロフィール` },
     el("div", { class: "w-title", text: "WANTED" }),
     frame,
@@ -979,7 +979,7 @@ async function openAccount() {
     const t = titleFor(pt);
     titleLine.textContent = t.next ? `${t.icon} ${t.name}（次の「${t.next.name}」まであと${t.next.pt - pt}pt）` : `${t.icon} ${t.name}`;
     ptBig.textContent = `貢献ポイント ${pt} pt`;
-    acc.wBounty.textContent = `${pt.toLocaleString("ja-JP")} ベリー`;
+    acc.wBounty.textContent = `฿ ${pt.toLocaleString("ja-JP")}-`;
     const pct = t.next ? Math.max(0, Math.min(100, ((pt - t.pt) / (t.next.pt - t.pt)) * 100)) : 100;
     ptFill.style.width = `${Math.round(pct)}%`;
     ptBar.setAttribute("aria-valuenow", String(Math.round(pct)));
@@ -1632,7 +1632,7 @@ async function openUserPage(uid, nickname = "") {
     let bonus = 0;
     if (mine) { try { bonus = shareBonus(await S.backend.myShare()); } catch { /* 読めなくても続ける */ } }
     const berry = st.reports * 10 + st.likes * 5 + st.pioneered * PIONEER_PT + bonus;
-    wBounty.textContent = `${berry.toLocaleString("ja-JP")} ベリー`;
+    wBounty.textContent = `฿ ${berry.toLocaleString("ja-JP")}-`;
     bio.textContent = [p.character ? `好きな冒険スタイル：${p.character}` : "", p.bio || ""].filter(Boolean).join("\n");
     count.textContent = `フォロワー ${c.followers}人・フォロー中 ${c.following}人`;
     folList.replaceChildren(fl.length
