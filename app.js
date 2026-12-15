@@ -190,6 +190,8 @@ function applyMemberUi() {
   document.body.classList.toggle("guest", !m);
   document.querySelectorAll('.chip[data-f="stock"], .chip[data-f="today"]').forEach((b) => { b.hidden = !m; });
   const sl = document.querySelector("#stockListBtn"); if (sl) sl.hidden = !m;
+  const mb = document.querySelector("#mutualBtn"); if (mb) mb.hidden = !m;
+  if (!m) S.mutualOnly = false;
   const pf = document.querySelector("#productFilter"); if (pf) pf.hidden = !m;
   if (!m) {
     if (S.filter === "stock" || S.filter === "today") S.filter = "all";
@@ -216,6 +218,8 @@ async function syncFavorites() {
 export function latestFor(reports, storeId, product) {
   for (const r of reports) {
     if (r.storeId !== storeId || (r.flags || 0) >= HIDE_FLAGS) continue;
+    // 「相互の報告だけ」がオンのときは、相互フォローの人（と自分）の報告だけを使う
+    if (S.mutualOnly && r.uid !== S.user?.uid && !S.mutualCache?.set?.has(r.uid)) continue;
     if (!inGame(r.product) || (product && r.product !== product)) continue;
     return r;
   }
@@ -1431,6 +1435,30 @@ async function openSingles(q = "") {
 }
 
 // ---------- フォロワー・フォロー中の一覧（名前を押すとその人のページへ） ----------
+// 相互フォロー：自分がフォローしていて、相手も自分をフォローしている人の一覧（5分ほど覚えておく）
+async function mutualIds(force = false) {
+  const me = S.user?.uid;
+  if (!me || S.backend.isDemo) return new Set();
+  if (!force && S.mutualCache?.uid === me && Date.now() - S.mutualCache.at < 5 * 60e3) return S.mutualCache.set;
+  const [fers, fol] = await Promise.all([S.backend.listFollowers(me), S.backend.listMyFollows()]);
+  const have = new Set(fers.map((x) => x.uid));
+  const set = new Set(fol.map((x) => x.uid).filter((u) => have.has(u)));
+  S.mutualCache = { uid: me, at: Date.now(), set };
+  return set;
+}
+// 地図の「🤝 相互の報告だけ」を切り替える
+async function toggleMutualOnly() {
+  const btn = $("#mutualBtn");
+  if (S.mutualOnly) S.mutualOnly = false;
+  else {
+    try { await mutualIds(true); } catch { return toast("相互フォローを読めませんでした。少し待ってからもう一度ためしてね"); }
+    S.mutualOnly = true;
+    if (!S.mutualCache.set.size) toast("まだ相互フォローの人がいません");
+  }
+  btn.setAttribute("aria-pressed", String(S.mutualOnly));
+  btn.classList.toggle("on", S.mutualOnly);
+  render();
+}
 async function openFollowList(kind) {
   const uid = S.user?.uid;
   if (!uid || S.backend.isDemo) return;
@@ -1439,8 +1467,9 @@ async function openFollowList(kind) {
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openAccount }));
   try {
     const list = kind === "followers" ? await S.backend.listFollowers(uid) : await S.backend.listMyFollows();
+    const ms = await mutualIds().catch(() => new Set());
     box.replaceChildren(...(list.length
-      ? list.map((x) => el("button", { class: "btn sec", type: "button", text: x.nickname || "名無し", onclick: () => openUserPage(x.uid, x.nickname || "") }))
+      ? list.map((x) => el("button", { class: "btn sec", type: "button", text: (x.nickname || "名無し") + (ms.has(x.uid) ? " 🤝相互" : ""), onclick: () => openUserPage(x.uid, x.nickname || "") }))
       : [el("p", { class: "small", text: kind === "followers" ? "まだフォロワーはいません。" : "まだ誰もフォローしていません。" })]));
   } catch {
     box.replaceChildren(el("p", { class: "small", text: "読み込めませんでした。少し待ってからもう一度ためしてね" }));
@@ -1633,6 +1662,7 @@ async function openUserPage(uid, nickname = "") {
     wBounty.textContent = `฿ ${berry.toLocaleString("ja-JP")}-`;
     bio.textContent = [p.character ? `好きな冒険スタイル：${p.character}` : "", p.bio || ""].filter(Boolean).join("\n");
     count.textContent = `フォロワー ${c.followers}人・フォロー中 ${c.following}人`;
+    if (!mine && (await mutualIds().catch(() => new Set())).has(uid)) count.textContent += "　🤝 相互フォロー";
     folList.replaceChildren(fl.length
       ? el("details", { class: "hall" }, el("summary", { text: `フォロワーを見る（${fl.length}人）` }), el("p", { class: "small", text: fl.map((x) => x.nickname).join("、") }))
       : el("p", { class: "small", text: "まだフォロワーはいません" }));
@@ -4008,6 +4038,7 @@ async function main() {
   $("#addStoreBtn").onclick = openAddStore;
   $("#feedBtn").onclick = openFeed;
   $("#stockListBtn").onclick = openNearby;
+  $("#mutualBtn").onclick = toggleMutualOnly;
   $("#hereBtn").onclick = openHere;
   $("#lotChip").onclick = openLotteries;
   $("#newProductBtn").onclick = openCalendar;
