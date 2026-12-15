@@ -1273,6 +1273,29 @@ function storeRow(s, r, distKm) {
       : el("div", { class: "meta", text: `最近${DAYS}日の報告はまだありません` }));
 }
 // 在庫がある報告のリスト：距離（10〜300km・全国）と並び順（近い順・新しい順）を選べる
+// 直近の在庫リストの1行：コンビニ名・在庫情報・報告した人の称号
+let titleUsers = null;
+async function loadTitleUsers() {
+  if (titleUsers) return titleUsers;
+  try { const res = await fetch("data/titles.json", { cache: "no-cache" }); titleUsers = res.ok ? (await res.json()).users || {} : {}; }
+  catch { titleUsers = {}; }
+  return titleUsers;
+}
+function titleOfUid(uid) {
+  const v = titleUsers?.[uid];
+  if (v == null) return null;
+  const pt = Number.isFinite(v) ? v : Number.isFinite(v.pt) ? v.pt : 0;
+  const t = titleFor(pt);
+  return `${t.icon} ${t.name}`;
+}
+function nearbyRow(s, r, distKm) {
+  const st = effStatus(r);
+  const title = titleOfUid(r.uid);
+  return el("div", { class: "report" },
+    el("b", { text: `🏪 ${s.name}` }),
+    el("div", { class: "small", text: `${PRODUCTS[r.product] || r.product}・${STATUS[st] || ""}${r.itemName ? "・" + r.itemName : ""}` }),
+    el("div", { class: "meta", text: `${r.nickname || "名無し"}${title ? "（" + title + "）" : ""}・${timeAgo(r.createdAt)}${distKm != null ? "・" + distKm.toFixed(1) + "km" : ""}` }));
+}
 async function openNearby() {
   if (!isMember()) return openSheet(memberLock());
   openSheet(el("h2", { text: "📋 在庫ありの報告リスト" }), el("p", { class: "sub", text: "現在地を調べています…" }));
@@ -1286,6 +1309,7 @@ async function openNearby() {
     sort = localStorage.getItem("opmap-near-sort") || "new";
   } catch { /* なにもしない */ }
   if (!me) { km = "all"; sort = "new"; }
+  await loadTitleUsers();
   const sel = el("select", { class: "range-sel", "aria-label": "探す範囲", disabled: !me },
     ...Array.from({ length: 30 }, (_, i) => (i + 1) * 10).map((v) => el("option", { value: String(v), text: `${v}km以内` })),
     el("option", { value: "all", text: "全国" }));
@@ -1304,7 +1328,7 @@ async function openNearby() {
       if ((r.flags || 0) >= HIDE_FLAGS || seen.has(r.storeId)) continue;
       if (!inGame(r.product) || (S.product && r.product !== S.product)) continue;
       seen.add(r.storeId); // お店ごとに一番新しい報告だけ
-      if (!["in", "low"].includes(effStatus(r)) || now - r.createdAt > STAR_H * 3600e3) continue;
+      if (!["in", "low"].includes(effStatus(r)) || now - r.createdAt > NATION_H * 3600e3) continue;
       if (S.itemQ && !matchItem(r, S.itemQ)) continue;
       const s = S.stores.find((x) => x.id === r.storeId);
       if (!s) continue;
@@ -1315,8 +1339,8 @@ async function openNearby() {
     if (sort === "near" && me) list.sort((a, b) => a.d - b.d);
     box.replaceChildren(
       el("p", { class: "meta", text: `${list.length}件${list.length > 50 ? "（50件まで表示）" : ""}` }),
-      ...(list.length ? list.slice(0, 50).map((x) => storeRow(x.s, x.r, x.d))
-        : [el("p", { class: "small", text: `${km === "all" ? "全国" : km + "km以内"}の在庫情報はまだありません。範囲を広げるか、見つけたら報告してね！` })]));
+      ...(list.length ? list.slice(0, 50).map((x) => nearbyRow(x.s, x.r, x.d))
+        : [el("p", { class: "small", text: `${km === "all" ? "全国" : km + "km以内"}の直近${NATION_H}時間の在庫情報はまだありません。範囲を広げるか、見つけたら報告してね！` })]));
   };
   sel.onchange = () => { km = sel.value === "all" ? "all" : Number(sel.value); try { localStorage.setItem("opmap-near-km", String(km)); } catch { /* なにもしない */ } draw(); };
   sortSel.onchange = () => { sort = sortSel.value; try { localStorage.setItem("opmap-near-sort", sort); } catch { /* なにもしない */ } draw(); };
