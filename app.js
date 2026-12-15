@@ -920,7 +920,7 @@ function setPosterIcon(frame, icon) {
 }
 async function openAccount() {
   if (!S.user || !S.user.emailVerified || !S.user.nickname) return void ready();
-  const stat = el("div", { class: "stat" }, el("div", {}, el("b", { text: "…" }), "報告"), el("div", {}, el("b", { text: "…" }), "もらった👍"), el("div", {}, el("b", { text: "…" }), "開拓"), el("div", {}, el("b", { text: "…" }), "ポイント"));
+  const stat = el("div", { class: "stat" }, el("div", {}, el("b", { text: "…" }), "報告"), el("div", {}, el("b", { text: "…" }), "もらった👍"), el("div", {}, el("b", { text: "…" }), "開拓"));
   const nick = el("button", { class: "btn ghost", type: "button", text: "ニックネームを変える" });
   const out = el("button", { class: "btn ghost", type: "button", text: "ログアウト" });
   const del = el("button", { class: "btn ghost danger", type: "button", text: "アカウントを削除" });
@@ -977,7 +977,6 @@ async function openAccount() {
       : shareBonus(shareAt) ? `📸 シェアボーナス ${SHARE_PT}pt 受け取りずみ`
       : `📸 シェアボーナス：あと${Math.ceil((SHARE_WAIT_MS - (Date.now() - shareAt)) / 3600e3)}時間で${SHARE_PT}pt`;
     saveMyTitle(pt);
-    b[3].textContent = pt;
     const t = titleFor(pt);
     titleLine.textContent = t.next ? `${t.icon} ${t.name}（次の「${t.next.name}」まであと${t.next.pt - pt}pt）` : `${t.icon} ${t.name}`;
     ptBig.textContent = `貢献ポイント ${pt} pt`;
