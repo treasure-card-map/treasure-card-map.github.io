@@ -19,7 +19,7 @@ const D = {
   "🎖 バッジ": "🎖 Badges", "家電量販店": "Electronics store", "❓ 使い方": "❓ How to use", "お店の名前": "Store name", "ニックネーム": "Nickname",
   "𝕏 でシェア": "Share on 𝕏", "𝕏 でシェアする": "Share on 𝕏", "1人1BOX": "1 box / person", "1人1パック": "1 pack / person", "1人2パック": "2 packs / person",
   "1人3パック": "3 packs / person", "1人5パック": "5 packs / person", "1人10パック": "10 packs / person", "読み込み中…": "Loading…",
-  "🕘 最近見た": "🕘 Recent", "取り扱いなし": "Not sold here", "🟦 在庫あり": "🟦 In stock", "⭐ 残りわずか": "⭐ Few left", "🧭 メニュー": "🧭 Menu",
+  "🕘 最近見た": "🕘 Recent", "取り扱いなし": "Not sold here", "🟦 在庫あり": "🟦 In stock", "⭐ 残りわずか": "⭐ Few left", "🧭 メニュー": "🧭 Menu", "📰 みんなの報告": "📰 Community reports", "🏆 ポイント・ランキング": "🏆 Points & ranking", "🎪 イベント・お出かけ": "🎪 Events & trips", "📣 アプリを広める": "📣 Share the app", "⚙️ 設定・ヘルプ": "⚙️ Settings & help", "🛠 管理人用": "🛠 Admin",
   "🟢 在庫あり": "🟢 In stock", "報告なしのお店": "Stores without reports", "この場所で登録": "Register here", "都道府県を選ぶ": "Choose prefecture",
   "🏆 ランキング": "🏆 Ranking", "📋 在庫リスト": "📋 Stock list", "情報なし/古い": "No info / old", "🕒 今日の情報": "🕒 Today",
   "商品で絞り込み": "Filter by product", "スタートデッキ": "Starter Deck", "👥 フォロー中": "👥 Following", "🎁 友だち招待": "🎁 Invite friends",

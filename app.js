@@ -2652,6 +2652,17 @@ function storeForm(pt, place) {
     save);
 }
 
+// ---------- メニューのグループ（タップで開く・閉じる。開いた状態は覚えておく） ----------
+function menuGroup(title, ...buttons) {
+  const key = "menuOpen:" + title;
+  let open = false;
+  try { open = localStorage.getItem(key) === "1"; } catch {}
+  const d = el("details", { class: "menu-group" }, el("summary", { text: title }), el("div", { class: "hub" }, ...buttons));
+  if (open) d.open = true;
+  d.addEventListener("toggle", () => { try { localStorage.setItem(key, d.open ? "1" : "0"); } catch {} });
+  return d;
+}
+
 // ---------- 新着 ----------
 let releaseMode = false; // 発売日の当日だけ true
 function openFeed() {
@@ -2669,40 +2680,49 @@ function openFeed() {
     return s && (!S.pref || s.pref === S.pref) && inGame(r.product) && (!S.product || r.product === S.product);
   }).slice(0, 40);
   openSheet(el("h2", { text: "🧭 メニュー" }), el("p", { class: "sub", text: S.pref || "全国" }),
-    el("div", { class: "hub" },
+    releaseMode ? el("button", { class: "btn sec release", type: "button", text: "🎉 発売日モード", onclick: openReleaseDay }) : null,
+    // よく使う6つ（大きく表示）
+    el("div", { class: "hub hub-main" },
       el("button", { class: "btn sec", type: "button", text: "📋 在庫リスト", onclick: openNearby }),
-      el("button", { class: "btn sec", type: "button", text: "📦 BOX実績店", onclick: () => openBoxStores() }),
       el("button", { class: "btn sec", type: "button", text: "🃏 シングルを探す", onclick: () => openSingles() }),
-      el("button", { class: "btn sec", type: "button", text: "📸 インスタでシェア", onclick: () => openInstaShare() }),
-      el("button", { class: "btn sec", type: "button", text: "❤️ お気に入り", onclick: openFavorites }),
-      el("button", { class: "btn sec", type: "button", text: "📅 発売日", onclick: openCalendar }),
-      el("button", { class: "btn sec", type: "button", text: "🆕 最新の報告", onclick: openLatest }),
+      el("button", { class: "btn sec", type: "button", text: "📦 BOX実績店", onclick: () => openBoxStores() }),
       el("button", { class: "btn sec", type: "button", text: "🔔 在庫の通知", onclick: openNotify }),
-      el("button", { class: "btn sec", type: "button", text: "🎯 今日のミッション", onclick: openMissions }),
-      el("button", { class: "btn sec", type: "button", text: "📈 報告履歴", onclick: openHistory }),
+      el("button", { class: "btn sec", type: "button", text: "❤️ お気に入り", onclick: openFavorites }),
+      el("button", { class: "btn sec", type: "button", text: "📅 発売日", onclick: openCalendar })),
+    // そのほかはグループごとに折りたたむ（タップで開く）
+    menuGroup("📰 みんなの報告",
+      el("button", { class: "btn sec", type: "button", text: "🆕 最新の報告", onclick: openLatest }),
       el("button", { class: "btn sec", type: "button", text: "🎉 当たり報告", onclick: openPulls }),
-      el("button", { class: "btn sec", type: "button", text: "🏆 大会・イベント", onclick: openEvents }),
-      el("button", { class: "btn sec", type: "button", text: "🚗 まわる順番", onclick: openRoute }),
       el("button", { class: "btn sec", type: "button", text: "🖼 今週のまとめ", onclick: openWeekly }),
-      el("button", { class: "btn sec", type: "button", text: "🎁 友だち招待", onclick: openInvite }),
-      el("button", { class: "btn sec", type: "button", text: "🖨 QRチラシ", onclick: openFlyer }),
       el("a", { class: "btn sec", href: "area/index.html", style: "text-align:center;text-decoration:none", text: "🗾 都道府県ページ" }),
+      el("button", { class: "btn sec", type: "button", text: "📊 地域", onclick: openRegions }),
+      el("button", { class: "btn sec", type: "button", text: "🕘 最近見た", onclick: openRecent })),
+    menuGroup("🏆 ポイント・ランキング",
+      el("button", { class: "btn sec", type: "button", text: "🎯 今日のミッション", onclick: openMissions }),
       el("button", { class: "btn sec", type: "button", text: "🏆 ランキング", onclick: openRanking }),
       el("button", { class: "btn sec", type: "button", text: "🏴 開拓者", onclick: openPioneers }),
-      el("button", { class: "btn sec", type: "button", text: "📊 地域", onclick: openRegions }),
-      el("button", { class: "btn sec", type: "button", text: "👥 フォロー中", onclick: openFollowing }),
+      el("button", { class: "btn sec", type: "button", text: "📈 報告履歴", onclick: openHistory }),
+      el("button", { class: "btn sec", type: "button", text: "👥 フォロー中", onclick: openFollowing })),
+    menuGroup("🎪 イベント・お出かけ",
+      el("button", { class: "btn sec", type: "button", text: "🏆 大会・イベント", onclick: openEvents }),
+      el("button", { class: "btn sec", type: "button", text: "🎟 抽選・予約", onclick: openLotteries }),
+      el("button", { class: "btn sec", type: "button", text: "🚗 まわる順番", onclick: openRoute })),
+    menuGroup("📣 アプリを広める",
+      el("button", { class: "btn sec", type: "button", text: "📸 インスタでシェア", onclick: () => openInstaShare() }),
+      el("button", { class: "btn sec", type: "button", text: "🎁 友だち招待", onclick: openInvite }),
+      el("button", { class: "btn sec", type: "button", text: "🖨 QRチラシ", onclick: openFlyer })),
+    menuGroup("⚙️ 設定・ヘルプ",
       el("button", { class: "btn sec", type: "button", text: S.heat ? "🔥 ヒート：オン" : "🔥 ヒート：オフ",
         onclick: (e) => { S.heat = !S.heat; renderHeat(); e.currentTarget.textContent = S.heat ? "🔥 ヒート：オン" : "🔥 ヒート：オフ"; if (S.heat) toast("在庫ありの報告が多い地域ほど赤くなります"); } }),
       el("button", { class: "btn sec", type: "button", text: `🌙 表示：${THEMES[getTheme()]}`, onclick: (e) => cycleTheme(e.currentTarget) }),
-      el("button", { class: "btn sec", type: "button", text: "🕘 最近見た", onclick: openRecent }),
       el("button", { class: "btn sec", type: "button", text: `🔠 文字：${bigText() ? "大きい" : "ふつう"}`, onclick: (e) => { setBigText(!bigText()); e.currentTarget.textContent = `🔠 文字：${bigText() ? "大きい" : "ふつう"}`; } }),
-      el("button", { class: "btn sec", type: "button", text: "❓ 使い方", onclick: () => { closeSheet(); openGuide(); } }),
-      el("button", { class: "btn sec", type: "button", text: demoOn() ? "🧪 見本モードOFF" : "🧪 見本モード", onclick: toggleDemo }),
-      el("a", { class: "btn sec", href: "about.html", style: "text-align:center;text-decoration:none", text: "📄 このアプリについて" }),
       el("button", { class: "btn sec", type: "button", text: langLabel(), onclick: toggleLang }),
-      el("button", { class: "btn sec", type: "button", text: "🎟 抽選・予約", onclick: openLotteries }),
-      S.isAdmin ? el("button", { class: "btn sec admin", type: "button", text: "🛠 管理", onclick: openAdmin }) : null,
-      releaseMode ? el("button", { class: "btn sec release", type: "button", text: "🎉 発売日モード", onclick: openReleaseDay }) : null),
+      el("button", { class: "btn sec", type: "button", text: "❓ 使い方", onclick: () => { closeSheet(); openGuide(); } }),
+      el("a", { class: "btn sec", href: "about.html", style: "text-align:center;text-decoration:none", text: "📄 このアプリについて" })),
+    // 管理人だけに見せる
+    S.isAdmin ? menuGroup("🛠 管理人用",
+      el("button", { class: "btn sec admin", type: "button", text: "🛠 管理", onclick: openAdmin }),
+      el("button", { class: "btn sec", type: "button", text: demoOn() ? "🧪 見本モードOFF" : "🧪 見本モード", onclick: toggleDemo })) : null,
     el("h3", { class: "mini-h", text: "🆕 新着の報告" }),
     ...(items.length ? items.map((r) => {
       const s = S.stores.find((x) => x.id === r.storeId);

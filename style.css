@@ -622,3 +622,13 @@ body.guest #stockStrip,body.guest #lotBanner{display:none!important}
 .wanted-poster .w-name{position:absolute;left:14.7%;top:68.6%;width:70.9%;height:11.8%;display:flex;align-items:center;justify-content:center;font-size:9cqw;font-weight:900;line-height:1;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-transform:uppercase;color:#33220f}
 .wanted-poster .w-name{text-overflow:clip}
 .wanted-poster .w-bounty{position:absolute;left:36.7%;top:80.5%;width:28.3%;height:9.2%;display:flex;align-items:center;justify-content:center;font-size:4.3cqw;font-weight:900;white-space:nowrap;overflow:hidden;color:#33220f}
+
+/* メニュー：よく使う6つを大きく、ほかはグループで折りたたむ */
+.hub-main .btn{padding:16px 4px;font-size:15px}
+.menu-group{border:1px solid var(--brass,#b8902f);border-radius:12px;margin:8px 0;padding:0 10px;background:rgba(255,255,255,.03)}
+.menu-group summary{list-style:none;cursor:pointer;font-weight:800;font-size:15px;padding:12px 2px;display:flex;justify-content:space-between;align-items:center}
+.menu-group summary::-webkit-details-marker{display:none}
+.menu-group summary::after{content:"＋";font-weight:800;opacity:.8}
+.menu-group[open] summary::after{content:"－"}
+.menu-group[open]{padding-bottom:8px}
+.menu-group .hub{margin-top:0}
