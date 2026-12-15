@@ -158,7 +158,7 @@ function errMsg(e) {
 // お気に入りのお店（この端末だけに保存。ログイン不要）
 const FAV_KEY = "opmap-favs";
 function loadFavs() { try { return new Set(JSON.parse(localStorage.getItem(FAV_KEY)) || []); } catch { return new Set(); } }
-let favPrev = new Set(S.favs);
+let favPrev = null; // S初期化後に設定（先に読むとTDZで全体が止まる）
 function saveFavs() {
   try { localStorage.setItem(FAV_KEY, JSON.stringify([...S.favs].slice(0, 200))); } catch { /* なにもしない */ }
   if (isMember() && S.backend?.addFavorite && favPrev) {
@@ -174,6 +174,7 @@ function loadFollows() { try { return JSON.parse(localStorage.getItem(FOLLOW_KEY
 function saveFollows() { try { localStorage.setItem(FOLLOW_KEY, JSON.stringify(S.follows)); } catch { /* なにもしない */ } }
 const S = { myStores: new Set(), follows: loadFollows(), isAdmin: false, heat: false, favs: loadFavs(), stilled: new Set(), goned: new Set(), placesMode: "all", places: null, backend: null, user: null, stores: [], reports: [], filter: "all", product: "", pref: "", mode: null, map: null, layer: null, me: null, liked: new Set(), flagged: new Set() };
 // 会員＝メール確認済み（Google含む）。未登録・未確認は在庫/口コミ/抽選を取得しない
+favPrev = new Set(S.favs);
 const isMember = () => !!S.user?.emailVerified;
 const logEvent = (name, params) => { try { S.backend?.logEvent?.(name, params); } catch { /* 計測で止めない */ } };
 function memberLock(title = "宝物の情報は会員限定です") {
