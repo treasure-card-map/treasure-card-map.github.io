@@ -755,6 +755,28 @@ const GENDER_OPTS = [["none", "答えない"], ["male", "男性"], ["female", "�
 const AGE_OPTS = [["none", "答えない"], ["10s", "10代"], ["20s", "20代"], ["30s", "30代"], ["40s", "40代"], ["50s", "50代"], ["60plus", "60代以上"]];
 const PREF_OPTS = [["none", "答えない"], ...PREFS.map((p) => [p, p])];
 const optLabel = (opts, v) => (opts.find((o) => o[0] === v) || [])[1] || "";
+// 既存の登録者向け：任意項目の入力（あとで、でいつでも閉じられる）
+function openExtraProfile() {
+  const mkSel = (opts, label) => el("select", { class: "range-sel", "aria-label": label },
+    ...opts.map(([v, t]) => el("option", { value: v, text: t })));
+  const genderSel = mkSel(GENDER_OPTS, "性別");
+  const ageSel = mkSel(AGE_OPTS, "年齢");
+  const prefSel = mkSel(PREF_OPTS, "利用する都道府県");
+  const save = el("button", { class: "btn", type: "button", text: "保存する" });
+  save.onclick = busy(save, async () => {
+    await S.backend.setProfileExtra({ gender: genderSel.value, ageGroup: ageSel.value, prefecture: prefSel.value });
+    toast("保存しました。ありがとうございます");
+    closeSheet();
+  });
+  const later = el("button", { class: "btn ghost", type: "button", text: "あとで" });
+  later.onclick = () => closeSheet();
+  openSheet(el("h2", { text: "お願い（任意）" }),
+    el("p", { class: "sub", text: "利用する地域の傾向を知りたいので、次の3つを任意で教えてください。「答えない」でもOKです。運営者だけが見られ、ほかの人には表示しません。" }),
+    el("label", { text: "性別" }), genderSel,
+    el("label", { text: "年齢" }), ageSel,
+    el("label", { text: "利用する都道府県" }), prefSel,
+    save, later);
+}
 function openNickname(after) {
   const firstTime = !S.user?.nickname;
   const input = el("input", { type: "text", maxLength: 20, placeholder: "例：お宝ハンター", value: S.user?.nickname || "" });
@@ -4092,7 +4114,7 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261216A");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261216B");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
     const { createDemoBackend } = await import("./backend-demo.js?v=20261215B");
@@ -4115,6 +4137,8 @@ async function main() {
     if (!first && u && !$("#sheet").hidden) { if (u.emailVerified && !u.nickname) openNickname(); else if (!u.emailVerified) openVerify(); else closeSheet(); }
     first = false;
     maybeWelcome();
+    // 既存の登録者には、任意項目の入力を一度だけお願いする（このアプリを開いているあいだに1回）
+    if (u?.emailVerified && u.nickname && !S.backend.isDemo && S.backend.needsExtra() && !S.extraAsked) { S.extraAsked = true; setTimeout(() => { if ($("#sheet").hidden) openExtraProfile(); }, 4000); }
     setTimeout(() => refreshMyTitle(), 2000);
   });
   // 使っているあいだは「最後に使った時刻」を更新。しばらく閉じていて戻ってきたら期限をチェック

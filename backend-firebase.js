@@ -91,6 +91,12 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
     async signOut() {
       await A.signOut(auth);
     },
+    // 任意項目が未入力（登録のとき入力画面がなかった人）かどうか
+    needsExtra() { return !!profile?.nickname && !("prefecture" in profile); },
+    async setProfileExtra(extra) {
+      await F.updateDoc(F.doc(db, "users", auth.currentUser.uid), extra);
+      profile = { ...(profile || {}), ...extra };
+    },
     async setNickname(nickname, extra = {}) {
       const ref = F.doc(db, "users", auth.currentUser.uid);
       if (profile) await F.updateDoc(ref, { nickname, ...extra });
