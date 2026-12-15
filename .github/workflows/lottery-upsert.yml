@@ -1,0 +1,26 @@
+name: 公式抽選を追加する（Firestore）
+on:
+  workflow_dispatch:
+    inputs:
+      items_json:
+        description: '追加する抽選JSON {items:[{name,end,url}]}'
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  upsert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 入力JSONを officialLotteries へ登録
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ITEMS_JSON: ${{ inputs.items_json }}
+        run: |
+          printf '%s' "$ITEMS_JSON" > /tmp/lottery-items.json
+          node scripts/official-lottery.mjs upsert-file /tmp/lottery-items.json
