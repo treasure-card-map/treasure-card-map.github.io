@@ -1716,6 +1716,29 @@ async function openReleaseDay() {
 }
 
 // ---------- 運営者の管理画面（通報の確認・削除、利用状況） ----------
+// 登録者の伸び（運営者だけ）：累計・直近7日・直近30日・今日の数字と、直近30日の日別グラフ、週ごとの数
+function signupBlock(series) {
+  const head = el("h3", { class: "mini-h", text: "📈 登録者の伸び（日本時間・直近30日）" });
+  if (!series || !series.days?.length) return [head, el("p", { class: "small", text: "取得できませんでした。" })];
+  const ds = series.days;
+  const md = (s) => s.slice(5).replace("-", "/");
+  const stat = (k, v, sub) => el("div", { class: "admin-stat" }, el("span", { class: "k", text: k }), el("b", { text: v }), sub ? el("span", { class: "k", text: sub }) : null);
+  // 週ごとの合計：[直近7日, その前の7日, …]
+  const wk = [0, 1, 2, 3].map((i) => { const end = ds.length - 7 * i; return ds.slice(Math.max(0, end - 7), end).reduce((a, d) => a + d.count, 0); });
+  const diff = wk[0] - wk[1];
+  const cards = el("div", { class: "admin-stats" },
+    stat("累計登録者", `${series.total}人`),
+    stat("直近7日", `${wk[0]}人`, `前の7日より ${diff >= 0 ? "+" : ""}${diff}人`),
+    stat("直近30日", `${ds.reduce((a, d) => a + d.count, 0)}人`),
+    stat("今日（日本時間）", `${ds[ds.length - 1].count}人`));
+  const max = Math.max(1, ...ds.map((d) => d.count));
+  const chart = el("div", { class: "signup-chart" }, ...ds.map((d) => el("div", { class: "signup-bar", title: `${md(d.date)}：${d.count}人（累計${d.cumulative}人）` },
+    el("i", { style: `height:${d.count ? Math.max(4, Math.round((d.count / max) * 100)) : 0}%` }))));
+  const axis = el("div", { class: "signup-axis" }, el("span", { text: md(ds[0].date) }), el("span", { text: md(ds[ds.length - 1].date) }));
+  const weeks = el("p", { class: "meta", text: `週ごとの新規登録（直近の週から）：${wk.map((n) => `${n}人`).join("、")}` });
+  const recent = ds.slice(-7).reverse().map((d) => el("div", { class: "meta", text: `${md(d.date)}：+${d.count}人（累計${d.cumulative}人）` }));
+  return [head, cards, chart, axis, weeks, ...recent];
+}
 async function openAdmin(skipReauth = false) {
   if (!S.isAdmin) return toast("運営者だけが使えます");
   if (!skipReauth && !S.backend.isDemo) return reauthSheet("🔐 管理画面の本人確認", () => openAdmin(true));
@@ -1726,6 +1749,8 @@ async function openAdmin(skipReauth = false) {
   let sum = null, uc = null, ucErr = false, sumErr = false;
   try { sum = await S.backend.adminSummary(); } catch (e) { console.warn(e); sumErr = true; }
   try { uc = await S.backend.adminUserCounts(); } catch (e) { console.warn(e); ucErr = true; }
+  let series = null;
+  try { series = await S.backend.adminSignupSeries(30); } catch (e) { console.warn(e); }
   const repRow = (r) => {
     const s = S.stores.find((x) => x.id === r.storeId);
     const del = el("button", { class: "btn ghost danger", type: "button", text: "🗑 この報告を削除" });
@@ -1796,6 +1821,7 @@ async function openAdmin(skipReauth = false) {
       el("div", { class: "admin-stat" }, el("span", { class: "k", text: "報告した人（最近60日）" }), el("b", { text: sumErr ? "取得できません" : sum ? `${sum.reporters}人` : "-" })),
       el("div", { class: "admin-stat" }, el("span", { class: "k", text: "本日の報告件数（日本時間0時から）" }), el("b", { text: sumErr ? "取得できません" : sum ? `${sum.todayReports}件` : "-" }))),
     (ucErr || sumErr) ? el("p", { class: "small", text: "取得できない数字があります。通信状態と、運営者としてログインしているかを確認してください。" }) : null,
+    ...signupBlock(series),
     el("h3", { class: "mini-h", text: `💡 みんなからの改善点・ご意見（${fbs.length}件・新しい順）` }),
     ...(fbs.length ? fbs.map(fbRow) : [el("p", { class: "small", text: "まだ届いていません。" })]),
     el("h3", { class: "mini-h", text: `👥 新しく登録した人（${users.length}人・新しい順）` }),
@@ -4032,7 +4058,7 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261215C");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261215D");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
     const { createDemoBackend } = await import("./backend-demo.js?v=20261215B");

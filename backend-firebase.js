@@ -467,6 +467,34 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
       ]);
       return { total: all.data().count, today: today.data().count };
     },
+    // 運営者の確認用：直近N日の日別の新規登録数（日本時間）と、累計の数
+    async adminSignupSeries(days = 30) {
+      const now = Date.now();
+      const jstDayStart = Math.floor((now + 9 * 3600e3) / 864e5) * 864e5 - 9 * 3600e3;
+      const since = jstDayStart - (days - 1) * 864e5;
+      const col = F.collection(db, "users");
+      const [total, before, snap] = await Promise.all([
+        F.getCountFromServer(col),
+        F.getCountFromServer(F.query(col, F.where("createdAt", "<", new Date(since)))),
+        F.getDocs(F.query(col, F.where("createdAt", ">=", new Date(since)), F.limit(5000))),
+      ]);
+      const byDay = new Map();
+      for (const d of snap.docs) {
+        const ms = ts(d.data().createdAt);
+        if (!ms) continue;
+        const key = new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
+        byDay.set(key, (byDay.get(key) || 0) + 1);
+      }
+      let cum = before.data().count;
+      const list = [];
+      for (let i = 0; i < days; i++) {
+        const key = new Date(since + i * 864e5 + 9 * 3600e3).toISOString().slice(0, 10);
+        const count = byDay.get(key) || 0;
+        cum += count;
+        list.push({ date: key, count, cumulative: cum });
+      }
+      return { total: total.data().count, days: list };
+    },
     // 管理画面の数字：直近60日に報告した人の数と、今日（日本時間0時から）の報告件数
     async adminSummary() {
       const now = Date.now();

@@ -263,6 +263,11 @@ html[data-theme=dark] .item-q{background:#1f2937;color:var(--ink)}
 .release-banner.lot-news{background:#dbeafe;top:196px}
 body.has-strip .release-banner.lot-news{top:242px}
 .chip.countdown-chip{background:#fff7e0;border-color:#f2c14e;color:#7a4b00;font-weight:800}
+/* 登録者の伸びグラフ（管理画面）：日別の棒グラフ */
+.signup-chart{display:flex;align-items:flex-end;gap:3px;height:120px;margin:10px 0 2px;padding-top:6px;border-bottom:1px solid #ffffff44}
+.signup-bar{flex:1;height:100%;display:flex;align-items:flex-end;min-width:0}
+.signup-bar i{display:block;width:100%;background:linear-gradient(#f2c14e,#b98a3c);border-radius:3px 3px 0 0}
+.signup-axis{display:flex;justify-content:space-between;font-size:11px;opacity:.7;margin-bottom:6px}
 .lot-item .lot-store{cursor:pointer;text-decoration:underline}
 .lot-sec{margin:8px 0}
 .trend{white-space:pre-line}
