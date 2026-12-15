@@ -3175,7 +3175,8 @@ async function openNotify() {
   };
   draw();
   openSheet(el("h2", { text: "🔔 在庫の通知" }),
-    el("p", { class: "sub", text: "❤️ お気に入りのお店に「在庫あり」の報告が来たら、スマホにお知らせします。" }), box,
+    el("p", { class: "sub", text: "❤️ お気に入りのお店に「在庫あり」の報告が来たら、スマホにお知らせします。" }),
+    el("p", { class: "sub", text: "🤝 おたがいにフォローし合っている人が在庫を報告したときも、お知らせします。" }), box,
     el("p", { class: "small", text: `いまのお気に入り：${S.favs.size}店（最大100店まで通知）` }),
     el("p", { class: "small", style: "white-space:pre-line", text: "・通知は30分〜1時間おきにまとめて届きます（すぐには届きません）。\n・通知の宛先とお気に入りは、端末の中で暗号化してから保存します。ほかの人には読めません。\n・ログインが必要です（いたずら防止のため）。" }),
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));

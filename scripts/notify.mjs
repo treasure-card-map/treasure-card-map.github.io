@@ -46,6 +46,14 @@ async function getDoc(path) {
   if (!res.ok) return null;
   return (await res.json()).fields || null;
 }
+// フォローの一覧を読む。field が "follower" なら「その人がフォローしている人」、"followee" なら「その人をフォローしている人」
+async function followsOf(field, uid) {
+  const other = field === "follower" ? "followee" : "follower";
+  const q = { structuredQuery: { from: [{ collectionId: "follows" }], where: { fieldFilter: { field: { fieldPath: field }, op: "EQUAL", value: { stringValue: uid } } }, limit: 1000 } };
+  const res = await fetch(`${BASE}:runQuery`, { method: "POST", headers: { "content-type": "application/json", ...(await firestoreAuthHeaders()) }, body: JSON.stringify(q) });
+  if (!res.ok) throw new Error(`follows を読めませんでした: ${res.status}`);
+  return (await res.json()).filter((x) => x.document).map((x) => val(x.document.fields?.[other])).filter(Boolean);
+}
 async function listSubs() {
   const out = [];
   let token = "";
@@ -115,7 +123,7 @@ async function main() {
   try { state = JSON.parse(readFileSync(STATE, "utf8")); } catch { /* はじめて */ }
   const now = new Date().toISOString();
   const since = state.since && Date.parse(state.since) > Date.now() - 6 * 3600e3 ? state.since : new Date(Date.now() - 3600e3).toISOString();
-  const reps = (await runQuery("reports", ["storeId", "status", "product", "itemName", "setCode", "flags", "createdAt"], since, now))
+  const reps = (await runQuery("reports", ["storeId", "status", "product", "itemName", "setCode", "flags", "createdAt", "uid", "nickname"], since, now))
     .filter((r) => ["in", "low"].includes(r.status) && (r.flags || 0) < HIDE_FLAGS && r.storeId);
   console.log(`新しい在庫ありの報告：${reps.length}件（${since} 〜）`);
   const dead = new Set(state.dead || []);
@@ -171,6 +179,41 @@ async function main() {
       catch (e) { if (e.statusCode === 404 || e.statusCode === 410) dead.add(hash(sub.id + sub.at)); }
     }
     console.log(`フォローの通知：${fsent}件送信（新しいフォロー${newFollows.length}件）`);
+  }
+
+  // 🤝 相互フォローの人が在庫ありを報告したら、お知らせ（おたがいにフォローし合っている人だけ）
+  const mutualReps = new Map(); // 相互フォローの相手 → その相手がフォローし返している人の報告
+  const reporters = [...new Set(reps.map((r) => r.uid).filter(Boolean))].slice(0, 50);
+  for (const R of reporters) {
+    const followers = new Set(await followsOf("followee", R)); // R をフォローしている人
+    const mutual = (await followsOf("follower", R)).filter((x) => followers.has(x)); // R がフォローし、R をフォローし返している人
+    for (const X of mutual) {
+      if (!mutualReps.has(X)) mutualReps.set(X, []);
+      mutualReps.get(X).push(...reps.filter((r) => r.uid === R));
+    }
+  }
+  if (mutualReps.size) {
+    const sNames = new Map();
+    for (const id of new Set([...mutualReps.values()].flat().map((r) => r.storeId))) {
+      const f = await getDoc(`stores/${encodeURIComponent(id)}`);
+      if (f) sNames.set(id, val(f.name));
+    }
+    const subsM = new Map((await listSubs()).map((x) => [x.id, x]));
+    let msent = 0;
+    for (const [X, list] of mutualReps) {
+      const sub = subsM.get(X);
+      if (!sub || dead.has(hash(sub.id + sub.at))) continue;
+      let data;
+      try { data = await openBox(sub.box, privKey); } catch { continue; }
+      if (!data.s?.endpoint) continue;
+      const r = list[list.length - 1];
+      const extra = list.length > 1 ? `（ほか${list.length - 1}件）` : "";
+      const body = `${r.nickname || "名無し"}さん：${sNames.get(r.storeId) || "お店"} ${PRODUCTS[r.product] || ""} ${STATUS[r.status]}${extra}`;
+      const payload = JSON.stringify({ title: "🤝 相互フォローの人が在庫を報告！", body, url: `${APP_URL}?s=${encodeURIComponent(r.storeId)}`, tag: "mutual" });
+      try { await webpush.sendNotification(data.s, payload, { TTL: 6 * 3600, urgency: "normal" }); msent++; }
+      catch (e) { if (e.statusCode === 404 || e.statusCode === 410) dead.add(hash(sub.id + sub.at)); else console.log("相互の通知を送れませんでした:", e.statusCode || e.message); }
+    }
+    console.log(`相互フォローの在庫通知：${msent}件送信`);
   }
 
   // ☀️ 朝のまとめ：日本時間の7〜9時に1日1回だけ。登録した場所から決めた距離以内の「在庫あり」のお店の数
