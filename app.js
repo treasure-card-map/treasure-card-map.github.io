@@ -55,6 +55,7 @@ export const effStatus = (r) => (r && (r.gone || 0) > (r.still || 0) && ["in", "
 const PREFS = "北海道 青森県 岩手県 宮城県 秋田県 山形県 福島県 茨城県 栃木県 群馬県 埼玉県 千葉県 東京都 神奈川県 新潟県 富山県 石川県 福井県 山梨県 長野県 岐阜県 静岡県 愛知県 三重県 滋賀県 京都府 大阪府 兵庫県 奈良県 和歌山県 鳥取県 島根県 岡山県 広島県 山口県 徳島県 香川県 愛媛県 高知県 福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県 沖縄県".split(" ");
 const DAYS = 7;            // 何日前までの報告を読むか
 const STALE_H = 72;        // これより古い情報は薄く表示
+const NATION_H = 5;        // 全国の在庫報告を「直近○時間」として数える
 const STAR_H = 12;         // 在庫ありの⭐はこの時間まで。過ぎたら青い丸にする
 const HIDE_FLAGS = 3;      // 通報がこの数以上で非表示
 const URL_RE = /(https?:\/\/|www\.|\.com|\.jp\b|\.xyz)/i;
@@ -252,7 +253,23 @@ function initMap() {
   S.map.on("moveend", () => { renderFukuoka(); clearTimeout(prefTimer); prefTimer = setTimeout(loadPrefData, 400); });
   S.map.on("moveend", () => { renderPlaces(); clearTimeout(placeTimer); placeTimer = setTimeout(loadPlaces, 500); });
 }
+// 全国のお店のうち、直近NATION_H時間以内の最新報告が「在庫あり」のお店の数
+function nationStockCount() {
+  const now = Date.now(), seen = new Set();
+  let n = 0;
+  for (const r of S.reports) {
+    if (seen.has(r.storeId) || (r.flags || 0) >= HIDE_FLAGS || !inGame(r.product)) continue;
+    seen.add(r.storeId);
+    if (["in", "low"].includes(effStatus(r)) && now - r.createdAt < NATION_H * 3600e3) n++;
+  }
+  return n;
+}
+function updateNationCount() {
+  const sl = document.querySelector("#stockListBtn");
+  if (sl) sl.textContent = `📋 在庫リスト（全国・直近${NATION_H}時間 ${nationStockCount()}店）`;
+}
 function render() {
+  updateNationCount();
   S.layer.clearLayers();
   const list = visibleStores(S.stores, S.reports, S);
   const now = Date.now();
