@@ -3110,7 +3110,7 @@ async function showCountdown() {
   const b = $("#newProductBtn");
   if (!next || !b) return;
   const md = next.date.slice(5).replace("-", "/");
-  b.textContent = next.d === 0 ? `🆕 今日発売：${next.code || next.name}` : `🆕 ${next.code || next.name} 発売日 ${md}（あと${next.d}日）`;
+  b.textContent = next.d === 0 ? "🆕 新商品リスト【今日発売】" : `🆕 新商品リスト【${md}】`;
   b.title = next.name;
 }
 
