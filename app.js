@@ -995,7 +995,7 @@ async function openAccount() {
       const b = stat.querySelectorAll("b");
       b[0].textContent = fs.reports ?? 0; b[1].textContent = fs.likes ?? 0; b[2].textContent = fs.pioneer ?? 0;
       const txt = `貢献ポイント ${Number(fs.pt || 0).toLocaleString("ja-JP")} pt`;
-      ptBig.textContent = txt; acc.wBounty.textContent = txt;
+      ptBig.textContent = txt; acc.wBounty.textContent = `฿ ${Number(fs.pt || 0).toLocaleString("ja-JP")}-`;
       saveMyTitle(fs.pt || 0);
     }
     // 読めなかった時は、前に保存した貢献ポイントを出す（なければ読めなかったと出す）
@@ -1003,7 +1003,7 @@ async function openAccount() {
     const saved = myTitle();
     const txt = saved && Number.isFinite(saved.pt) ? `貢献ポイント ${saved.pt.toLocaleString("ja-JP")} pt` : `貢献ポイントを読めませんでした（${String(e?.code || e?.message || "不明").slice(0, 60)}）`;
     ptBig.textContent = txt;
-    acc.wBounty.textContent = txt;
+    acc.wBounty.textContent = saved && Number.isFinite(saved.pt) ? `฿ ${saved.pt.toLocaleString("ja-JP")}-` : "฿ …-";
     titleLine.textContent = saved ? `${saved.icon} ${saved.name}` : "";
   }
 }
