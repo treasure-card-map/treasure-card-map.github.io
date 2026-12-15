@@ -20,6 +20,7 @@ export const firebaseConfig = {
   storageBucket: "onepiece-card-map.firebasestorage.app",
   messagingSenderId: "897866636384",
   appId: "1:897866636384:web:a595857a2a955ac3bd7705",
+  measurementId: "G-QWMP0J8N5R",
 };
 
 // App Check（reCAPTCHA v3）のサイトキー。空なら App Check なしで動きます。
