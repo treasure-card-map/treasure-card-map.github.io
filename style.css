@@ -608,3 +608,7 @@ header h1{color:#fff}
 .login-art{width:min(320px,85%);height:auto;display:block;margin:0 auto}
 body.guest #stockStrip,body.guest #lotBanner{display:none!important}
 @media (max-width:480px){.member-lock .btn{width:100%}}
+
+.brand-text{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.brand-text small{font-size:.62rem;font-weight:600;opacity:.92;white-space:nowrap}
+.brand .brand-logo{border-radius:0;box-shadow:none}

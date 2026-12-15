@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72">
+  <defs>
+    <linearGradient id="brim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7d774"/>
+      <stop offset="1" stop-color="#e3a93c"/>
+    </linearGradient>
+    <linearGradient id="crown" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbe08a"/>
+      <stop offset="1" stop-color="#edb84a"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="48" cy="56" rx="45" ry="13" fill="url(#brim)" stroke="#b97e1e" stroke-width="2.5"/>
+  <ellipse cx="48" cy="54" rx="38" ry="9.5" fill="none" stroke="#d99a2b" stroke-width="1.6" opacity=".65"/>
+  <path d="M24 54c0-18 10-32 24-32s24 14 24 32c-8 3.4-16 5-24 5s-16-1.6-24-5z" fill="url(#crown)" stroke="#b97e1e" stroke-width="2.5"/>
+  <path d="M24.6 46.5c7.6 3 15.4 4.5 23.4 4.5s15.8-1.5 23.4-4.5c.4 2.5.6 5 .6 7.5-8 3.4-16 5-24 5s-16-1.6-24-5c0-2.5.2-5 .6-7.5z" fill="#d62828"/>
+  <path d="M33 30c2.5-3.6 7.5-5.6 15-5.6" fill="none" stroke="#fff3c4" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+  <path d="M14 58c10 4.6 22 7 34 7s24-2.4 34-7" fill="none" stroke="#c98a24" stroke-width="1.6" opacity=".6"/>
+</svg>
