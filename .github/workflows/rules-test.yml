@@ -1,0 +1,27 @@
+name: Firebaseのルールをテストだけする（反映しない）
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "firestore.rules"
+      - "tests/**"
+      - ".github/workflows/rules-test.yml"
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: テスト用の道具を入れる
+        run: npm i --no-save firebase-tools@14 @firebase/rules-unit-testing firebase
+      - name: ルールの自動テスト
+        run: npx firebase emulators:exec --only firestore --project demo-op "node tests/rules.test.mjs"

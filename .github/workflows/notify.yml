@@ -34,6 +34,7 @@ jobs:
       - name: 通知を送る
         env:
           PUSH_KEYS: ${{ secrets.PUSH_KEYS }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: node scripts/notify.mjs
       - name: 新しく作った鍵をしまう
         if: steps.keys.outputs.cache-hit != 'true' && hashFiles('.push-keys.json') != ''

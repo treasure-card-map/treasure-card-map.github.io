@@ -9,7 +9,7 @@ on:
       - "scripts/collect-lottery.mjs"
       - ".github/workflows/lottery-collect.yml"
 permissions:
-  contents: write
+  contents: read
 jobs:
   collect:
     runs-on: ubuntu-latest
@@ -20,13 +20,6 @@ jobs:
         with:
           node-version: 20
       - name: 公式のお知らせから候補を集める
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: node scripts/collect-lottery.mjs
-      - name: 変わっていたら保存
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/lottery-candidates.json
-          if git diff --cached --quiet; then echo "変更なし"; exit 0; fi
-          git commit -m "公式の抽選情報の候補を更新"
-          git pull --rebase origin main
-          git push

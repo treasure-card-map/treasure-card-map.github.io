@@ -26,7 +26,10 @@ await env.withSecurityRulesDisabled(async (c) => {
 });
 
 const alice = verified("alice"), bob = verified("bob");
-await t("未ログインでも見られる", assertSucceeds(getDoc(doc(guest, "reports/r1"))));
+await t("店舗は未ログインでも見られる", assertSucceeds(getDoc(doc(guest, "stores/s1"))));
+await t("在庫報告は未ログインでは見られない", assertFails(getDoc(doc(guest, "reports/r1"))));
+await t("在庫報告はメール未確認では見られない", assertFails(getDoc(doc(unverified, "reports/r1"))));
+await t("在庫報告は会員なら見られる", assertSucceeds(getDoc(doc(verified("alice"), "reports/r1"))));
 await t("メール未確認はニックネームを作れない", assertFails(setDoc(doc(unverified, "users/u9"), { nickname: "x", createdAt: serverTimestamp() })));
 await t("自分のニックネームを作れる", assertSucceeds(setDoc(doc(alice, "users/alice"), { nickname: "アリス", createdAt: serverTimestamp() })));
 await t("他人のニックネームは作れない", assertFails(setDoc(doc(alice, "users/bob"), { nickname: "偽", createdAt: serverTimestamp() })));
@@ -109,7 +112,8 @@ await t("2人目は+1ならOK", assertSucceeds(going(bob, "bob", 2)));
 await t("人数を+5は拒否", assertFails(going(verified("carol"), "carol", 7)));
 await t("ちがう時間帯の番号は拒否", assertFails(going(verified("dave"), "dave", 1, slot - 5)));
 await t("だれが行くかは他人には見えない", assertFails(getDoc(doc(bob, "goings", `s1_${slot}`, "marks", "alice"))));
-await t("人数はだれでも見られる", assertSucceeds(getDoc(doc(guest, "goings", `s1_${slot}`))));
+await t("「これから行く」人数は未ログインでは見られない", assertFails(getDoc(doc(guest, "goings", `s1_${slot}`))));
+await t("「これから行く」人数は会員なら見られる", assertSucceeds(getDoc(doc(alice, "goings", `s1_${slot}`))));
 
 // ---- なりすまし・個人情報・見えない文字の対策 ----
 const erin = verified("erin");
@@ -153,7 +157,8 @@ await t("正しい抽選登録はOK", assertSucceeds(postLot(lot())));
 await t("1分以内の抽選の連続登録は拒否", assertFails(postLot(lot())));
 await new Promise((r) => setTimeout(r, 61000));
 await t("大会・イベントも登録できる", assertSucceeds(postLot(lot({ kind: "event", title: "フラッグシップバトル" }))));
-await t("抽選はだれでも見られる", assertSucceeds(getDocs(collection(guest, "lotteries"))));
+await t("抽選は未ログインでは見られない", assertFails(getDocs(collection(guest, "lotteries"))));
+await t("抽選は会員なら見られる", assertSucceeds(getDocs(collection(erin, "lotteries"))));
 // ---- 招待 ----
 await env.withSecurityRulesDisabled(async (c) => {
   await setDoc(doc(c.firestore(), "users/old1"), { nickname: "古参", createdAt: new Date(Date.now() - 5 * DAY) });
@@ -229,24 +234,47 @@ await t("自分自身はフォローできない", assertFails(follow(alice, "al
 await t("いないユーザーはフォローできない", assertFails(follow(bob, "bob_nobody", { followee: "nobody" })));
 await t("ほかの人のフォローは消せない", assertFails(deleteDoc(doc(alice, "follows/bob_alice"))));
 await t("自分のフォローは消せる", assertSucceeds(deleteDoc(doc(bob, "follows/bob_alice"))));
-await t("フォロー一覧は誰でも見られる", assertSucceeds(getDocs(collection(guest, "follows"))));
+await t("フォロー一覧は未ログインでは見られない", assertFails(getDocs(collection(guest, "follows"))));
+await t("フォロー一覧は会員なら見られる", assertSucceeds(getDocs(collection(bob, "follows"))));
 // ---- レビュー（写真つき） ----
 const review = (db, id, over = {}, photos = {}) => {
   const b = writeBatch(db);
   b.set(doc(db, "rateLimits", "bob"), { lastReview: serverTimestamp() }, { merge: true });
-  b.set(doc(db, "reviews", id), { storeId: "s1", uid: "bob", nickname: "ボブ", text: "棚に並んでいました", photoCount: 0, flags: 0, createdAt: serverTimestamp(), ...over });
+  const data = { storeId: "s1", uid: "bob", nickname: "ボブ", text: "棚に並んでいました", photoCount: 0, flags: 0, createdAt: serverTimestamp(), ratingOverall: 5, ratingEase: 4, ...over };
+  for (const k of Object.keys(data)) if (data[k] === undefined) delete data[k]; // undefinedはクライアントが例外を投げるため、項目なしとして送る
+  b.set(doc(db, "reviews", id), data);
   for (const [n, d] of Object.entries(photos)) b.set(doc(db, "reviews", id, "images", n), { data: d });
   return b.commit();
 };
 const JPG = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
-await t("URL入りのレビューは拒否", assertFails(review(bob, "R0", { text: "https://spam" })));
-await t("写真を3枚つけるレビューは拒否", assertFails(review(bob, "R0", { photoCount: 3 })));
-await t("写真の名前が0・1以外は拒否", assertFails(review(bob, "R1", { photoCount: 1 }, { 5: JPG })));
-await t("PNGの写真は拒否", assertFails(review(bob, "R1", { photoCount: 1 }, { 0: "data:image/png;base64,AAAA" })));
-await t("写真つきレビューはOK", assertSucceeds(review(bob, "R1", { photoCount: 2 }, { 0: JPG, 1: JPG })));
-await t("30秒以内の2件目のレビューは拒否", assertFails(review(bob, "R2")));
-await t("ほかの人は写真を消せない", assertFails(deleteDoc(doc(alice, "reviews/R1/images/0"))));
-await t("レビューは誰でも見られる", assertSucceeds(getDoc(doc(guest, "reviews/R1/images/0"))));
+await t("URL入りのレビューは拒否", assertFails(review(bob, "bob_s1", { text: "https://spam" })));
+await t("総合評価なしのレビューは拒否", assertFails(review(bob, "bob_s1", { ratingOverall: undefined })));
+await t("評価が6のレビューは拒否", assertFails(review(bob, "bob_s1", { ratingOverall: 6 })));
+await t("IDがuid_storeIdでないレビューは拒否（重複防止）", assertFails(review(bob, "R0")));
+await t("写真を3枚つけるレビューは拒否", assertFails(review(bob, "bob_s1", { photoCount: 3 })));
+await t("写真の名前が0・1以外は拒否", assertFails(review(bob, "bob_s1", { photoCount: 1 }, { 5: JPG })));
+await t("PNGの写真は拒否", assertFails(review(bob, "bob_s1", { photoCount: 1 }, { 0: "data:image/png;base64,AAAA" })));
+await t("評価・写真つきレビューはOK", assertSucceeds(review(bob, "bob_s1", { photoCount: 2 }, { 0: JPG, 1: JPG })));
+await t("同じ店舗への2件目のレビューは拒否（重複防止）", assertFails(review(bob, "bob_s1")));
+await t("自分のレビューは編集できる", assertSucceeds(updateDoc(doc(bob, "reviews/bob_s1"), { text: "編集しました", ratingOverall: 4, updatedAt: serverTimestamp() })));
+await t("編集で通報数は変えられない", assertFails(updateDoc(doc(bob, "reviews/bob_s1"), { flags: 99, updatedAt: serverTimestamp() })));
+await t("他人のレビューは編集できない", assertFails(updateDoc(doc(alice, "reviews/bob_s1"), { text: "乗っ取り", ratingOverall: 1, updatedAt: serverTimestamp() })));
+await t("ほかの人は写真を消せない", assertFails(deleteDoc(doc(alice, "reviews/bob_s1/images/0"))));
+await t("レビュー写真は未ログインでは見られない", assertFails(getDoc(doc(guest, "reviews/bob_s1/images/0"))));
+await t("レビュー写真は会員なら見られる", assertSucceeds(getDoc(doc(alice, "reviews/bob_s1/images/0"))));
+// ---- お気に入り・公式抽選・通知宛先の読み取り ----
+await t("自分のお気に入りは保存できる", assertSucceeds(setDoc(doc(bob, "users/bob/favorites/s1"), { createdAt: serverTimestamp() })));
+await t("他人のお気に入りは読めない", assertFails(getDoc(doc(alice, "users/bob/favorites/s1"))));
+await t("他人のお気に入りは書けない", assertFails(setDoc(doc(alice, "users/bob/favorites/s2"), { createdAt: serverTimestamp() })));
+await env.withSecurityRulesDisabled(async (c) => {
+  await setDoc(doc(c.firestore(), "officialLotteries/o1"), { name: "公式抽選", end: new Date(Date.now() + DAY), url: "https://example.com/" });
+  await setDoc(doc(c.firestore(), "pushSubs/bob"), { box: "v1.a.b.c", updatedAt: new Date() });
+});
+await t("公式抽選は未ログインでは見られない", assertFails(getDoc(doc(guest, "officialLotteries/o1"))));
+await t("公式抽選は会員なら見られる", assertSucceeds(getDoc(doc(bob, "officialLotteries/o1"))));
+await t("公式抽選はアプリから書けない", assertFails(setDoc(doc(boss, "officialLotteries/o2"), { name: "x", end: new Date(), url: "https://example.com/" })));
+await t("他人の通知宛先は読めない", assertFails(getDoc(doc(alice, "pushSubs/bob"))));
+await t("自分の通知宛先は読める", assertSucceeds(getDoc(doc(bob, "pushSubs/bob"))));
 
 for (const r of results) console.log(r.join(" "));
 await env.cleanup();

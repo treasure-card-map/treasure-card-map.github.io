@@ -1,1 +1,17 @@
-{"updated":"2026-12-10T14:11:06.567Z","users":{"hihJ6JEqCLhJFwyvoFm6mN1A1Z13":{"pt":1570,"reports":56,"likes":0,"pioneer":40},"dXP5l3eiecRbjuBsiUT4TyL3utx2":{"pt":100,"reports":4,"likes":0,"pioneer":2}}}
+{
+ "updated": "2026-12-10T14:11:06.567Z",
+ "users": {
+  "c585c50707883a8731f3582c": {
+   "pt": 1570,
+   "reports": 56,
+   "likes": 0,
+   "pioneer": 40
+  },
+  "6d1b3c5d93e4260d6b6f841d": {
+   "pt": 100,
+   "reports": 4,
+   "likes": 0,
+   "pioneer": 2
+  }
+ }
+}

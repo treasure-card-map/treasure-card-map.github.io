@@ -39,7 +39,7 @@ service cloud.firestore {
     // ---------- ユーザー（ニックネーム） ----------
     // ---------- みんなに見える自己紹介（アイコンと一言。ニックネームは users のものと同じ） ----------
     match /publicProfiles/{uid} {
-      allow read: if true;
+      allow read: if verified();
       allow create, update: if verified() && isMe(uid)
         && exactKeys(request.resource.data, ['icon', 'bio', 'character', 'nickname', 'updatedAt'])
         && request.resource.data.character is string && request.resource.data.character.size() <= 20 && okText(request.resource.data.character)
@@ -63,6 +63,17 @@ service cloud.firestore {
         && str(request.resource.data.nickname, 1, 20) && okNick(request.resource.data.nickname);
       // アカウント削除のときだけ、自分のニックネームを消せる
       allow delete: if isMe(uid);
+
+      // お気に入り店舗（本人のみ。端末を変えても残る）
+      match /favorites/{storeId} {
+        allow read: if verified() && isMe(uid);
+        allow create: if verified() && isMe(uid)
+          && exactKeys(request.resource.data, ['createdAt'])
+          && request.resource.data.createdAt == request.time
+          && storeId.size() <= 128;
+        allow update: if false;
+        allow delete: if verified() && isMe(uid);
+      }
     }
 
     // ---------- 連投制限 ----------
@@ -117,7 +128,7 @@ service cloud.firestore {
           && existsAfter(/databases/$(database)/documents/reports/$(reportId)/$(sub)/$(request.auth.uid));
       }
 
-      allow read: if true;
+      allow read: if verified();
       allow create: if verified()
         && d().keys().hasAll(['storeId', 'uid', 'nickname', 'product', 'setCode', 'status', 'saleType', 'note', 'likes', 'flags', 'createdAt'])
         && d().keys().hasOnly(['storeId', 'uid', 'nickname', 'product', 'setCode', 'status', 'saleType', 'note', 'likes', 'flags', 'createdAt', 'itemName', 'limit', 'qty', 'crowd', 'cardName', 'price'])
@@ -186,7 +197,7 @@ service cloud.firestore {
     match /photos/{photoId} {
       function d() { return request.resource.data; }
       function dataPath() { return /databases/$(database)/documents/photoData/$(photoId); }
-      allow read: if true;
+      allow read: if verified();
       allow create: if verified()
         && exactKeys(d(), ['storeId', 'thumb', 'w', 'h', 'uid', 'nickname', 'flags', 'createdAt'])
         && d().uid == request.auth.uid
@@ -220,7 +231,7 @@ service cloud.firestore {
 
     // ---------- お店の写真（大きい写真） ----------
     match /photoData/{photoId} {
-      allow read: if true;
+      allow read: if verified();
       // 同じ書き込みで自分の photos を新しく作るときだけ
       allow create: if verified()
         && exactKeys(request.resource.data, ['uid', 'data'])
@@ -236,24 +247,36 @@ service cloud.firestore {
     // 写真は reviews/{id}/images/{0か1} に入れる（1レビューにつき2枚まで）
     match /reviews/{reviewId} {
       function d() { return request.resource.data; }
-      allow read: if true;
+      allow read: if verified();
+      function rating(v) { return v is int && v >= 1 && v <= 5; }
+      function optRating(d, k) { return !(k in d) || rating(d[k]); }
+      // 新規は総合評価必須・IDは uid_storeId で1人1店舗1件を構造的に防止（既存レビューはそのまま）
       allow create: if verified()
-        && exactKeys(d(), ['storeId', 'uid', 'nickname', 'text', 'photoCount', 'flags', 'createdAt'])
+        && d().keys().hasAll(['storeId', 'uid', 'nickname', 'text', 'photoCount', 'flags', 'createdAt', 'ratingOverall'])
+        && d().keys().hasOnly(['storeId', 'uid', 'nickname', 'text', 'photoCount', 'flags', 'createdAt', 'ratingOverall', 'ratingEase', 'ratingStock', 'ratingMood'])
+        && reviewId == request.auth.uid + '_' + d().storeId
         && d().uid == request.auth.uid
         && d().nickname == myNickname()
         && d().storeId is string && exists(/databases/$(database)/documents/stores/$(d().storeId))
         && str(d().text, 1, 200) && okText(d().text)
+        && rating(d().ratingOverall) && optRating(d(), 'ratingEase') && optRating(d(), 'ratingStock') && optRating(d(), 'ratingMood')
         && d().photoCount is int && d().photoCount >= 0 && d().photoCount <= 2
         && d().flags == 0
         && d().createdAt == request.time
         && stamped('lastReview');
-      // 他人ができるのは通報の+1だけ（1人1回）。自分のレビューは削除できる
-      allow update: if verified()
-        && d().diff(resource.data).affectedKeys().hasOnly(['flags'])
-        && d().flags == resource.data.flags + 1
-        && resource.data.uid != request.auth.uid
-        && !exists(/databases/$(database)/documents/reviews/$(reviewId)/flags/$(request.auth.uid))
-        && existsAfter(/databases/$(database)/documents/reviews/$(reviewId)/flags/$(request.auth.uid));
+      // 本人は本文・評価だけ編集できる（flags・uid・storeId・createdAtは不変）。
+      // 他人ができるのは通報の+1だけ（1人1回）。
+      allow update: if verified() && (
+        (resource.data.uid == request.auth.uid
+          && d().diff(resource.data).affectedKeys().hasOnly(['text', 'ratingOverall', 'ratingEase', 'ratingStock', 'ratingMood', 'updatedAt'])
+          && str(d().text, 1, 200) && okText(d().text)
+          && rating(d().ratingOverall) && optRating(d(), 'ratingEase') && optRating(d(), 'ratingStock') && optRating(d(), 'ratingMood')
+          && d().updatedAt == request.time)
+        || (d().diff(resource.data).affectedKeys().hasOnly(['flags'])
+          && d().flags == resource.data.flags + 1
+          && resource.data.uid != request.auth.uid
+          && !exists(/databases/$(database)/documents/reviews/$(reviewId)/flags/$(request.auth.uid))
+          && existsAfter(/databases/$(database)/documents/reviews/$(reviewId)/flags/$(request.auth.uid))));
       allow delete: if (verified() && resource.data.uid == request.auth.uid) || isAdmin();
 
       match /flags/{uid} {
@@ -267,7 +290,7 @@ service cloud.firestore {
 
       // 写真（1枚ずつ。ファイル名は 0 か 1 だけ）。レビューと同じ書き込みで作る
       match /images/{n} {
-        allow read: if true;
+        allow read: if verified();
         allow create: if verified() && (n == '0' || n == '1')
           && exactKeys(request.resource.data, ['data'])
           && jpeg(request.resource.data.data, 300000)
@@ -281,7 +304,7 @@ service cloud.firestore {
     // ID は「フォローする人_フォローされる人」。同じ組み合わせは1つだけ
     match /follows/{followId} {
       function d() { return request.resource.data; }
-      allow read: if true;
+      allow read: if verified();
       allow create: if verified()
         && exactKeys(d(), ['follower', 'followee', 'followerNickname', 'followeeNickname', 'createdAt'])
         && d().follower == request.auth.uid
@@ -306,7 +329,7 @@ service cloud.firestore {
     match /goings/{bucketId} {
       function slotNow() { return int(request.time.toMillis() / 7200000); }
       function markAfter() { return existsAfter(/databases/$(database)/documents/goings/$(bucketId)/marks/$(request.auth.uid)); }
-      allow read: if true;
+      allow read: if verified();
       allow create: if verified()
         && exactKeys(request.resource.data, ['storeId', 'slot', 'n'])
         && request.resource.data.storeId is string && request.resource.data.storeId.size() <= 64
@@ -329,10 +352,10 @@ service cloud.firestore {
       }
     }
 
-    // ---------- 抽選・予約・大会イベントの情報（だれでも見られる。登録はメール確認済みの人が1分に1回） ----------
+    // ---------- 抽選・予約・大会イベントの情報（会員のみ見られる。登録はメール確認済みの人が1分に1回） ----------
     match /lotteries/{lotId} {
       function d() { return request.resource.data; }
-      allow read: if true;
+      allow read: if verified();
       allow create: if verified()
         && exactKeys(d(), ['storeId', 'kind', 'title', 'how', 'start', 'end', 'uid', 'nickname', 'flags', 'createdAt'])
         && d().uid == request.auth.uid
@@ -389,7 +412,7 @@ service cloud.firestore {
     // ---------- みんなの抽選情報（タイトル・締切・URLだけ。承認なしで一覧に出す） ----------
     match /userLotteries/{id} {
       function d() { return request.resource.data; }
-      allow read: if true;
+      allow read: if verified();
       allow create: if verified()
         && exactKeys(d(), ['title', 'end', 'url', 'uid', 'createdAt'])
         && d().uid == request.auth.uid
@@ -404,7 +427,7 @@ service cloud.firestore {
 
     // ---------- 招待（はじめてニックネームを作ってから1日以内に1回だけ。だれに招待されたか） ----------
     match /invites/{uid} {
-      allow read: if true;
+      allow read: if verified();
       allow create: if verified() && isMe(uid)
         && exactKeys(request.resource.data, ['by', 'createdAt'])
         && request.resource.data.createdAt == request.time
@@ -417,7 +440,7 @@ service cloud.firestore {
 
     // ---------- 通知の宛先（端末の中で暗号化した文字だけ。中身を読めるのは通知を送る仕組みだけ） ----------
     match /pushSubs/{uid} {
-      allow read: if true;
+      allow read: if isMe(uid) || isAdmin();
       allow create, update: if verified() && isMe(uid)
         && exactKeys(request.resource.data, ['box', 'updatedAt'])
         && request.resource.data.box is string && request.resource.data.box.size() <= 12000
@@ -426,10 +449,10 @@ service cloud.firestore {
       allow delete: if isMe(uid);
     }
 
-    // ---------- 開封の当たり報告（だれでも見られる。登録はメール確認済みの人が30秒に1回） ----------
+    // ---------- 開封の当たり報告（会員のみ見られる。登録はメール確認済みの人が30秒に1回） ----------
     match /pulls/{id} {
       function d() { return request.resource.data; }
-      allow read: if true;
+      allow read: if verified();
       allow create: if verified()
         && exactKeys(d(), ['storeId', 'card', 'rarity', 'uid', 'nickname', 'flags', 'createdAt'])
         && d().uid == request.auth.uid && d().nickname == myNickname()
@@ -457,7 +480,7 @@ service cloud.firestore {
     // ---------- お店のQ&A（質問と、その答え。答えへの答えはなし） ----------
     match /qa/{id} {
       function d() { return request.resource.data; }
-      allow read: if true;
+      allow read: if verified();
       allow create: if verified()
         && exactKeys(d(), ['storeId', 'parent', 'text', 'uid', 'nickname', 'flags', 'createdAt'])
         && d().uid == request.auth.uid && d().nickname == myNickname()
@@ -488,7 +511,7 @@ service cloud.firestore {
     // ---------- インスタでシェアのボーナス（1人1回だけ。押してから1日後に100pt。ランキングの計算で数える） ----------
     // 中身は押した時刻だけ。作り直して何回ももらえないように、本人は変更・削除できない
     match /shares/{uid} {
-      allow read: if true;
+      allow read: if verified();
       allow create: if verified() && isMe(uid)
         && exactKeys(request.resource.data, ['createdAt'])
         && request.resource.data.createdAt == request.time
@@ -509,6 +532,16 @@ service cloud.firestore {
         && stamped('lastFeedback');
       allow update: if false;
       allow delete: if isAdmin();
+    }
+
+    // ---------- 公式・まとめの抽選（会員限定。書き込みは管理処理=サービスアカウントのみ） ----------
+    match /officialLotteries/{id} {
+      allow read: if verified();
+      allow write: if false;
+    }
+    // 抽選候補（運営の確認用。アプリからは読めない。管理処理のみ）
+    match /officialLotteryCandidates/{id} {
+      allow read, write: if false;
     }
 
     // それ以外の場所はすべて禁止

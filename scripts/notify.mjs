@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import webpush from "web-push";
+import { firestoreAuthHeaders } from "./firestore-auth.mjs";
 
 const PROJECT = "onepiece-card-map";
 const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
@@ -30,7 +31,7 @@ async function runQuery(collection, fields, from, to) {
       limit: 1000,
     };
     if (cursor) q.startAt = { values: cursor, before: false };
-    const res = await fetch(`${BASE}:runQuery`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ structuredQuery: q }) });
+    const res = await fetch(`${BASE}:runQuery`, { method: "POST", headers: { "content-type": "application/json", ...(await firestoreAuthHeaders()) }, body: JSON.stringify({ structuredQuery: q }) });
     if (!res.ok) throw new Error(`${collection} を読めませんでした: ${res.status}`);
     const docs = (await res.json()).filter((x) => x.document).map((x) => x.document);
     for (const d of docs) { const o = { _id: d.name.split("/").pop() }; for (const f of fields) o[f] = val(d.fields?.[f]); out.push(o); }
@@ -41,7 +42,7 @@ async function runQuery(collection, fields, from, to) {
   return out;
 }
 async function getDoc(path) {
-  const res = await fetch(`${BASE}/${path}`);
+  const res = await fetch(`${BASE}/${path}`, { headers: await firestoreAuthHeaders() });
   if (!res.ok) return null;
   return (await res.json()).fields || null;
 }
@@ -49,7 +50,7 @@ async function listSubs() {
   const out = [];
   let token = "";
   for (let i = 0; i < 50; i++) {
-    const res = await fetch(`${BASE}/pushSubs?pageSize=300${token ? "&pageToken=" + encodeURIComponent(token) : ""}`);
+    const res = await fetch(`${BASE}/pushSubs?pageSize=300${token ? "&pageToken=" + encodeURIComponent(token) : ""}`, { headers: await firestoreAuthHeaders() });
     if (!res.ok) throw new Error(`pushSubs を読めませんでした: ${res.status}`);
     const j = await res.json();
     for (const d of j.documents || []) out.push({ id: d.name.split("/").pop(), box: val(d.fields?.box), at: val(d.fields?.updatedAt) });
