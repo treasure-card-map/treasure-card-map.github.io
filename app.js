@@ -1240,11 +1240,12 @@ async function openNearby() {
   openSheet(el("h2", { text: "📋 在庫ありの報告リスト" }), el("p", { class: "sub", text: "現在地を調べています…" }));
   let me = null;
   try { me = await getPos(); } catch { /* 位置がわからないときは「全国・新しい順」で出す */ }
-  let km = 30, sort = "near";
+  // 初期値は「全国・新しい順」。距離や並び順は利用者が変えた設定を覚えて使う
+  let km = "all", sort = "new";
   try {
     const v = localStorage.getItem("opmap-near-km");
-    km = v === "all" ? "all" : Math.min(300, Math.max(10, Number(v) || 30));
-    sort = localStorage.getItem("opmap-near-sort") || "near";
+    if (v) km = v === "all" ? "all" : Math.min(300, Math.max(10, Number(v) || 30));
+    sort = localStorage.getItem("opmap-near-sort") || "new";
   } catch { /* なにもしない */ }
   if (!me) { km = "all"; sort = "new"; }
   const sel = el("select", { class: "range-sel", "aria-label": "探す範囲", disabled: !me },
