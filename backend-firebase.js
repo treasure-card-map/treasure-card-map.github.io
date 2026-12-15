@@ -155,7 +155,10 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
     async addReport(r) {
       const uid = auth.currentUser.uid;
       const ref = F.doc(F.collection(db, "reports"));
-      const data = { ...r, uid, nickname: profile.nickname, likes: 0, flags: 0, createdAt: F.serverTimestamp() };
+      // タイトル区分は商品名の印から決める（ポケモン=pk_、ナルト=nr_、それ以外=ワンピース）
+      const p = String(r.product || "");
+      const gameType = p.startsWith("pk_") ? "pokemon" : p.startsWith("nr_") ? "naruto" : "onepiece";
+      const data = { ...r, gameType, uid, nickname: profile.nickname, likes: 0, flags: 0, createdAt: F.serverTimestamp() };
       const b = F.writeBatch(db);
       b.set(F.doc(db, "rateLimits", uid), { lastReport: F.serverTimestamp() }, { merge: true });
       b.set(ref, data);
@@ -256,7 +259,8 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
     async addLottery(x) {
       const uid = auth.currentUser.uid;
       const ref = F.doc(F.collection(db, "lotteries"));
-      const data = { storeId: x.storeId, kind: x.kind, title: x.title, how: x.how, start: F.Timestamp.fromMillis(x.start), end: F.Timestamp.fromMillis(x.end), uid, nickname: profile.nickname, flags: 0, createdAt: F.serverTimestamp() };
+      const gameType = x.gameType || "onepiece";
+      const data = { storeId: x.storeId, kind: x.kind, title: x.title, how: x.how, start: F.Timestamp.fromMillis(x.start), end: F.Timestamp.fromMillis(x.end), uid, nickname: profile.nickname, flags: 0, createdAt: F.serverTimestamp(), gameType };
       const b = F.writeBatch(db);
       b.set(F.doc(db, "rateLimits", uid), { lastLottery: F.serverTimestamp() }, { merge: true });
       b.set(ref, data);
@@ -271,7 +275,7 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
     async addUserLottery(x) {
       const uid = auth.currentUser.uid;
       const ref = F.doc(F.collection(db, "userLotteries"));
-      await F.setDoc(ref, { title: x.title, end: F.Timestamp.fromMillis(x.end), url: x.url, uid, createdAt: F.serverTimestamp() });
+      await F.setDoc(ref, { title: x.title, end: F.Timestamp.fromMillis(x.end), url: x.url, uid, createdAt: F.serverTimestamp(), gameType: x.gameType || "onepiece" });
     },
     async listOfficialLotteries() {
       const q = F.query(F.collection(db, "officialLotteries"), F.where("end", ">=", F.Timestamp.fromMillis(Date.now() - 864e5)), F.orderBy("end", "asc"), F.limit(300));

@@ -131,7 +131,7 @@ service cloud.firestore {
       allow read: if verified();
       allow create: if verified()
         && d().keys().hasAll(['storeId', 'uid', 'nickname', 'product', 'setCode', 'status', 'saleType', 'note', 'likes', 'flags', 'createdAt'])
-        && d().keys().hasOnly(['storeId', 'uid', 'nickname', 'product', 'setCode', 'status', 'saleType', 'note', 'likes', 'flags', 'createdAt', 'itemName', 'limit', 'qty', 'crowd', 'cardName', 'price'])
+        && d().keys().hasOnly(['storeId', 'uid', 'nickname', 'product', 'setCode', 'status', 'saleType', 'note', 'likes', 'flags', 'createdAt', 'itemName', 'limit', 'qty', 'crowd', 'cardName', 'price', 'gameType'])
         // シングルカードの名前（任意・30文字まで・URLや個人情報は不可）と価格（任意・1円〜999万9999円の整数）
         && (!('cardName' in d()) || (d().product in ['single', 'pk_single', 'nr_single'] && str(d().cardName, 1, 30) && okText(d().cardName)))
         && (!('price' in d()) || (d().product in ['single', 'pk_single', 'nr_single'] && d().price is int && d().price >= 1 && d().price <= 9999999))
@@ -146,6 +146,8 @@ service cloud.firestore {
         && d().nickname == myNickname()
         && d().storeId is string && exists(/databases/$(database)/documents/stores/$(d().storeId))
         && d().product in ['booster', 'extra', 'premium', 'starter', 'single', 'other', 'pk_booster', 'pk_extra', 'pk_premium', 'pk_starter', 'pk_single', 'pk_other', 'nr_booster', 'nr_extra', 'nr_premium', 'nr_starter', 'nr_single', 'nr_other']
+        // タイトル区分（任意）。商品名の印と一致しているものだけ許可（古いアプリは送らないので任意）
+        && (!('gameType' in d()) || d().gameType == (d().product.matches('^pk_.*') ? 'pokemon' : (d().product.matches('^nr_.*') ? 'naruto' : 'onepiece')))
         && d().status in ['in', 'low', 'out', 'soon', 'na']
         && d().saleType in ['pack', 'box', 'lottery', 'bundle', 'other']
         && d().setCode is string && d().setCode.matches('^[A-Z0-9-]{0,12}$')
@@ -357,7 +359,10 @@ service cloud.firestore {
       function d() { return request.resource.data; }
       allow read: if verified();
       allow create: if verified()
-        && exactKeys(d(), ['storeId', 'kind', 'title', 'how', 'start', 'end', 'uid', 'nickname', 'flags', 'createdAt'])
+        && d().keys().hasAll(['storeId', 'kind', 'title', 'how', 'start', 'end', 'uid', 'nickname', 'flags', 'createdAt'])
+        && d().keys().hasOnly(['storeId', 'kind', 'title', 'how', 'start', 'end', 'uid', 'nickname', 'flags', 'createdAt', 'gameType'])
+        // タイトル区分（任意・決まった3つだけ）
+        && (!('gameType' in d()) || d().gameType in ['onepiece', 'pokemon', 'naruto'])
         && d().uid == request.auth.uid
         && d().nickname == myNickname()
         && d().storeId is string && exists(/databases/$(database)/documents/stores/$(d().storeId))
@@ -414,7 +419,9 @@ service cloud.firestore {
       function d() { return request.resource.data; }
       allow read: if verified();
       allow create: if verified()
-        && exactKeys(d(), ['title', 'end', 'url', 'uid', 'createdAt'])
+        && d().keys().hasAll(['title', 'end', 'url', 'uid', 'createdAt'])
+        && d().keys().hasOnly(['title', 'end', 'url', 'uid', 'createdAt', 'gameType'])
+        && (!('gameType' in d()) || d().gameType in ['onepiece', 'pokemon', 'naruto'])
         && d().uid == request.auth.uid
         && myNickname() is string
         && str(d().title, 1, 60) && okText(d().title)

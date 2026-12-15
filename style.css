@@ -614,15 +614,11 @@ body.guest #stockStrip,body.guest #lotBanner{display:none!important}
 .brand .brand-logo{border-radius:0;box-shadow:none}
 
 /* ===== 手配書風プロフィール ===== */
-.wanted-poster{container-type:inline-size;position:relative;max-width:420px;margin:10px auto;padding:18px 22px 14px;background:linear-gradient(180deg,#f3dfae,#e8cf97 55%,#dfc084);border:2px solid #8a6a35;border-radius:4px;box-shadow:0 6px 18px #0005,inset 0 0 40px #b98a3c55;color:#3b2a1a;font-family:Georgia,"Hiragino Mincho ProN","Yu Mincho",serif;text-align:center}
-.wanted-poster:before,.wanted-poster:after{content:"";display:block;border-top:3px solid #3b2a1a;margin:0 2px}
-.w-title{font-size:15cqw;font-weight:900;letter-spacing:.04em;line-height:1.05;color:#33220f}
-.wanted-poster .w-frame{position:relative;left:auto;top:auto;width:78%;aspect-ratio:1;margin:8px auto 10px;border:4px solid #3b2a1a;background:#fdf6e0;overflow:hidden;display:grid;place-items:center}
+/* 背景は手配書の画像（icons/wanted-poster.jpg）。写真・名前・懸賞金は画像の上に、割合で置く */
+.wanted-poster{container-type:inline-size;position:relative;width:min(62%,250px);aspect-ratio:957/1254;margin:10px auto;padding:0;border:0;border-radius:0;box-shadow:none;background:url("icons/wanted-poster.jpg") center/100% 100% no-repeat;filter:drop-shadow(0 6px 14px #0006);color:#3b2a1a;font-family:Georgia,"Hiragino Mincho ProN","Yu Mincho",serif;text-align:center}
+.wanted-poster .w-frame{position:absolute;left:18%;top:21.5%;width:63.7%;height:44.2%;overflow:hidden;display:grid;place-items:center;background:#fdf6e0}
 .wanted-poster .w-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .wanted-poster .w-frame img[src$="straw-hat.svg"]{object-fit:contain;padding:12%}
-.w-dead{font-size:6.2cqw;font-weight:800;letter-spacing:.28em;margin-left:.28em}
-.wanted-poster .w-name{position:static;width:auto;font-size:11cqw;font-weight:900;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.w-points{display:flex;align-items:center;gap:12px;margin:6px 4px 2px}
-.w-line{flex:1;border-top:3px solid #3b2a1a}
-.wanted-poster .w-bounty{position:static;width:auto;font-size:8cqw;font-weight:900;white-space:nowrap}
-.w-foot{text-align:right;font-size:4.6cqw;font-weight:900;letter-spacing:.08em;margin-top:4px}
+.wanted-poster .w-name{position:absolute;left:13.6%;top:72.2%;width:73.7%;height:12.8%;display:flex;align-items:center;justify-content:center;font-size:9cqw;font-weight:900;line-height:1;white-space:nowrap;overflow:hidden;color:#33220f}
+.wanted-poster .w-name{text-overflow:clip}
+.wanted-poster .w-bounty{position:absolute;left:33.5%;top:83.7%;width:33%;height:9.2%;display:flex;align-items:center;justify-content:center;font-size:4.3cqw;font-weight:900;white-space:nowrap;overflow:hidden;color:#33220f}

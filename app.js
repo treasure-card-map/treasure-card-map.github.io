@@ -898,18 +898,13 @@ function openProfileEdit() {
     el("label", { text: "自己紹介" }), bio, msg, save,
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openAccount }));
 }
-// 航海日誌（WANTEDポスター）の部品：写真・名前・貢献ポイント
+// 航海日誌（WANTEDポスター）の部品：写真・名前・懸賞金。背景の手配書画像（icons/wanted-poster.jpg）の上に置く
 function voyageCard(name) {
   const frame = el("div", { class: "w-frame" }, el("img", { src: "icons/straw-hat.svg", alt: "" }));
   const wName = el("div", { class: "w-name", text: name || "名無し" });
   const wBounty = el("div", { class: "w-bounty", text: "฿ …-" });
   const poster = el("div", { class: "voyage-card wanted-poster", role: "img", "aria-label": `${name || "名無し"}の手配書風プロフィール` },
-    el("div", { class: "w-title", text: "WANTED" }),
-    frame,
-    el("div", { class: "w-dead", text: "DEAD OR ALIVE" }),
-    wName,
-    el("div", { class: "w-points" }, el("span", { class: "w-line" }), wBounty, el("span", { class: "w-line" })),
-    el("div", { class: "w-foot" }, el("span", { text: "TREASURE CARD MAP" })));
+    frame, wName, wBounty);
   return { poster, frame, wBounty, wName };
 }
 function setPosterIcon(frame, icon) {
@@ -1784,6 +1779,8 @@ const GAME_KEY = "opmap-game";
 function currentGame() { return S.game || "onepiece"; }
 function gameOf(product) { return GAME_KEYS.find((g) => GAMES[g].prefix && String(product || "").startsWith(GAMES[g].prefix)) || "onepiece"; }
 function inGame(product) { return gameOf(product) === currentGame(); }
+// 抽選・みんなの投稿など。タイトル区分（gameType）がない古いデータはワンピース扱い
+function docInGame(x) { return (x?.gameType || "onepiece") === currentGame(); }
 function productsOf(game) { return Object.fromEntries(Object.entries(PRODUCTS).filter(([k]) => gameOf(k) === game)); }
 function isSingleKey(k) { return String(k || "").endsWith("single"); }
 function singleKey(game = currentGame()) { return GAMES[game].prefix + "single"; }
@@ -2882,7 +2879,7 @@ function openUserLotteryForm() {
     if (!/^https:\/\/.{8,}/.test(u)) return (msg.textContent = "URLは https:// で始まるものを入れてください");
     save.disabled = true;
     try {
-      await S.backend.addUserLottery({ title: t, end: e, url: u });
+      await S.backend.addUserLottery({ title: t, end: e, url: u, gameType: currentGame() });
       toast("登録しました");
       openLotteries();
     } catch (err) {
@@ -2911,7 +2908,7 @@ async function openLotteries() {
       const now = Date.now();
       const limit = now + 31 * 864e5;
       const items = S.backend.listOfficialLotteries ? await S.backend.listOfficialLotteries() : [];
-      const web = items.filter((x) => x.end > now && x.end <= limit).sort((a, b) => a.end - b.end);
+      const web = items.filter((x) => x.end > now && x.end <= limit && docInGame(x)).sort((a, b) => a.end - b.end);
       if (web.length) {
         webNodes = [el("p", { class: "small", text: `公式・まとめの抽選：${web.length}件（締切が近い順・締切1か月以内）` }),
           ...web.map((x) => {
@@ -2927,7 +2924,7 @@ async function openLotteries() {
   let userNodes = [];
   try {
     const now = Date.now();
-    const mine = (await S.backend.listUserLotteries()).filter((x) => x.end > now && x.end <= now + 31 * 864e5);
+    const mine = (await S.backend.listUserLotteries()).filter((x) => x.end > now && x.end <= now + 31 * 864e5 && docInGame(x));
     // 登録者の名前は運営者だけ見られる（users は運営者だけ読める）
     const names = {};
     if (S.isAdmin && S.backend.getUserNickname) {
@@ -2951,7 +2948,7 @@ async function openLotteries() {
     }
   } catch (e) { console.warn(e); }
   const addBtn = el("button", { class: "btn sec", type: "button", text: "＋ 抽選情報を追加", onclick: () => openUserLotteryForm() });
-  const list = (await loadLotteries(true)).filter((x) => x.kind !== "event" && x.end >= Date.now() && (x.flags || 0) < HIDE_FLAGS).filter((x) => {
+  const list = (await loadLotteries(true)).filter((x) => x.kind !== "event" && x.end >= Date.now() && (x.flags || 0) < HIDE_FLAGS && docInGame(x)).filter((x) => {
     const s = S.stores.find((v) => v.id === x.storeId);
     return s && (!S.pref || s.pref === S.pref);
   }).sort((a, b) => a.end - b.end); // 締切が近い順
@@ -2977,7 +2974,7 @@ function openLotteryForm(s) {
     if (en <= Date.now()) return toast(kind.value === "event" ? "もう終わった日付です" : "締切がもう過ぎています");
     if (en > Date.now() + 89 * 864e5) return toast("締切は3か月以内にしてね");
     if (st < Date.now() - 29 * 864e5) return toast("受付開始は1か月以内の日付にしてね");
-    const x = await S.backend.addLottery({ storeId: s.id, kind: kind.value, title: t, how: h, start: st, end: en });
+    const x = await S.backend.addLottery({ storeId: s.id, kind: kind.value, title: t, how: h, start: st, end: en, gameType: currentGame() });
     lotCache = [...(lotCache || []), x].sort((a, b) => a.end - b.end);
     toast("登録しました。みんなに伝わります！");
     openStore(s.id);
@@ -2992,7 +2989,7 @@ function openLotteryForm(s) {
 async function lotterySection(s) {
   const box = el("div", { class: "lot-sec" });
   loadLotteries().then((list) => {
-    const all = list.filter((x) => x.storeId === s.id && (x.flags || 0) < HIDE_FLAGS);
+    const all = list.filter((x) => x.storeId === s.id && (x.flags || 0) < HIDE_FLAGS && docInGame(x));
     const mine = all.filter((x) => x.end >= Date.now());
     const ended = all.filter((x) => x.end < Date.now() && x.kind === "lottery");
     const rate = storeLotteryRate(all);
@@ -3007,7 +3004,7 @@ async function lotterySection(s) {
 // お気に入りのお店の抽選が48時間以内に締め切られるとき、開いたときにお知らせ
 async function showLotteryNews() {
   if (!isMember() || !S.favs.size) return;
-  const soon = (await loadLotteries()).filter((x) => x.kind !== "event" && x.end >= Date.now() && S.favs.has(x.storeId) && (x.flags || 0) < HIDE_FLAGS && x.end - Date.now() < 48 * 3600e3);
+  const soon = (await loadLotteries()).filter((x) => x.kind !== "event" && x.end >= Date.now() && S.favs.has(x.storeId) && (x.flags || 0) < HIDE_FLAGS && x.end - Date.now() < 48 * 3600e3 && docInGame(x));
   if (!soon.length) return;
   const b = $("#lotNews");
   const s = S.stores.find((v) => v.id === soon[0].storeId);
@@ -3219,7 +3216,7 @@ async function openEvents() {
   openSheet(el("h2", { text: "🏆 大会・イベント" }),
     el("p", { class: "sub", text: `${S.pref || "全国"}のカードショップなどの大会・イベントです。お店のページから登録できます。` }), box,
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
-  const list = (await loadLotteries(true)).filter((x) => x.kind === "event" && x.end >= Date.now() && (x.flags || 0) < HIDE_FLAGS).filter((x) => {
+  const list = (await loadLotteries(true)).filter((x) => x.kind === "event" && x.end >= Date.now() && (x.flags || 0) < HIDE_FLAGS && docInGame(x)).filter((x) => {
     const s = S.stores.find((v) => v.id === x.storeId);
     return s && (!S.pref || s.pref === S.pref);
   }).sort((a, b) => a.start - b.start);
@@ -3971,10 +3968,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261215A");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261215B");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261215A");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261215B");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
@@ -4075,7 +4072,7 @@ async function initLotBanner() {
     const items = await S.backend.listOfficialLotteries();
     const now = Date.now();
     const limit = now + 31 * 864e5;
-    const list = items.filter((x) => x.end > now && x.end <= limit).sort((a, b) => a.end - b.end);
+    const list = items.filter((x) => x.end > now && x.end <= limit && docInGame(x)).sort((a, b) => a.end - b.end);
     if (!list.length) { bar.hidden = true; return; }
     const when = new Date(list[0].end).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
     bar.textContent = `🎟 締切1か月以内の抽選 ${list.length}件｜最初の締切 ${when}`;
