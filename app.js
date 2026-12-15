@@ -1766,7 +1766,9 @@ async function openAdmin(skipReauth = false) {
     });
     return el("div", { class: "report" },
       el("b", { text: x.title }),
-      el("div", { class: "meta", text: `締切 ${deadline}・登録者：${recentNames[x.uid] || "（名前なし）"}・${timeAgo(x.createdAt)}` }),
+      el("div", { class: "meta", text: `締切 ${deadline}・${timeAgo(x.createdAt)}` }),
+      // 登録者の名前をタップすると、その人のプロフィールを開く
+      el("button", { class: "btn sec", type: "button", text: `登録者：${recentNames[x.uid] || "（名前なし）"}`, onclick: () => openUserPage(x.uid, recentNames[x.uid] || "") }),
       el("a", { href: x.url, target: "_blank", rel: "noopener", text: x.url }),
       del);
   };
