@@ -72,6 +72,18 @@ async function rangeRank(label, from, to) {
     x.reports++; x.likes += Math.max(0, r.likes || 0);
     if (r.nickname) x.name = r.nickname; // 新しい順ではないが、ほぼ最新の名前になる
   }
+  // 再販・発売の告知も、報告と同じ10pt（同じ人・同じお店・同じ種類・同じ日は1回だけ。通報が多いものは数えない）
+  const anns = await readAll("lotteries", ["uid", "nickname", "flags", "kind", "storeId", "createdAt"], from, to);
+  const annSeen = new Set();
+  for (const a of anns) {
+    if (!a.uid || !["restock", "release"].includes(a.kind) || (a.flags || 0) >= HIDE_FLAGS) continue;
+    const k = `${a.uid}|${a.storeId}|${a.kind}|${new Date(Date.parse(a.createdAt) + 9 * 3600e3).toISOString().slice(0, 10)}`;
+    if (annSeen.has(k)) continue;
+    annSeen.add(k);
+    const x = u(a.uid);
+    x.reports++;
+    if (a.nickname && !x.name) x.name = a.nickname;
+  }
   for (const s of stores) {
     if (!s.createdBy || !s.pioneer) continue; // 開拓者の名前があるお店だけ数える
     const x = u(s.createdBy);

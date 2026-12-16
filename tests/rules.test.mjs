@@ -157,6 +157,9 @@ await t("正しい抽選登録はOK", assertSucceeds(postLot(lot())));
 await t("1分以内の抽選の連続登録は拒否", assertFails(postLot(lot())));
 await new Promise((r) => setTimeout(r, 61000));
 await t("大会・イベントも登録できる", assertSucceeds(postLot(lot({ kind: "event", title: "フラッグシップバトル" }))));
+await new Promise((r) => setTimeout(r, 61000));
+await t("再販の告知は31日より先は拒否", assertFails(postLot(lot({ kind: "restock", title: "最強の戦士 再販", end: new Date(Date.now() + 40 * DAY) }))));
+await t("再販の告知は登録できる", assertSucceeds(postLot(lot({ kind: "restock", title: "最強の戦士 再販", end: new Date(Date.now() + 2 * DAY) }))));
 await t("抽選は未ログインでは見られない", assertFails(getDocs(collection(guest, "lotteries"))));
 await t("抽選は会員なら見られる", assertSucceeds(getDocs(collection(erin, "lotteries"))));
 // ---- 招待 ----

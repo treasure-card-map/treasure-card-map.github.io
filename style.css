@@ -766,3 +766,11 @@ html[data-theme=dark]:not([data-tone=gray]) .sheet h2::before{content:"🏴‍�
 /* 地図の上のボタン：ロープのわく */
 html[data-theme=dark]:not([data-tone=gray]) .fab.light,html[data-theme=dark]:not([data-tone=gray]) .fab.small:not(.insta-fab){box-shadow:0 0 0 2px #d9b25a,0 4px 12px rgba(3,30,52,.45)!important}
 @media (prefers-reduced-motion:reduce){html[data-theme=dark]:not([data-tone=gray]) .topbar::after,html[data-theme=dark]:not([data-tone=gray]) .stock-strip::after,html[data-theme=dark]:not([data-tone=gray]) .bottom-nav.app-tabs::before,html[data-theme=dark]:not([data-tone=gray]) .topbar::before,html[data-theme=dark]:not([data-tone=gray]) .stock-strip .sh-more::before{animation:none}}
+
+/* 再販・発売の告知（上の帯・お店のページ） */
+.stock-strip .strip-row.ann{border-left-color:#f59e0b;background:linear-gradient(90deg,#fff7e0,#fff)}
+.sr-st.ann{background:linear-gradient(180deg,#f59e0b,#d97706)}
+.sr-time.ann-when{font-weight:800;color:#b45309}
+.sr-more{margin-left:auto;flex:none;font-weight:800;color:#0f5c8c}
+.btn.ann-btn{background:linear-gradient(180deg,#fbbf24,#f59e0b)!important;color:#3b2a00!important;border:2px solid #b45309!important;font-weight:900}
+.ann-seg{display:flex;gap:8px}.ann-seg button{flex:1}

@@ -365,6 +365,18 @@ function updateStockStrip() {
       el("span", { class: "sh-count", text: `${list.length}件` }),
       el("span", { class: "sh-more", text: "一覧 ›" })),
     el("div", { class: "strip-list" },
+      ...activeAnnouncements().slice(0, 2).map((a) => {
+        const s = S.stores.find((v) => v.id === a.storeId);
+        return el("button", { class: "strip-row ann", type: "button", onclick: () => { S.map.setView([s.lat, s.lng], 16); openStore(s.id); } },
+          el("span", { class: "sr-top" },
+            el("span", { class: "sr-st ann", text: `📣 ${LOT_KIND[a.kind].slice(2)}` }),
+            el("b", { class: "sr-name", text: `${s.name}「${a.title}」` }),
+            el("span", { class: "sr-time ann-when", text: annWhen(a) })),
+          el("span", { class: "sr-who" },
+            el("span", { class: "sr-nick", text: `👤 ${a.nickname || "名無し"}` }),
+            titleOfUid(a.uid) ? el("span", { class: "sr-title", text: titleOfUid(a.uid) }) : null,
+            el("span", { class: "sr-more", text: "告知一覧 ›", onclick: (e) => { e.stopPropagation(); openAnnouncements(); } })));
+      }),
       ...(list.length ? [] : [el("div", { class: "strip-row empty", text: "まだ報告はありません。お店で見つけたら報告してね！" })]),
       ...list.slice(0, 3).map((x) => {
         const st = effStatus(x.r);
@@ -382,8 +394,9 @@ function updateStockStrip() {
   // バーの高さに合わせて、下にある部品の位置をずらす
   requestAnimationFrame(() => document.documentElement.style.setProperty("--strip-extra", `${Math.max(0, bar.offsetHeight - 42)}px`));
   // 称号のデータがまだなら読みこんでから、もう一度かき直す
-  const need = list.slice(0, 3).some((x) => x.r.uid && !uidKeys.has(x.r.uid));
-  if (need && !stripTitleBusy) { stripTitleBusy = true; prepTitleKeys(list.map((x) => x.r)).finally(() => { stripTitleBusy = false; updateStockStrip(); }); }
+  const titleRs = [...list.slice(0, 3).map((x) => x.r), ...activeAnnouncements().slice(0, 2)];
+  const need = titleRs.some((x) => x.uid && !uidKeys.has(x.uid));
+  if (need && !stripTitleBusy) { stripTitleBusy = true; prepTitleKeys(titleRs).finally(() => { stripTitleBusy = false; updateStockStrip(); }); }
   bar.hidden = false;
   document.body.classList.add("has-strip");
 }
@@ -2940,6 +2953,7 @@ function openFeed() {
     menuGroup("🎪 イベント・お出かけ",
       el("button", { class: "btn sec", type: "button", text: "🏆 大会・イベント", onclick: openEvents }),
       el("button", { class: "btn sec", type: "button", text: "🎟 抽選・予約", onclick: openLotteries }),
+      el("button", { class: "btn sec", type: "button", text: "📣 再販・発売の告知", onclick: openAnnouncements }),
       el("button", { class: "btn sec", type: "button", text: "🚗 まわる順番", onclick: openRoute })),
     menuGroup("📣 アプリを広める",
       el("button", { class: "btn sec", type: "button", text: "📸 インスタでシェア", onclick: () => openInstaShare() }),
@@ -3113,7 +3127,25 @@ function predictText(t) {
 }
 
 // ---------- 抽選・予約ボード ----------
-const LOT_KIND = { lottery: "🎟 抽選", reserve: "📝 予約", event: "🏆 大会・イベント" };
+const LOT_KIND = { lottery: "🎟 抽選", reserve: "📝 予約", event: "🏆 大会・イベント", restock: "🔁 再販", release: "🆕 発売" };
+// 再販・発売の告知（抽選と同じ保存場所。種類だけちがう）
+const ANN_KINDS = ["restock", "release"];
+const isAnn = (x) => ANN_KINDS.includes(x.kind);
+// 告知の日にち：今日・明日・あと○日
+function annWhen(x) {
+  const day = (t) => Math.floor((t + 9 * 3600e3) / 864e5);
+  const d = day(x.start) - day(Date.now());
+  if (x.end < Date.now()) return "終了";
+  if (d <= 0) return "🔥 今日";
+  if (d === 1) return "⏰ 明日";
+  return `あと${d}日`;
+}
+// 今出す告知（通報が少なく、まだ終わっていないもの。日にちが近い順）
+function activeAnnouncements(list = lotCache || []) {
+  const now = Date.now();
+  return list.filter((x) => isAnn(x) && x.end >= now && (x.flags || 0) < HIDE_FLAGS && docInGame(x) && S.stores.some((v) => v.id === x.storeId))
+    .sort((a, b) => a.start - b.start || b.createdAt - a.createdAt);
+}
 let lotCache = null, lotAt = 0;
 async function loadLotteries(force = false) {
   if (!isMember()) return [];
@@ -3123,6 +3155,7 @@ async function loadLotteries(force = false) {
 }
 function md(t) { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; }
 function lotWhen(x) {
+  if (isAnn(x)) return annWhen(x);
   if (x.end < Date.now()) return "受付終了";
   if (x.kind !== "event") return lotLeft(x.end);
   const d = Math.ceil((x.start - Date.now()) / 864e5);
@@ -3150,7 +3183,7 @@ function lotteryItem(x, { withStore = true } = {}) {
     el("div", { class: "row" }, el("div", {}, el("span", { class: "badge soon", text: LOT_KIND[x.kind] || "🎟" }), " ", el("b", { text: x.title })),
       el("span", { class: "meta", text: lotWhen(x) })),
     withStore && s ? el("div", { class: "meta lot-store", role: "button", tabindex: "0", text: `🏪 ${s.name}（${s.pref || ""}）`, onclick: () => { S.map.setView([s.lat, s.lng], 16); openStore(s.id); } }) : null,
-    el("div", { class: "meta", text: `${x.kind === "event" ? "開催" : "受付"}：${md(x.start)}${md(x.start) === md(x.end) ? "" : "〜" + md(x.end)}・${nickWithTrust(x.nickname)}` }),
+    el("div", { class: "meta", text: `${isAnn(x) ? "日にち" : x.kind === "event" ? "開催" : "受付"}：${md(x.start)}${md(x.start) === md(x.end) ? "" : "〜" + md(x.end)}・${nickWithTrust(x.nickname)}` }),
     x.how ? el("p", { class: "note", text: x.how }) : null,
     lotteryResultRow(x),
     el("div", { class: "acts" }, flag, del));
@@ -3245,7 +3278,7 @@ async function openLotteries() {
     }
   } catch (e) { console.warn(e); }
   const addBtn = el("button", { class: "btn sec", type: "button", text: "＋ 抽選情報を追加", onclick: () => openUserLotteryForm() });
-  const list = (await loadLotteries(true)).filter((x) => x.kind !== "event" && x.end >= Date.now() && (x.flags || 0) < HIDE_FLAGS && docInGame(x)).filter((x) => {
+  const list = (await loadLotteries(true)).filter((x) => x.kind !== "event" && !isAnn(x) && x.end >= Date.now() && (x.flags || 0) < HIDE_FLAGS && docInGame(x)).filter((x) => {
     const s = S.stores.find((v) => v.id === x.storeId);
     return s && (!S.pref || s.pref === S.pref);
   }).sort((a, b) => a.end - b.end); // 締切が近い順
@@ -3283,6 +3316,52 @@ function openLotteryForm(s) {
     el("p", { class: "small", text: "お店に貼ってあるお知らせなど、本当の情報だけ登録してね。電話番号やURLは書けません。1分に1回まで登録できます。" }),
     save, el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: () => openStore(s.id) }));
 }
+// 再販・発売の告知を登録する（コンビニなどで、再販や発売があるとき）
+function openAnnounceForm(s) {
+  if (!ready()) return;
+  let kindV = "restock";
+  const seg = el("div", { class: "seg ann-seg" });
+  const drawSeg = () => seg.replaceChildren(...ANN_KINDS.map((k) => el("button", { type: "button", class: k === kindV ? "on" : "", text: LOT_KIND[k], onclick: () => { kindV = k; drawSeg(); } })));
+  drawSeg();
+  const title = el("input", { type: "text", maxLength: 40, placeholder: "例：最強の戦士（ブースターパック）" });
+  const day = dateInput(Date.now());
+  day.min = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  day.max = new Date(Date.now() + 30 * 864e5 + 9 * 3600e3).toISOString().slice(0, 10);
+  const how = el("input", { type: "text", maxLength: 100, placeholder: "例：朝7時の品出しで並ぶ予定。1人2パックまで" });
+  const save = el("button", { class: "btn", type: "button", text: "📣 告知する" });
+  save.onclick = busy(save, async () => {
+    const t = clean(title.value, 40), h = clean(how.value, 100);
+    if (!t) return toast("商品名を入れてね");
+    { const why = textProblem(t + " " + h); if (why) return toast(why); }
+    const st = Date.parse(day.value + "T00:00:00+09:00"), en = Date.parse(day.value + "T23:59:00+09:00");
+    if (!st) return toast("日にちを選んでね");
+    if (en <= Date.now()) return toast("今日か、これからの日にちにしてね");
+    if (st > Date.now() + 30 * 864e5) return toast("日にちは30日先までにしてね");
+    const x = await S.backend.addLottery({ storeId: s.id, kind: kindV, title: t, how: h, start: st, end: en, gameType: currentGame() });
+    lotCache = [...(lotCache || []), x];
+    updateStockStrip();
+    toast("告知しました。みんなに伝わります！");
+    openStore(s.id);
+  });
+  openSheet(el("h2", { text: "📣 再販・発売を告知" }), el("p", { class: "sub", text: s.name }),
+    el("label", { text: "種類" }), seg,
+    el("label", { text: "商品名（40文字まで）" }), title,
+    el("label", { text: "日にち（今日〜30日先）" }), day,
+    el("label", { text: "ひとこと（100文字まで・任意）" }), how,
+    el("p", { class: "small", text: "お店の人に聞いた・お店に貼ってあるなど、本当の情報だけ告知してね。うその告知は通報でかくれます。電話番号やURLは書けません。1分に1回まで告知できます。" }),
+    save, el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: () => openStore(s.id) }));
+}
+// 全国の再販・発売の告知の一覧
+async function openAnnouncements() {
+  if (!isMember()) return openSheet(memberLock());
+  openSheet(el("h2", { text: "📣 再販・発売の告知" }), el("p", { class: "sub", text: "読み込み中…" }));
+  const list = activeAnnouncements(await loadLotteries(true));
+  openSheet(el("h2", { text: "📣 再販・発売の告知" }),
+    el("p", { class: "sub", text: "みんなが告知した、これからの再販・発売です（日にちが近い順）。お店のページの「📣 再販・発売を告知する」から告知できます。" }),
+    el("p", { class: "meta", text: `${list.length}件` }),
+    ...(list.length ? list.slice(0, 100).map((x) => lotteryItem(x)) : [el("p", { class: "small", text: "まだ告知はありません。お店で再販や発売の情報を見つけたら告知してね！" })]),
+    el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: closeSheet }));
+}
 async function lotterySection(s) {
   const box = el("div", { class: "lot-sec" });
   loadLotteries().then((list) => {
@@ -3292,16 +3371,31 @@ async function lotterySection(s) {
     const rate = storeLotteryRate(all);
     box.replaceChildren(
       ...(rate ? [el("p", { class: "trend", text: rate })] : []),
-      ...(mine.length ? [el("h3", { class: "mini-h", text: "🎟 このお店の抽選・予約・大会" }), ...mine.map((x) => lotteryItem(x, { withStore: false }))] : []),
+      ...(mine.some(isAnn) ? [el("h3", { class: "mini-h", text: "📣 このお店の再販・発売の告知" }), ...mine.filter(isAnn).map((x) => lotteryItem(x, { withStore: false }))] : []),
+      ...(mine.some((x) => !isAnn(x)) ? [el("h3", { class: "mini-h", text: "🎟 このお店の抽選・予約・大会" }), ...mine.filter((x) => !isAnn(x)).map((x) => lotteryItem(x, { withStore: false }))] : []),
       ...(ended.length ? [el("h3", { class: "mini-h", text: "📮 最近終わった抽選（結果を教えてね）" }), ...ended.map((x) => lotteryItem(x, { withStore: false }))] : []),
+      el("button", { class: "btn sec ann-btn", type: "button", text: "📣 再販・発売を告知する", onclick: () => openAnnounceForm(s) }),
       el("button", { class: "btn ghost", type: "button", text: "🎟 抽選・予約・大会を登録", onclick: () => openLotteryForm(s) }));
   });
   return box;
 }
 // お気に入りのお店の抽選が48時間以内に締め切られるとき、開いたときにお知らせ
 async function showLotteryNews() {
-  if (!isMember() || !S.favs.size) return;
-  const soon = (await loadLotteries()).filter((x) => x.kind !== "event" && x.end >= Date.now() && S.favs.has(x.storeId) && (x.flags || 0) < HIDE_FLAGS && x.end - Date.now() < 48 * 3600e3 && docInGame(x));
+  if (!isMember()) return;
+  const all = await loadLotteries();
+  updateStockStrip(); // 告知を上の帯に出す
+  if (!S.favs.size) return;
+  // お気に入りのお店で、今日・明日の再販・発売があれば先に知らせる
+  const ann = activeAnnouncements(all).filter((x) => S.favs.has(x.storeId) && x.start - Date.now() < 48 * 3600e3);
+  if (ann.length) {
+    const b = $("#lotNews"), s = S.stores.find((v) => v.id === ann[0].storeId);
+    b.querySelector("span").textContent = `📣 お気に入りの${s ? s.name : "お店"}で「${ann[0].title}」の${LOT_KIND[ann[0].kind].slice(2)}（${annWhen(ann[0]).replace(/^\S+ /, "")}）${ann.length > 1 ? `ほか${ann.length - 1}件` : ""}`;
+    b.querySelector("span").onclick = () => { b.hidden = true; if (ann.length === 1 && s) { S.map.setView([s.lat, s.lng], 16); openStore(s.id); } else openAnnouncements(); };
+    b.querySelector("button").onclick = () => { b.hidden = true; };
+    b.hidden = false;
+    return;
+  }
+  const soon = all.filter((x) => x.kind !== "event" && !isAnn(x) && x.end >= Date.now() && S.favs.has(x.storeId) && (x.flags || 0) < HIDE_FLAGS && x.end - Date.now() < 48 * 3600e3 && docInGame(x));
   if (!soon.length) return;
   const b = $("#lotNews");
   const s = S.stores.find((v) => v.id === soon[0].storeId);

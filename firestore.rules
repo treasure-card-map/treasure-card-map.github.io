@@ -375,7 +375,9 @@ service cloud.firestore {
         && d().uid == request.auth.uid
         && d().nickname == myNickname()
         && d().storeId is string && exists(/databases/$(database)/documents/stores/$(d().storeId))
-        && d().kind in ['lottery', 'reserve', 'event']
+        && d().kind in ['lottery', 'reserve', 'event', 'restock', 'release']
+        // 再販・発売の告知は、今日から30日先までの日にちだけ
+        && (!(d().kind in ['restock', 'release']) || d().end < request.time + duration.value(31, 'd'))
         && str(d().title, 1, 40) && okText(d().title)
         && str(d().how, 0, 100) && okText(d().how)
         && d().start is timestamp && d().end is timestamp
