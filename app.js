@@ -346,12 +346,22 @@ function updateStockStrip() {
   const bar = $("#stockStrip");
   if (!bar) return;
   if (!isMember()) { bar.hidden = true; document.body.classList.remove("has-strip"); return; }
-  const range = stripKm();
-  const list = latestNearby(range);
-  if (!S.myPos || !list.length) { bar.hidden = true; document.body.classList.remove("has-strip"); return; }
+  // 全国・直近12時間の報告を、お店ごとに最新1件だけ。在庫あり・なし・取り扱いなしを含む
+  const now = Date.now(), seen = new Set(), list = [];
+  const st0 = stripStatus();
+  for (const r of S.reports) {
+    if (seen.has(r.storeId) || (r.flags || 0) >= HIDE_FLAGS || !inGame(r.product)) continue;
+    seen.add(r.storeId);
+    if (now - r.createdAt > 12 * 3600e3) continue;
+    const st = effStatus(r);
+    if (st0 !== "all" && !(STATUS_GROUP[st0] || []).includes(st)) continue;
+    const s = S.stores.find((x) => x.id === r.storeId);
+    if (s) list.push({ s, r });
+  }
+  if (!list.length) { bar.hidden = true; document.body.classList.remove("has-strip"); return; }
   bar.replaceChildren(
-    el("button", { class: "strip-head", type: "button", text: `🆕 ${range}km以内・24時間の${stripStatus() === "all" ? "最新報告" : STRIP_STATUS.find(([k]) => k === stripStatus())[1]} ${list.length}件`, onclick: openLatest }),
-    ...list.slice(0, 15).map((x) => {
+    el("button", { class: "strip-head", type: "button", text: `🆕 全国・直近12時間の${st0 === "all" ? "報告" : STRIP_STATUS.find(([k]) => k === st0)[1]} ${list.length}件`, onclick: openRecentReports }),
+    ...list.slice(0, 30).map((x) => {
       const st = effStatus(x.r);
       return el("button", { class: `strip-item ${st}`, type: "button",
         onclick: () => { S.map.setView([x.s.lat, x.s.lng], 16); openStore(x.s.id); } },
