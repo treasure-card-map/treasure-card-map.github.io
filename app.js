@@ -40,7 +40,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.self.
 
 // ---------- 定数 ----------
 const PRODUCT_TYPES = { booster: "ブースターパック", extra: "エクストラブースター", premium: "プレミアムブースター", starter: "スタートデッキ", single: "シングルカード", other: "その他" };
-const GAMES = { onepiece: { name: "ワンピース", icon: "🏴‍☠️", prefix: "" }, pokemon: { name: "ポケモンカード", icon: "⚡", prefix: "pk_" }, naruto: { name: "ナルトカード", icon: "🍥", prefix: "nr_" } };
+const GAMES = { onepiece: { name: "ワンピースカード", icon: "🏴‍☠️", prefix: "" }, pokemon: { name: "ポケモンカード", icon: "⚡", prefix: "pk_" }, naruto: { name: "ナルトカード", icon: "🍥", prefix: "nr_" } };
 const GAME_KEYS = Object.keys(GAMES);
 export const PRODUCTS = {};
 for (const g of GAME_KEYS) for (const [k, v] of Object.entries(PRODUCT_TYPES)) PRODUCTS[GAMES[g].prefix + k] = v;
