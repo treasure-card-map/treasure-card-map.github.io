@@ -764,6 +764,19 @@ const GENDER_OPTS = [["none", "答えない"], ["male", "男性"], ["female", "�
 const AGE_OPTS = [["none", "答えない"], ["10s", "10代"], ["20s", "20代"], ["30s", "30代"], ["40s", "40代"], ["50s", "50代"], ["60plus", "60代以上"]];
 const PREF_OPTS = [["none", "答えない"], ...PREFS.map((p) => [p, p])];
 const optLabel = (opts, v) => (opts.find((o) => o[0] === v) || [])[1] || "";
+// 使い方のひとこと（登録者向け・短く）
+function showHowTo() {
+  const items = [
+    "🗺 地図のピンの色で、お店の在庫がわかります（青は在庫あり、赤は在庫なし）。",
+    "🆕 画面の下のバーで、全国の直近12時間の報告が見られます。",
+    "📋 「在庫リスト」で、直近5時間の在庫ありのお店が見られます。",
+    "📝 お店を選んで「報告する」を押すと、在庫を教えられます。",
+    "🏆 報告するとポイントがたまり、称号が上がります。",
+  ];
+  openSheet(el("h2", { text: "📘 使い方のひとこと" }),
+    el("ul", { class: "how-list" }, ...items.map((t) => el("li", { text: t }))),
+    el("button", { class: "btn", type: "button", text: "はじめる", onclick: closeSheet }));
+}
 // 既存の登録者向け：任意項目の入力（あとで、でいつでも閉じられる）
 function openExtraProfile() {
   const mkSel = (opts, label) => el("select", { class: "range-sel", "aria-label": label },
@@ -4186,6 +4199,8 @@ async function main() {
     if (!first && u && !$("#sheet").hidden) { if (u.emailVerified && !u.nickname) openNickname(); else if (!u.emailVerified) openVerify(); else closeSheet(); }
     first = false;
     maybeWelcome();
+    // 登録者には、アプリを開くたびに使い方のひとことを出す（開いている間に1回）
+    if (isMember() && !S.howToShown) { S.howToShown = true; setTimeout(() => { if ($("#sheet").hidden) showHowTo(); }, 1500); }
     // 既存の登録者には、任意項目の入力を一度だけお願いする（このアプリを開いているあいだに1回）
     if (u?.emailVerified && u.nickname && !S.backend.isDemo && S.backend.needsExtra() && !S.extraAsked) { S.extraAsked = true; setTimeout(() => { if ($("#sheet").hidden) openExtraProfile(); }, 4000); }
     setTimeout(() => refreshMyTitle(), 2000);
