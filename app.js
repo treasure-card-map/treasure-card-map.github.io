@@ -764,6 +764,11 @@ const GENDER_OPTS = [["none", "答えない"], ["male", "男性"], ["female", "�
 const AGE_OPTS = [["none", "答えない"], ["10s", "10代"], ["20s", "20代"], ["30s", "30代"], ["40s", "40代"], ["50s", "50代"], ["60plus", "60代以上"]];
 const PREF_OPTS = [["none", "答えない"], ...PREFS.map((p) => [p, p])];
 const optLabel = (opts, v) => (opts.find((o) => o[0] === v) || [])[1] || "";
+// 使い方のひとことを、1日1回だけ出すための判定（端末ごと・日本時間の日付）
+const HOWTO_KEY = "opmap-howto-day";
+const jstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+function howToDue() { try { return localStorage.getItem(HOWTO_KEY) !== jstDay(); } catch { return false; } }
+function markHowToShown() { try { localStorage.setItem(HOWTO_KEY, jstDay()); } catch { /* なにもしない */ } }
 // 使い方のひとこと（登録者向け・短く）
 function showHowTo() {
   const items = [
@@ -4199,8 +4204,8 @@ async function main() {
     if (!first && u && !$("#sheet").hidden) { if (u.emailVerified && !u.nickname) openNickname(); else if (!u.emailVerified) openVerify(); else closeSheet(); }
     first = false;
     maybeWelcome();
-    // 登録者には、アプリを開くたびに使い方のひとことを出す（開いている間に1回）
-    if (isMember() && !S.howToShown) { S.howToShown = true; setTimeout(() => { if ($("#sheet").hidden) showHowTo(); }, 1500); }
+    // 登録者には、使い方のひとことを1日に1回出す（日本時間の日付で判定）
+    if (isMember() && howToDue()) { markHowToShown(); setTimeout(() => { if ($("#sheet").hidden) showHowTo(); }, 1500); }
     // 既存の登録者には、任意項目の入力を一度だけお願いする（このアプリを開いているあいだに1回）
     if (u?.emailVerified && u.nickname && !S.backend.isDemo && S.backend.needsExtra() && !S.extraAsked) { S.extraAsked = true; setTimeout(() => { if ($("#sheet").hidden) openExtraProfile(); }, 4000); }
     setTimeout(() => refreshMyTitle(), 2000);
