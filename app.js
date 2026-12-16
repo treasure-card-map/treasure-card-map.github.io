@@ -191,7 +191,6 @@ function applyMemberUi() {
   document.body.classList.toggle("guest", !m);
   document.querySelectorAll('.chip[data-f="stock"], .chip[data-f="today"]').forEach((b) => { b.hidden = !m; });
   const sl = document.querySelector("#stockListBtn"); if (sl) sl.hidden = !m;
-  const nr = document.querySelector("#newReportBtn"); if (nr) nr.hidden = !m;
   const pf = document.querySelector("#productFilter"); if (pf) pf.hidden = !m;
   if (!m) {
     if (S.filter === "stock" || S.filter === "today") S.filter = "all";
@@ -345,7 +344,7 @@ const STATUS_SHORT = { in: "🟦在庫有り", low: "⭐残りわずか", out: "
 function updateStockStrip() {
   const bar = $("#stockStrip");
   if (!bar) return;
-  if (!isMember()) { bar.hidden = true; document.body.classList.remove("has-strip"); return; }
+  if (!isMember()) { bar.hidden = true; return; }
   // 全国・直近12時間の報告を、お店ごとに最新1件だけ。在庫あり・なし・取り扱いなしを含む
   const now = Date.now(), seen = new Set(), list = [];
   const st0 = stripStatus();
@@ -358,7 +357,7 @@ function updateStockStrip() {
     const s = S.stores.find((x) => x.id === r.storeId);
     if (s) list.push({ s, r });
   }
-  if (!list.length) { bar.hidden = true; document.body.classList.remove("has-strip"); return; }
+  if (!list.length) { bar.hidden = true; return; }
   bar.replaceChildren(
     el("button", { class: "strip-head", type: "button", text: `🆕 全国・直近12時間の${st0 === "all" ? "報告" : STRIP_STATUS.find(([k]) => k === st0)[1]} ${list.length}件`, onclick: openRecentReports }),
     ...list.slice(0, 30).map((x) => {
@@ -368,7 +367,6 @@ function updateStockStrip() {
         el("b", { text: x.s.name }), el("span", { text: ` ${STATUS_SHORT[st] || ""}・${timeAgo(x.r.createdAt)}` }));
     }));
   bar.hidden = false;
-  document.body.classList.add("has-strip");
 }
 // 最新の報告の一覧と、距離の設定
 async function openLatest() {
@@ -4203,7 +4201,6 @@ async function main() {
   $("#addStoreBtn").onclick = openAddStore;
   $("#feedBtn").onclick = openFeed;
   $("#stockListBtn").onclick = openNearby;
-  $("#newReportBtn").onclick = openRecentReports;
   $("#hereBtn").onclick = openHere;
   $("#lotChip").onclick = openLotteries;
   $("#newProductBtn").onclick = openCalendar;
