@@ -347,18 +347,16 @@ function updateStockStrip() {
   if (!isMember()) { bar.hidden = true; document.body.classList.remove("has-strip"); return; }
   // 全国・直近12時間の報告を、お店ごとに最新1件だけ。在庫あり・なし・取り扱いなしを含む
   const now = Date.now(), seen = new Set(), list = [];
-  const st0 = stripStatus();
+  // 在庫の状態の絞りこみは使わず、いつも全部の報告を出す
   for (const r of S.reports) {
     if (seen.has(r.storeId) || (r.flags || 0) >= HIDE_FLAGS || !inGame(r.product)) continue;
     seen.add(r.storeId);
     if (now - r.createdAt > 12 * 3600e3) continue;
-    const st = effStatus(r);
-    if (st0 !== "all" && !(STATUS_GROUP[st0] || []).includes(st)) continue;
     const s = S.stores.find((x) => x.id === r.storeId);
     if (s) list.push({ s, r });
   }
   bar.replaceChildren(
-    el("button", { class: "strip-head", type: "button", text: `🆕 全国・直近12時間の${st0 === "all" ? "報告" : STRIP_STATUS.find(([k]) => k === st0)[1]} ${list.length}件`, onclick: openRecentReports }),
+    el("button", { class: "strip-head", type: "button", text: `🆕 全国・直近12時間の報告 ${list.length}件`, onclick: openRecentReports }),
     ...(list.length ? [] : [el("span", { class: "strip-item", text: "直近12時間の報告はまだありません" })]),
     ...list.slice(0, 30).map((x) => {
       const st = effStatus(x.r);
@@ -389,7 +387,7 @@ async function openLatest() {
   stSel.onchange = () => { try { localStorage.setItem(STRIP_ST_KEY, stSel.value); } catch { /* なにもしない */ } draw(); updateStockStrip(); };
   draw();
   openSheet(el("h2", { text: "🆕 近くの最新の報告" }),
-    el("p", { class: "sub", text: "24時間以内の報告を、新しい順に出しています（お店ごとにいちばん新しい報告）。距離と在庫の状態は上のバーにも使われます。" }),
+    el("p", { class: "sub", text: "24時間以内の報告を、新しい順に出しています（お店ごとにいちばん新しい報告）。上のバーには、全国の報告が状態に関係なく全部出ます。" }),
     el("label", { text: "表示する距離" }), sel,
     el("label", { text: "在庫の状態" }), stSel, box,
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: closeSheet }));
