@@ -5,7 +5,7 @@ GitHub Actions で毎日自動で動く。アプリはこのファイルを読�
 import json, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 
-SERVERS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+SERVERS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
 QUERY = ('[out:json][timeout:180];area["ISO3166-2"="JP-40"]->.a;('
          'nwr["shop"~"^(convenience|books|mall|department_store|toys|games|hobby|anime|collector)$"](area.a);'
          'nwr["shop"="supermarket"]["name"~"イオン|AEON"](area.a);'
