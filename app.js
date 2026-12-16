@@ -191,6 +191,7 @@ function applyMemberUi() {
   document.body.classList.toggle("guest", !m);
   document.querySelectorAll('.chip[data-f="stock"], .chip[data-f="today"]').forEach((b) => { b.hidden = !m; });
   const sl = document.querySelector("#stockListBtn"); if (sl) sl.hidden = !m;
+  const nr = document.querySelector("#newReportBtn"); if (nr) nr.hidden = !m;
   const pf = document.querySelector("#productFilter"); if (pf) pf.hidden = !m;
   if (!m) {
     if (S.filter === "stock" || S.filter === "today") S.filter = "all";
@@ -1295,6 +1296,22 @@ function nearbyRow(s, r, distKm) {
     el("b", { text: `🏪 ${s.name}` }),
     el("div", { class: "small", text: `${PRODUCTS[r.product] || r.product}・${STATUS[st] || ""}${r.itemName ? "・" + r.itemName : ""}` }),
     el("div", { class: "meta", text: `${r.nickname || "名無し"}${title ? "（" + title + "）" : ""}・${timeAgo(r.createdAt)}${distKm != null ? "・" + distKm.toFixed(1) + "km" : ""}` }));
+}
+// 全ユーザーの新着報告（直近12時間・全部の状態・新しい順）
+async function openRecentReports() {
+  if (!isMember()) return openSheet(memberLock());
+  openSheet(el("h2", { text: "🆕 新着の報告（直近12時間）" }), el("p", { class: "sub", text: "読み込み中…" }));
+  await loadTitleUsers();
+  const now = Date.now();
+  const list = S.reports.filter((r) => now - r.createdAt <= 12 * 3600e3 && (r.flags || 0) < HIDE_FLAGS && inGame(r.product))
+    .map((r) => ({ r, s: S.stores.find((x) => x.id === r.storeId) }))
+    .filter((x) => x.s);
+  const rows = list.slice(0, 100).map((x) => nearbyRow(x.s, x.r, null));
+  openSheet(el("h2", { text: "🆕 新着の報告（直近12時間）" }),
+    el("p", { class: "sub", text: "全ユーザーの報告を、新しい順に出しています（在庫あり・在庫なし・取り扱いなしを含む）。" }),
+    el("p", { class: "meta", text: `${list.length}件${list.length > 100 ? "（100件まで表示）" : ""}` }),
+    ...(rows.length ? rows : [el("p", { class: "small", text: "直近12時間の報告はまだありません。" })]),
+    el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: closeSheet }));
 }
 async function openNearby() {
   if (!isMember()) return openSheet(memberLock());
@@ -4176,6 +4193,7 @@ async function main() {
   $("#addStoreBtn").onclick = openAddStore;
   $("#feedBtn").onclick = openFeed;
   $("#stockListBtn").onclick = openNearby;
+  $("#newReportBtn").onclick = openRecentReports;
   $("#hereBtn").onclick = openHere;
   $("#lotChip").onclick = openLotteries;
   $("#newProductBtn").onclick = openCalendar;
