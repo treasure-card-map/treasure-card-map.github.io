@@ -733,3 +733,36 @@ html[data-theme=dark]:not([data-tone=gray]) .seg button,html[data-theme=dark]:no
 html[data-theme=dark]:not([data-tone=gray]) .sheet input,html[data-theme=dark]:not([data-tone=gray]) .sheet select,html[data-theme=dark]:not([data-tone=gray]) .sheet textarea,
 html[data-theme=dark]:not([data-tone=gray]) .stat div,html[data-theme=dark]:not([data-tone=gray]) .badge-item{background:#0c4470;border-color:#2f86bd;color:#eef8ff}
 html[data-theme=dark]:not([data-tone=gray]) .report,html[data-theme=dark]:not([data-tone=gray]) .feed-item,html[data-theme=dark]:not([data-tone=gray]) .pioneer-row{border-color:rgba(125,211,252,.25)}
+
+/* ===== 海賊の航海っぽい飾り（波・旗・ブイ・ロープ）。海のデザインのときだけ ===== */
+/* ヘッダーの下に、動く2重の波 */
+html[data-theme=dark]:not([data-tone=gray]) .topbar{overflow:visible}
+html[data-theme=dark]:not([data-tone=gray]) .topbar::after{content:"";position:absolute;left:0;right:0;bottom:-12px;height:14px;pointer-events:none;z-index:2;
+  background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22120%22%20height%3D%2214%22%20viewBox%3D%220%200%20120%2014%22%3E%3Cpath%20d%3D%22M0%207%20Q15%200%2030%207%20T60%207%20T90%207%20T120%207%20V14%20H0Z%22%20fill%3D%22%237dd3fc%22%20fill-opacity%3D%22.55%22/%3E%3Cpath%20d%3D%22M0%207%20Q15%200%2030%207%20T60%207%20T90%207%20T120%207%22%20fill%3D%22none%22%20stroke%3D%22%23e0f4ff%22%20stroke-width%3D%221.6%22%20stroke-opacity%3D%22.9%22/%3E%3C/svg%3E") repeat-x 0 0/120px 14px,url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22160%22%20height%3D%2214%22%20viewBox%3D%220%200%20160%2014%22%3E%3Cpath%20d%3D%22M0%208%20Q20%202%2040%208%20T80%208%20T120%208%20T160%208%20V14%20H0Z%22%20fill%3D%22%2338bdf8%22%20fill-opacity%3D%22.35%22/%3E%3C/svg%3E") repeat-x 0 0/160px 14px;animation:waveMove 6s linear infinite}
+@keyframes waveMove{from{background-position:0 0,0 0}to{background-position:120px 0,-160px 0}}
+/* ヘッダーの右上でゆれる海賊旗 */
+html[data-theme=dark]:not([data-tone=gray]) .topbar::before{content:"🏴‍☠️";position:absolute;left:44px;top:calc(env(safe-area-inset-top,0px) + 2px);font-size:15px;z-index:3;pointer-events:none;transform-origin:10% 90%;animation:flagWave 2.4s ease-in-out infinite}
+@keyframes flagWave{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg) skewX(-6deg)}}
+/* 新着の報告の帯：下に波、右はしに浮かぶブイ */
+html[data-theme=dark]:not([data-tone=gray]) .stock-strip.stock-strip{padding-bottom:16px}
+html[data-theme=dark]:not([data-tone=gray]) .stock-strip::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:12px;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22120%22%20height%3D%2214%22%20viewBox%3D%220%200%20120%2014%22%3E%3Cpath%20d%3D%22M0%207%20Q15%200%2030%207%20T60%207%20T90%207%20T120%207%20V14%20H0Z%22%20fill%3D%22%237dd3fc%22%20fill-opacity%3D%22.55%22/%3E%3Cpath%20d%3D%22M0%207%20Q15%200%2030%207%20T60%207%20T90%207%20T120%207%22%20fill%3D%22none%22%20stroke%3D%22%23e0f4ff%22%20stroke-width%3D%221.6%22%20stroke-opacity%3D%22.9%22/%3E%3C/svg%3E") repeat-x 0 2px/120px 14px;animation:waveMove2 8s linear infinite;opacity:.8}
+@keyframes waveMove2{from{background-position:0 2px}to{background-position:-120px 2px}}
+html[data-theme=dark]:not([data-tone=gray]) .stock-strip .sh-more::before{content:"🪎";display:inline-block;margin-right:6px;animation:bob 2.2s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-3px) rotate(5deg)}}
+/* 報告カード：ロープのふち */
+html[data-theme=dark]:not([data-tone=gray]) .stock-strip .strip-row{box-shadow:0 0 0 2px #d9b25a,0 3px 8px rgba(3,30,52,.35)}
+/* 2段目：上に細いロープ */
+html[data-theme=dark]:not([data-tone=gray]) .top-stack::before{content:"";position:absolute;left:0;right:0;top:0;z-index:1;height:6px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2216%22%20height%3D%228%22%20viewBox%3D%220%200%2016%208%22%3E%3Cpath%20d%3D%22M0%204%20Q4%200%208%204%20T16%204%22%20fill%3D%22none%22%20stroke%3D%22%23d9b25a%22%20stroke-width%3D%223%22/%3E%3Cpath%20d%3D%22M0%204%20Q4%200%208%204%20T16%204%22%20fill%3D%22none%22%20stroke%3D%22%238a6418%22%20stroke-width%3D%221%22%20stroke-dasharray%3D%222%202%22/%3E%3C/svg%3E") repeat-x 0 0/16px 8px;pointer-events:none;opacity:.9}
+/* 下のメニュー：上のふちに波、ロープのわく */
+html[data-theme=dark]:not([data-tone=gray]) .bottom-nav.app-tabs{overflow:visible!important;box-shadow:0 0 0 2px #d9b25a,0 14px 32px rgba(3,30,52,.5),inset 0 1px 0 rgba(224,244,255,.25)!important}
+html[data-theme=dark]:not([data-tone=gray]) .bottom-nav.app-tabs::before{content:"";position:absolute;left:14px;right:14px;top:-11px;height:12px;pointer-events:none;border-radius:8px 8px 0 0;
+  background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22120%22%20height%3D%2214%22%20viewBox%3D%220%200%20120%2014%22%3E%3Cpath%20d%3D%22M0%207%20Q15%200%2030%207%20T60%207%20T90%207%20T120%207%20V14%20H0Z%22%20fill%3D%22%237dd3fc%22%20fill-opacity%3D%22.55%22/%3E%3Cpath%20d%3D%22M0%207%20Q15%200%2030%207%20T60%207%20T90%207%20T120%207%22%20fill%3D%22none%22%20stroke%3D%22%23e0f4ff%22%20stroke-width%3D%221.6%22%20stroke-opacity%3D%22.9%22/%3E%3C/svg%3E") repeat-x 0 0/120px 14px;animation:waveMove2 7s linear infinite}
+html[data-theme=dark]:not([data-tone=gray]) .bottom-nav.app-tabs::after{content:"⚓";position:absolute;right:10px;top:-16px;font-size:20px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4));pointer-events:none}
+/* パネル：上のつまみをロープに、すみに錨と羅針盤の飾り */
+html[data-theme=dark]:not([data-tone=gray]) .sheet{border-top:0!important;box-shadow:0 -3px 0 #d9b25a,0 -10px 30px rgba(3,30,52,.5)!important}
+html[data-theme=dark]:not([data-tone=gray]) .sheet::before{width:90px;height:8px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2216%22%20height%3D%228%22%20viewBox%3D%220%200%2016%208%22%3E%3Cpath%20d%3D%22M0%204%20Q4%200%208%204%20T16%204%22%20fill%3D%22none%22%20stroke%3D%22%23d9b25a%22%20stroke-width%3D%223%22/%3E%3Cpath%20d%3D%22M0%204%20Q4%200%208%204%20T16%204%22%20fill%3D%22none%22%20stroke%3D%22%238a6418%22%20stroke-width%3D%221%22%20stroke-dasharray%3D%222%202%22/%3E%3C/svg%3E") repeat-x 0 0/16px 8px;box-shadow:none}
+html[data-theme=dark]:not([data-tone=gray]) .sheet h2::before{content:"🏴‍☠️ ";}
+/* 地図の上のボタン：ロープのわく */
+html[data-theme=dark]:not([data-tone=gray]) .fab.light,html[data-theme=dark]:not([data-tone=gray]) .fab.small:not(.insta-fab){box-shadow:0 0 0 2px #d9b25a,0 4px 12px rgba(3,30,52,.45)!important}
+@media (prefers-reduced-motion:reduce){html[data-theme=dark]:not([data-tone=gray]) .topbar::after,html[data-theme=dark]:not([data-tone=gray]) .stock-strip::after,html[data-theme=dark]:not([data-tone=gray]) .bottom-nav.app-tabs::before,html[data-theme=dark]:not([data-tone=gray]) .topbar::before,html[data-theme=dark]:not([data-tone=gray]) .stock-strip .sh-more::before{animation:none}}
