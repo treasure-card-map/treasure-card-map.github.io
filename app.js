@@ -340,6 +340,7 @@ function latestNearby(range, status = stripStatus()) {
   }
   return list; // すでに新しい順
 }
+const STATUS_LABEL = { in: "在庫あり", low: "残りわずか", out: "売り切れ", soon: "入荷予定", na: "取り扱いなし" };
 const STATUS_SHORT = { in: "🟦在庫有り", low: "⭐残りわずか", out: "売り切れ", soon: "入荷予定", na: "取り扱いなし" };
 let stripTitleBusy = false;
 function updateStockStrip() {
@@ -358,16 +359,25 @@ function updateStockStrip() {
   }
   // 見出しのすぐ下に、新しい報告を3件まで常に出す（お店の名前・状態・報告した人の称号）
   bar.replaceChildren(
-    el("button", { class: "strip-head", type: "button", text: `🆕 全国・直近12時間の報告 ${list.length}件　一覧を見る ▸`, onclick: openRecentReports }),
+    el("button", { class: "strip-head", type: "button", onclick: openRecentReports, "aria-label": "新着の報告の一覧を見る" },
+      el("span", { class: "sh-title", text: "🆕 新着の報告" }),
+      el("span", { class: "sh-sub", text: "全国・12時間以内" }),
+      el("span", { class: "sh-count", text: `${list.length}件` }),
+      el("span", { class: "sh-more", text: "一覧 ›" })),
     el("div", { class: "strip-list" },
-      ...(list.length ? [] : [el("div", { class: "strip-row empty", text: "直近12時間の報告はまだありません" })]),
+      ...(list.length ? [] : [el("div", { class: "strip-row empty", text: "まだ報告はありません。お店で見つけたら報告してね！" })]),
       ...list.slice(0, 3).map((x) => {
         const st = effStatus(x.r);
         const title = titleOfUid(x.r.uid);
         return el("button", { class: `strip-row ${st}`, type: "button",
           onclick: () => { S.map.setView([x.s.lat, x.s.lng], 16); openStore(x.s.id); } },
-          el("span", { class: "sr-top" }, el("b", { text: `🏪 ${x.s.name}` }), el("span", { class: `sr-st ${st}`, text: STATUS_SHORT[st] || "" })),
-          el("span", { class: "sr-who", text: `${x.r.nickname || "名無し"}${title ? "（" + title + "）" : ""}・${timeAgo(x.r.createdAt)}` }));
+          el("span", { class: "sr-top" },
+            el("span", { class: `sr-st ${st}`, text: STATUS_LABEL[st] || STATUS[st] || "" }),
+            el("b", { class: "sr-name", text: x.s.name }),
+            el("span", { class: "sr-time", text: timeAgo(x.r.createdAt) })),
+          el("span", { class: "sr-who" },
+            el("span", { class: "sr-nick", text: `👤 ${x.r.nickname || "名無し"}` }),
+            title ? el("span", { class: "sr-title", text: title }) : null));
       })));
   // バーの高さに合わせて、下にある部品の位置をずらす
   requestAnimationFrame(() => document.documentElement.style.setProperty("--strip-extra", `${Math.max(0, bar.offsetHeight - 42)}px`));
