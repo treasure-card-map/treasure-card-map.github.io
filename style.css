@@ -198,16 +198,16 @@ html[data-theme=dark] .sheet .addr{color:var(--ink)}
 .pinwrap{position:relative}.pinwrap.has-star .pin{transform:rotate(-45deg) scale(1.25);transform-origin:50% 100%}.pin-star{position:absolute;left:10px;top:-24px;font-size:26px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5));pointer-events:none;animation:starpop 1.6s ease-in-out infinite}
 @keyframes starpop{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
 /* 上に出る「100km以内の在庫あり」 */
-.stock-strip{position:fixed;top:100px;left:0;right:0;z-index:998;display:flex;gap:6px;overflow-x:auto;padding:6px 10px;background:linear-gradient(#fff8e1,#fffbeb);border-bottom:1px solid #f2c14e;scrollbar-width:none}
+.stock-strip{position:fixed;top:100px;left:0;right:0;z-index:998;display:flex;flex-direction:column;gap:6px;padding:6px 10px;background:linear-gradient(#fff8e1,#fffbeb);border-bottom:1px solid #f2c14e;scrollbar-width:none}
 .stock-strip::-webkit-scrollbar{display:none}
 .stock-strip[hidden]{display:none}
 .strip-head{flex:none;border:0;background:#f2c14e;color:#14213d;font-weight:800;font-size:13px;border-radius:999px;padding:6px 12px;white-space:nowrap}
 .strip-item{flex:none;border:1px solid #e5e7eb;background:#fff;border-radius:999px;padding:5px 12px;font-size:13px;white-space:nowrap;color:#14213d;max-width:230px;overflow:hidden;text-overflow:ellipsis}
 .strip-item.in{border-color:var(--in)}.strip-item.low{border-color:var(--low)}
 .strip-item span{color:#6b7280}
-body.has-strip .demo-note{top:142px}
-body.has-strip .release-banner{top:150px}
-body.has-strip .leaflet-top{top:74px}
+body.has-strip .demo-note{top:calc(142px + var(--strip-extra, 0px))}
+body.has-strip .release-banner{top:calc(150px + var(--strip-extra, 0px))}
+body.has-strip .leaflet-top{top:calc(74px + var(--strip-extra, 0px))}
 html[data-theme=dark] .stock-strip{background:#1f2937;border-color:#3b2f0b}
 html[data-theme=dark] .strip-item{background:#111827;color:var(--ink);border-color:#374151}
 /* 営業時間・これから行く */
@@ -242,7 +242,7 @@ html[data-theme=dark] .go-info{color:#93c5fd}
 .post-bar .next{margin-top:8px;padding-top:8px;border-top:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:8px}
 /* お気に入りの新着 */
 .release-banner.fav-news{background:#fde2e4;top:150px}
-body.has-strip .release-banner.fav-news{top:196px}
+body.has-strip .release-banner.fav-news{top:calc(196px + var(--strip-extra, 0px))}
 /* ガイド */
 .guide-card .g-ic{font-size:56px;line-height:1.2}
 .g-dots{color:#94a3b8;letter-spacing:4px;margin:4px 0 8px}
@@ -261,7 +261,7 @@ html[data-theme=dark] .here-card{border-color:#374151}
 html[data-theme=dark] .item-q{background:#1f2937;color:var(--ink)}
 /* 抽選・予約のお知らせ／発売日カウントダウン／入荷予想 */
 .release-banner.lot-news{background:#dbeafe;top:196px}
-body.has-strip .release-banner.lot-news{top:242px}
+body.has-strip .release-banner.lot-news{top:calc(242px + var(--strip-extra, 0px))}
 .chip.countdown-chip{background:#fff7e0;border-color:#f2c14e;color:#7a4b00;font-weight:800}
 /* 登録者の伸びグラフ（管理画面）：日別の棒グラフ */
 .signup-chart{display:flex;align-items:flex-end;gap:3px;height:120px;margin:10px 0 2px;padding-top:6px;border-bottom:1px solid #ffffff44}
@@ -406,7 +406,7 @@ html[data-theme=dark] .sheet .trend{background:rgba(255,255,255,.05);border-colo
 .demo-banner{position:fixed;left:10px;right:10px;top:104px;z-index:998;background:#fff7e0;color:#7a4b00;border:2px dashed #d97706;border-radius:12px;padding:8px 10px;font-size:13px;font-weight:800;display:flex;gap:8px;align-items:center;justify-content:space-between;box-shadow:0 4px 12px rgba(0,0,0,.25);max-width:520px;margin:0 auto}
 .demo-banner[hidden]{display:none}
 .demo-banner button{flex:none;border:0;background:#7a4b00;color:#fff;border-radius:8px;padding:6px 10px;font-weight:800}
-body.has-strip .demo-banner{top:150px}
+body.has-strip .demo-banner{top:calc(150px + var(--strip-extra, 0px))}
 
 /* 管理画面：いまの数字 */
 /* 管理画面の数字カード：暗い背景になじむ、金色の細い線のシンプルな見た目 */
@@ -677,3 +677,16 @@ body.guest #stockStrip,body.guest #lotBanner{display:none!important}
 .mp-footer .btn{background:transparent!important;border:0!important;font-size:13px;opacity:.75;padding:8px;text-decoration:underline}
 .mp-text-btn{background:transparent;border:0;color:inherit;font-family:inherit;font-size:14px;font-weight:700;padding:10px;opacity:.8;cursor:pointer}
 .mp-text-btn.danger{color:#ef4444;font-size:12px;opacity:.9}
+
+/* 新着の報告：見出しのすぐ下に常に出す */
+.stock-strip .strip-head{align-self:flex-start}
+.strip-list{display:flex;flex-direction:column;gap:4px}
+.strip-row{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;text-align:left;border:1px solid #e5e7eb;border-left-width:4px;background:#fff;color:#14213d;border-radius:10px;padding:5px 10px;font-size:13px;line-height:1.35}
+.strip-row.empty{border-left-width:1px;color:#6b7280}
+.strip-row.in{border-left-color:var(--in)}.strip-row.low{border-left-color:var(--low)}.strip-row.out{border-left-color:var(--out)}.strip-row.soon{border-left-color:var(--soon)}.strip-row.na{border-left-color:#6b7280}
+.sr-top{display:flex;gap:8px;align-items:center;width:100%;min-width:0}
+.sr-top b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sr-st{flex:none;font-size:12px;font-weight:700;color:#6b7280}
+.sr-st.in,.sr-st.low{color:#1d4ed8}
+.sr-who{font-size:12px;color:#6b7280;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+html[data-theme=dark] .strip-row{background:#111827;color:var(--ink);border-color:#374151}

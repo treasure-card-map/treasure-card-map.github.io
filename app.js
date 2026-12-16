@@ -341,6 +341,7 @@ function latestNearby(range, status = stripStatus()) {
   return list; // すでに新しい順
 }
 const STATUS_SHORT = { in: "🟦在庫有り", low: "⭐残りわずか", out: "売り切れ", soon: "入荷予定", na: "取り扱いなし" };
+let stripTitleBusy = false;
 function updateStockStrip() {
   const bar = $("#stockStrip");
   if (!bar) return;
@@ -355,15 +356,24 @@ function updateStockStrip() {
     const s = S.stores.find((x) => x.id === r.storeId);
     if (s) list.push({ s, r });
   }
+  // 見出しのすぐ下に、新しい報告を3件まで常に出す（お店の名前・状態・報告した人の称号）
   bar.replaceChildren(
-    el("button", { class: "strip-head", type: "button", text: `🆕 全国・直近12時間の報告 ${list.length}件`, onclick: openRecentReports }),
-    ...(list.length ? [] : [el("span", { class: "strip-item", text: "直近12時間の報告はまだありません" })]),
-    ...list.slice(0, 30).map((x) => {
-      const st = effStatus(x.r);
-      return el("button", { class: `strip-item ${st}`, type: "button",
-        onclick: () => { S.map.setView([x.s.lat, x.s.lng], 16); openStore(x.s.id); } },
-        el("b", { text: x.s.name }), el("span", { text: ` ${STATUS_SHORT[st] || ""}・${timeAgo(x.r.createdAt)}` }));
-    }));
+    el("button", { class: "strip-head", type: "button", text: `🆕 全国・直近12時間の報告 ${list.length}件　一覧を見る ▸`, onclick: openRecentReports }),
+    el("div", { class: "strip-list" },
+      ...(list.length ? [] : [el("div", { class: "strip-row empty", text: "直近12時間の報告はまだありません" })]),
+      ...list.slice(0, 3).map((x) => {
+        const st = effStatus(x.r);
+        const title = titleOfUid(x.r.uid);
+        return el("button", { class: `strip-row ${st}`, type: "button",
+          onclick: () => { S.map.setView([x.s.lat, x.s.lng], 16); openStore(x.s.id); } },
+          el("span", { class: "sr-top" }, el("b", { text: `🏪 ${x.s.name}` }), el("span", { class: `sr-st ${st}`, text: STATUS_SHORT[st] || "" })),
+          el("span", { class: "sr-who", text: `${x.r.nickname || "名無し"}${title ? "（" + title + "）" : ""}・${timeAgo(x.r.createdAt)}` }));
+      })));
+  // バーの高さに合わせて、下にある部品の位置をずらす
+  requestAnimationFrame(() => document.documentElement.style.setProperty("--strip-extra", `${Math.max(0, bar.offsetHeight - 42)}px`));
+  // 称号のデータがまだなら読みこんでから、もう一度かき直す
+  const need = list.slice(0, 3).some((x) => x.r.uid && !uidKeys.has(x.r.uid));
+  if (need && !stripTitleBusy) { stripTitleBusy = true; prepTitleKeys(list.map((x) => x.r)).finally(() => { stripTitleBusy = false; updateStockStrip(); }); }
   bar.hidden = false;
   document.body.classList.add("has-strip");
 }
@@ -1354,18 +1364,36 @@ async function loadTitleUsers() {
   catch { titleUsers = {}; }
   return titleUsers;
 }
+// data/titles.json は uid をそのまま使わず、ハッシュにした名前（userKey）で保存されている
+const uidKeys = new Map();
+async function prepTitleKeys(reports) {
+  await loadTitleUsers();
+  for (const r of reports) {
+    if (r.uid && !crypto?.subtle) { uidKeys.set(r.uid, ""); continue; }
+    if (!r.uid || uidKeys.has(r.uid)) continue;
+    try {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("tcm-user-key-v1:" + r.uid));
+      uidKeys.set(r.uid, [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 24));
+    } catch { uidKeys.set(r.uid, ""); }
+  }
+}
 function titleOfUid(uid) {
-  const v = titleUsers?.[uid];
-  if (v == null) return null;
-  const pt = Number.isFinite(v) ? v : Number.isFinite(v.pt) ? v.pt : 0;
+  if (!uid) return null;
+  // 自分の報告は、右上と同じ最新の称号を使う
+  const mine = uid === S.user?.uid ? myTitle() : null;
+  if (mine) return `${mine.icon} ${mine.name}`;
+  const v = titleUsers?.[uidKeys.get(uid)] ?? titleUsers?.[uid];
+  const pt = v == null ? 0 : Number.isFinite(v) ? v : Number.isFinite(v.pt) ? v.pt : 0; // まだ集計前の人は最初の称号
   const t = titleFor(pt);
   return `${t.icon} ${t.name}`;
 }
 function nearbyRow(s, r, distKm) {
   const st = effStatus(r);
   const title = titleOfUid(r.uid);
-  return el("div", { class: "report" },
+  const addr = [s.pref, s.address].filter(Boolean).join("");
+  return el("div", { class: "report", role: "button", tabindex: "0", onclick: () => { closeSheet(); S.map.setView([s.lat, s.lng], 16); openStore(s.id); } },
     el("b", { text: `🏪 ${s.name}` }),
+    addr ? el("div", { class: "meta", text: `📍 ${addr}` }) : null,
     el("div", { class: "small", text: `${PRODUCTS[r.product] || r.product}・${STATUS[st] || ""}${r.itemName ? "・" + r.itemName : ""}` }),
     el("div", { class: "meta", text: `${r.nickname || "名無し"}${title ? "（" + title + "）" : ""}・${timeAgo(r.createdAt)}${distKm != null ? "・" + distKm.toFixed(1) + "km" : ""}` }));
 }
@@ -1373,7 +1401,7 @@ function nearbyRow(s, r, distKm) {
 async function openRecentReports() {
   if (!isMember()) return openSheet(memberLock());
   openSheet(el("h2", { text: "🆕 新着の報告（直近12時間）" }), el("p", { class: "sub", text: "読み込み中…" }));
-  await loadTitleUsers();
+  await prepTitleKeys(S.reports);
   const now = Date.now();
   const list = S.reports.filter((r) => now - r.createdAt <= 12 * 3600e3 && (r.flags || 0) < HIDE_FLAGS && inGame(r.product))
     .map((r) => ({ r, s: S.stores.find((x) => x.id === r.storeId) }))
