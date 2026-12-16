@@ -697,3 +697,39 @@ body.guest #stockStrip,body.guest #lotBanner{display:none!important}
 .sr-who{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;color:#374151}
 .sr-nick{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sr-title{flex:none;font-weight:700;color:#7a5410;background:#fdf1d3;border:1px solid #e6c46e;border-radius:999px;padding:1px 8px}
+
+/* ===== 海のデザイン（黒の表示を、青い海の色にする） ===== */
+html[data-theme=dark]:not([data-tone=gray]){
+  --bg:#0b3a5c; --sea-deep:#0a3557; --sea-mid:#0f5c8c; --sea-light:#1784b8; --sea-aqua:#38bdf8; --foam:#e0f4ff;
+}
+/* 上のヘッダー：深い海 → 明るい海 */
+html[data-theme=dark]:not([data-tone=gray]) .topbar,
+html[data-theme=dark]:not([data-tone=gray]) .topbar.app-bar{background:linear-gradient(180deg,#0f5c8c,#0a3f66)!important;box-shadow:0 1px 0 rgba(125,211,252,.55),0 8px 22px rgba(3,30,52,.45)!important;border-bottom:none!important}
+/* 2段目（ゲーム切り替え・在庫リスト）：波のある海 */
+html[data-theme=dark]:not([data-tone=gray]) .filters,
+html[data-theme=dark]:not([data-tone=gray]) .top-stack .filters{background:linear-gradient(180deg,#1172a8,#0d5f91)!important;background-image:radial-gradient(rgba(224,244,255,.16) 1px,transparent 1.3px),linear-gradient(180deg,#1172a8,#0d5f91)!important;background-size:10px 10px,auto!important;border-bottom:2px dotted rgba(224,244,255,.45)!important}
+html[data-theme=dark]:not([data-tone=gray]) .top-stack .filters .chip.game-chip{background:linear-gradient(180deg,#0a3f66,#062a47);border-color:#f2c14e;box-shadow:3px 3px 0 #052036}
+/* 新着の報告の帯：浅い海 */
+html[data-theme=dark]:not([data-tone=gray]) .stock-strip.stock-strip{background:linear-gradient(180deg,#0d5f91,#0b4f7a);border-bottom:1px solid rgba(125,211,252,.5)}
+html[data-theme=dark]:not([data-tone=gray]) .sh-title,html[data-theme=dark]:not([data-tone=gray]) .sh-more{color:#fde68a}
+html[data-theme=dark]:not([data-tone=gray]) .sh-sub{color:#bfe6fb}
+html[data-theme=dark]:not([data-tone=gray]) .sh-count{color:#0a3557}
+/* 下のメニュー：青いガラス */
+html[data-theme=dark]:not([data-tone=gray]) .bottom-nav,
+html[data-theme=dark]:not([data-tone=gray]) .bottom-nav.app-tabs{background:linear-gradient(160deg,rgba(17,114,168,.96),rgba(10,63,102,.97))!important;box-shadow:0 0 0 1px rgba(125,211,252,.45),0 14px 32px rgba(3,30,52,.5),inset 0 1px 0 rgba(224,244,255,.25)!important}
+html[data-theme=dark]:not([data-tone=gray]) .bottom-nav.app-tabs .ic{background:linear-gradient(180deg,rgba(224,244,255,.22),rgba(224,244,255,.05))}
+/* 地図の上のボタン（現在地・X・更新） */
+html[data-theme=dark]:not([data-tone=gray]) .fab.light,
+html[data-theme=dark]:not([data-tone=gray]) .fab.small:not(.insta-fab){background:linear-gradient(180deg,#1784b8,#0f5c8c)!important;color:#fff!important;border-color:#7dd3fc!important}
+html[data-theme=dark]:not([data-tone=gray]) .reload-btn{background:#e0f4ff;border-color:#38bdf8;color:#0a3557}
+/* パネル（下から出る画面）：深い海の色 */
+html[data-theme=dark]:not([data-tone=gray]) .sheet{background:radial-gradient(120% 70% at 50% 0%,rgba(56,189,248,.18),transparent 60%),linear-gradient(180deg,#0f4c78,#0a3557)!important;color:#eef8ff;border-top-color:#38bdf8}
+html[data-theme=dark]:not([data-tone=gray]) .sheet h2{color:#fde68a}
+html[data-theme=dark]:not([data-tone=gray]) .sheet .meta,html[data-theme=dark]:not([data-tone=gray]) .sheet .sub,html[data-theme=dark]:not([data-tone=gray]) .sheet .small{color:#bfe6fb}
+html[data-theme=dark]:not([data-tone=gray]) .sheet-close{background:rgba(224,244,255,.15);color:#fff}
+html[data-theme=dark]:not([data-tone=gray]) .btn.ghost{background:transparent;color:#e0f4ff;border-color:rgba(125,211,252,.7)}
+html[data-theme=dark]:not([data-tone=gray]) .chip,html[data-theme=dark]:not([data-tone=gray]) .chip-select,
+html[data-theme=dark]:not([data-tone=gray]) .seg button,html[data-theme=dark]:not([data-tone=gray]) .s-chip,
+html[data-theme=dark]:not([data-tone=gray]) .sheet input,html[data-theme=dark]:not([data-tone=gray]) .sheet select,html[data-theme=dark]:not([data-tone=gray]) .sheet textarea,
+html[data-theme=dark]:not([data-tone=gray]) .stat div,html[data-theme=dark]:not([data-tone=gray]) .badge-item{background:#0c4470;border-color:#2f86bd;color:#eef8ff}
+html[data-theme=dark]:not([data-tone=gray]) .report,html[data-theme=dark]:not([data-tone=gray]) .feed-item,html[data-theme=dark]:not([data-tone=gray]) .pioneer-row{border-color:rgba(125,211,252,.25)}

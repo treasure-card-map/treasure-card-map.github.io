@@ -1492,7 +1492,7 @@ function openFavorites() {
 
 // ---------- 表示（ダークモード） ----------
 const THEME_KEY = "opmap-theme";
-const THEMES = { auto: "スマホに合わせる", light: "白", dark: "黒", gray: "グレー" };
+const THEMES = { auto: "スマホに合わせる", light: "白", dark: "海（青）", gray: "グレー" };
 function getTheme() { try { return localStorage.getItem(THEME_KEY) || "auto"; } catch { return "auto"; } }
 function applyTheme() {
   const t = getTheme();
