@@ -774,3 +774,9 @@ html[data-theme=dark]:not([data-tone=gray]) .fab.light,html[data-theme=dark]:not
 .sr-more{margin-left:auto;flex:none;font-weight:800;color:#0f5c8c}
 .btn.ann-btn{background:linear-gradient(180deg,#fbbf24,#f59e0b)!important;color:#3b2a00!important;border:2px solid #b45309!important;font-weight:900}
 .ann-seg{display:flex;gap:8px}.ann-seg button{flex:1}
+
+/* 公式の大会 */
+.off-ev .row{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.off-ev .row .meta{flex:none;font-weight:800}
+.off-ev.near{border:2px solid #f2c14e;border-radius:12px;padding:8px}
+.off-ev a{font-weight:800}

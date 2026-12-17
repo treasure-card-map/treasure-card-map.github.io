@@ -1,0 +1,27 @@
+{
+  "updated": "2026-12-17",
+  "source": "ONE PIECEカードゲーム公式サイト（イベント一覧・各詳細ページ）を運営が確認してまとめたもの",
+  "items": [
+    { "name": "フラッグシップバトルEX in 愛知（事前応募制）", "start": "2026-12-27", "end": "2026-12-27", "place": "Aichi Sky Expo 展示ホールD", "pref": "愛知県", "type": "big", "note": "応募は終了（10/23〜11/1）", "url": "https://www.onepiece-cardgame.com/events/flagshipex-202612.html" },
+    { "name": "【小中学生限定】神の支配 OP-18 発売記念イベント", "start": "2026-12-19", "end": "2026-12-20", "place": "公式ショップ", "pref": "", "type": "shop", "note": "小学生・中学生だけ参加できます", "url": "https://www.onepiece-cardgame.com/events/release-event-op18-junior.html" },
+    { "name": "【小中学生限定】スタートデッキ ST-37・38 発売記念イベント", "start": "2026-12-26", "end": "2026-12-30", "place": "全国のお店", "pref": "", "type": "shop", "note": "小学生・中学生だけ参加できます", "url": "https://www.onepiece-cardgame.com/events/release-event-st37-junior.html" },
+    { "name": "スタンダードバトル 12月", "start": "2026-12-01", "end": "2026-12-31", "place": "全国のお店", "pref": "", "type": "shop", "note": "開催するお店は公式の「お店検索」で確認", "url": "https://www.onepiece-cardgame.com/events/standardbattle-202612.html" },
+    { "name": "スタンダードバトル 1月", "start": "2027-01-01", "end": "2027-01-31", "place": "全国のお店", "pref": "", "type": "shop", "note": "開催するお店は公式の「お店検索」で確認", "url": "https://www.onepiece-cardgame.com/events/standardbattle-202701.html" },
+    { "name": "フラッグシップバトル 12月（事前応募制）", "start": "2026-12-01", "end": "2026-12-31", "place": "全国のお店", "pref": "", "type": "shop", "note": "お店ごとに事前応募", "url": "https://www.onepiece-cardgame.com/events/flagship-battle-202610.html" },
+    { "name": "フラッグシップバトル 1月（事前応募制）", "start": "2027-01-01", "end": "2027-01-31", "place": "全国のお店", "pref": "", "type": "shop", "note": "お店ごとに事前応募", "url": "https://www.onepiece-cardgame.com/events/flagship-battle-202701.html" },
+    { "name": "8パックバトル 12月", "start": "2026-12-01", "end": "2026-12-31", "place": "全国のお店", "pref": "", "type": "shop", "note": "", "url": "https://www.onepiece-cardgame.com/events/8packs-battle-202612.html" },
+    { "name": "8パックバトル 1月", "start": "2027-01-01", "end": "2027-01-31", "place": "全国のお店", "pref": "", "type": "shop", "note": "", "url": "https://www.onepiece-cardgame.com/events/8packs-battle-202701.html" },
+    { "name": "初心者歓迎 交流会 12月", "start": "2026-12-01", "end": "2026-12-31", "place": "全国のお店", "pref": "", "type": "shop", "note": "はじめての人向け", "url": "https://www.onepiece-cardgame.com/events/meetup-202612.html" },
+    { "name": "初心者歓迎 交流会 1月", "start": "2027-01-01", "end": "2027-01-31", "place": "全国のお店", "pref": "", "type": "shop", "note": "はじめての人向け", "url": "https://www.onepiece-cardgame.com/events/meetup-202701.html" },
+    { "name": "初心者歓迎 フレンドタッグ交流会", "start": "2027-01-31", "end": "2027-02-28", "place": "全国のお店", "pref": "", "type": "shop", "note": "はじめての人向け", "url": "https://www.onepiece-cardgame.com/events/friendtag-2027.html" },
+    { "name": "エクストラ3on3 大阪（事前応募制）", "start": "2027-01-16", "end": "2027-01-16", "place": "マイドームおおさか E＆Fホール", "pref": "大阪府", "type": "big", "note": "3人1チーム。応募は終了（〜12/13）、当選発表は12/18", "url": "https://www.onepiece-cardgame.com/events/Extra3on3_2027.html" },
+    { "name": "エクストラ3on3 福岡（事前応募制）", "start": "2027-02-06", "end": "2027-02-06", "place": "博多国際展示場 402", "pref": "福岡県", "type": "big", "note": "3人1チーム。応募は終了（〜12/13）、当選発表は12/18", "url": "https://www.onepiece-cardgame.com/events/Extra3on3_2027.html" },
+    { "name": "エクストラ3on3 東京（事前応募制）", "start": "2027-02-23", "end": "2027-02-23", "place": "東京流通センター 第一展示場 Dホール", "pref": "東京都", "type": "big", "note": "3人1チーム。応募は終了（〜12/13）、当選発表は12/18", "url": "https://www.onepiece-cardgame.com/events/Extra3on3_2027.html" },
+    { "name": "チャンピオンシップ26-27 Season 2 エリア決勝大会", "start": "2027-01-23", "end": "2027-01-23", "place": "幕張メッセ 展示ホール", "pref": "千葉県", "type": "big", "note": "出場権のある人だけ", "url": "https://www.onepiece-cardgame.com/events/championship-26-27.html" },
+    { "name": "フラッグシップバトルEX（エリア決勝の会場・事前応募制）", "start": "2027-01-23", "end": "2027-01-23", "place": "幕張メッセ 展示ホール10〜11", "pref": "千葉県", "type": "big", "note": "応募は12/11〜12/20", "deadline": "2026-12-20", "url": "https://www.onepiece-cardgame.com/events/season2-final-flagship.html" },
+    { "name": "3on3 フラッグシップバトルEX（エリア決勝の会場・事前応募制）", "start": "2027-01-23", "end": "2027-01-23", "place": "幕張メッセ", "pref": "千葉県", "type": "big", "note": "3人1チーム", "url": "https://www.onepiece-cardgame.com/events/season2-final-flagship-3.html" },
+    { "name": "小学生最強王者決定戦 26-27 公式ショップ予選", "start": "2026-11-15", "end": "2027-02-27", "place": "公式ショップ", "pref": "", "type": "shop", "note": "小学生だけ参加できます", "url": "https://www.onepiece-cardgame.com/events/cs26-27-junior.html" },
+    { "name": "小学生最強王者決定戦 26-27 日本一決定戦", "start": "2027-02-27", "end": "2027-02-27", "place": "", "pref": "", "type": "big", "note": "小学生だけ参加できます", "url": "https://www.onepiece-cardgame.com/events/cs26-27-junior-final.html" },
+    { "name": "BANDAI CARD GAMES Fest 26-27 in TOKYO", "start": "2027-03-06", "end": "2027-03-07", "place": "東京", "pref": "東京都", "type": "big", "note": "", "url": "https://www.onepiece-cardgame.com/events/bcgfest26-27.html" }
+  ]
+}

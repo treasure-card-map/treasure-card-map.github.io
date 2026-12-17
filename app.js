@@ -3611,7 +3611,33 @@ async function openEvents() {
     const s = S.stores.find((v) => v.id === x.storeId);
     return s && (!S.pref || s.pref === S.pref);
   }).sort((a, b) => a.start - b.start);
-  box.replaceChildren(...(list.length ? list.map((x) => lotteryItem(x)) : [el("p", { class: "small", text: "いま登録されている大会・イベントはありません。お店で見つけたら登録してみよう！" })]));
+  const official = await officialEventNodes();
+  box.replaceChildren(...official,
+    el("h3", { class: "mini-h", text: "🏪 みんなが登録したお店の大会" }),
+    ...(list.length ? list.map((x) => lotteryItem(x)) : [el("p", { class: "small", text: "いま登録されている大会・イベントはありません。お店で見つけたら登録してみよう！" })]));
+}
+// 公式サイトの大会（data/events.json。運営が公式サイトを見てまとめる）
+async function officialEventNodes() {
+  if (currentGame() !== "onepiece") return [];
+  let data;
+  try { data = await (await fetch(`data/events.json?v=${Math.floor(Date.now() / 3600e3)}`)).json(); } catch { return []; }
+  const now = Date.now();
+  const t = (d, end) => Date.parse(`${d}T${end ? "23:59" : "00:00"}:00+09:00`);
+  const items = (data.items || []).filter((x) => t(x.end, true) >= now);
+  const fmt = (x) => x.start === x.end ? md(t(x.start)) : `${md(t(x.start))}〜${md(t(x.end))}`;
+  const when = (x) => t(x.start) > now ? (Math.ceil((t(x.start) - now) / 864e5) <= 1 ? "⏰ もうすぐ" : `あと${Math.ceil((t(x.start) - now) / 864e5)}日`) : "🎉 開催中";
+  const item = (x) => el("div", { class: "lot-web off-ev" + (S.pref && x.pref === S.pref ? " near" : "") },
+    el("div", { class: "row" }, el("b", { text: x.name }), el("span", { class: "meta", text: when(x) })),
+    el("p", { class: "meta", text: `📅 ${fmt(x)}${x.place ? "・📍 " + x.place : ""}${S.pref && x.pref === S.pref ? "（あなたの県）" : ""}` }),
+    x.note ? el("p", { class: "small", text: x.note }) : null,
+    el("a", { href: x.url, target: "_blank", rel: "noopener", text: "公式ページで確認 ›" }));
+  const big = items.filter((x) => x.type === "big").sort((a, b) => (b.pref === S.pref) - (a.pref === S.pref) || t(a.start) - t(b.start));
+  const shop = items.filter((x) => x.type !== "big").sort((a, b) => t(a.start) - t(b.start));
+  return [
+    el("p", { class: "small", text: `公式サイトの大会を運営がまとめています（${data.updated}更新）。参加の前に、かならず公式ページで確かめてね。` }),
+    ...(big.length ? [el("h3", { class: "mini-h", text: "🏴‍☠️ 大きな会場の公式大会" }), ...big.map(item)] : []),
+    ...(shop.length ? [el("h3", { class: "mini-h", text: "⚓ お店で開かれる公式大会" }), ...shop.map(item)] : []),
+  ];
 }
 
 // ---------- 商品名の通知の設定（この端末に保存。送るときは暗号化） ----------
