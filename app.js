@@ -244,6 +244,20 @@ function initMap() {
   // 地図は航空写真だけ（切りかえボタンなし）
   L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg", { minZoom: 5, maxZoom: 19, maxNativeZoom: 18, attribution: gsi }).addTo(S.map);
   L.control.zoom({ position: "topleft" }).addTo(S.map);
+  // お知らせマーク：地図の右上にいつも表示（新しいお知らせがあると赤い点）
+  const NoticeCtl = L.Control.extend({
+    onAdd() {
+      const b = L.DomUtil.create("button", "notice-mark");
+      b.id = "noticeBtn"; b.type = "button";
+      b.setAttribute("aria-label", "お知らせを見る");
+      b.innerHTML = '<span aria-hidden="true">📢</span><small>お知らせ</small><i class="notice-dot" hidden></i>';
+      L.DomEvent.disableClickPropagation(b);
+      b.onclick = openNotices;
+      return b;
+    },
+  });
+  new NoticeCtl({ position: "topright" }).addTo(S.map);
+  checkNoticeDot();
   S.canvas = L.canvas({ padding: 0.3 });
   S.fk = L.layerGroup().addTo(S.map);
   S.places = L.layerGroup().addTo(S.map);
@@ -854,6 +868,19 @@ const TIPS = [
   "いい報告をすると、ほかの人の役に立って、ポイントもたまります。",
 ];
 // 運営からのお知らせ（data/notices.json を編集して出す。全員が見られる）
+// いちばん新しいお知らせを見たかどうか（端末ごとに記録）
+const NOTICE_SEEN_KEY = "tcm_notice_seen";
+const noticeKey = (n) => n ? String(n.id || (n.date || "") + (n.title || "")) : "";
+async function checkNoticeDot() {
+  try {
+    const res = await fetch("data/notices.json", { cache: "no-cache" });
+    const list = res.ok ? ((await res.json()).notices || []) : [];
+    const k = noticeKey(list[0]);
+    let seen = ""; try { seen = localStorage.getItem(NOTICE_SEEN_KEY) || ""; } catch { /* なにもしない */ }
+    const dot = document.querySelector(".notice-dot");
+    if (dot) dot.hidden = !k || k === seen;
+  } catch { /* なにもしない */ }
+}
 async function openNotices() {
   openSheet(el("h2", { text: "📢 お知らせ" }), el("p", { class: "sub", text: "読み込み中…" }));
   let list = [];
@@ -861,6 +888,8 @@ async function openNotices() {
     const res = await fetch("data/notices.json", { cache: "no-cache" });
     list = res.ok ? ((await res.json()).notices || []) : [];
   } catch { list = []; }
+  try { if (list[0]) localStorage.setItem(NOTICE_SEEN_KEY, noticeKey(list[0])); } catch { /* なにもしない */ }
+  const dot = document.querySelector(".notice-dot"); if (dot) dot.hidden = true;
   openSheet(el("h2", { text: "📢 お知らせ" }),
     ...(list.length ? list.map((n) => el("div", { class: "report" },
       el("div", { class: "meta", text: n.date || "" }),
@@ -4440,7 +4469,6 @@ async function main() {
   $("#addStoreBtn").onclick = openAddStore;
   $("#feedBtn").onclick = openFeed;
   $("#stockListBtn").onclick = openNearby;
-  $("#noticeBtn").onclick = openNotices;
   $("#hereBtn").onclick = openHere;
   $("#newProductBtn").onclick = openCalendar;
   $("#navFeed").onclick = openFeed;
