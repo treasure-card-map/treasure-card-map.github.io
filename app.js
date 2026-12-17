@@ -935,33 +935,51 @@ function resetBtnPos() {
   for (const sel of MOVABLE) { const b = document.querySelector(sel); if (b) placeBtn(b, null); }
   toast("ボタンの位置を元に戻しました");
 }
-// いちばん新しいお知らせを見たかどうか（端末ごとに記録）
+// どのお知らせを見たか（端末ごとに記録）。見ていないものは「NEW」にする
 const NOTICE_SEEN_KEY = "tcm_notice_seen";
 const noticeKey = (n) => n ? String(n.id || (n.date || "") + (n.title || "")) : "";
-async function checkNoticeDot() {
+async function loadNotices() {
   try {
     const res = await fetch("data/notices.json", { cache: "no-cache" });
-    const list = res.ok ? ((await res.json()).notices || []) : [];
-    const k = noticeKey(list[0]);
-    let seen = ""; try { seen = localStorage.getItem(NOTICE_SEEN_KEY) || ""; } catch { /* なにもしない */ }
-    const dot = document.querySelector(".notice-dot");
-    if (dot) dot.hidden = !k || k === seen;
-  } catch { /* なにもしない */ }
+    return res.ok ? ((await res.json()).notices || []) : [];
+  } catch { return []; }
+}
+function seenNotices(list) {
+  let raw = ""; try { raw = localStorage.getItem(NOTICE_SEEN_KEY) || ""; } catch { /* なにもしない */ }
+  try { const a = JSON.parse(raw); if (Array.isArray(a)) return new Set(a); } catch { /* 古い形式 */ }
+  // 古い形式（最後に見た1件だけ）：それより前のお知らせは見たことにする
+  const i = list.findIndex((n) => noticeKey(n) === raw);
+  return new Set(i < 0 ? [] : list.slice(i).map(noticeKey));
+}
+function markNoticesSeen(list) {
+  try { localStorage.setItem(NOTICE_SEEN_KEY, JSON.stringify(list.slice(0, 50).map(noticeKey))); } catch { /* なにもしない */ }
+}
+function setNoticeBadge(n) {
+  const dot = document.querySelector(".notice-dot");
+  if (!dot) return;
+  dot.hidden = !n;
+  dot.textContent = n ? "NEW" : "";
+  document.querySelector("#noticeBtn")?.classList.toggle("has-new", !!n);
+}
+async function checkNoticeDot() {
+  const list = await loadNotices();
+  const seen = seenNotices(list);
+  setNoticeBadge(list.filter((n) => !seen.has(noticeKey(n))).length);
 }
 async function openNotices() {
   openSheet(el("h2", { text: "📢 お知らせ" }), el("p", { class: "sub", text: "読み込み中…" }));
-  let list = [];
-  try {
-    const res = await fetch("data/notices.json", { cache: "no-cache" });
-    list = res.ok ? ((await res.json()).notices || []) : [];
-  } catch { list = []; }
-  try { if (list[0]) localStorage.setItem(NOTICE_SEEN_KEY, noticeKey(list[0])); } catch { /* なにもしない */ }
-  const dot = document.querySelector(".notice-dot"); if (dot) dot.hidden = true;
+  const list = await loadNotices();
+  const seen = seenNotices(list);
+  markNoticesSeen(list);
+  setNoticeBadge(0);
   openSheet(el("h2", { text: "📢 お知らせ" }),
-    ...(list.length ? list.map((n) => el("div", { class: "report" },
-      el("div", { class: "meta", text: n.date || "" }),
-      el("b", { text: n.title || "" }),
-      el("p", { class: "small", text: n.body || "" }))) : [el("p", { class: "small", text: "お知らせはまだありません。" })]),
+    ...(list.length ? list.map((n) => {
+      const isNew = !seen.has(noticeKey(n));
+      return el("div", { class: `report notice-item${isNew ? " is-new" : ""}` },
+        el("div", { class: "meta" }, isNew ? el("span", { class: "notice-new", text: "🆕 新着" }) : null, el("span", { text: n.date || "" })),
+        el("b", { text: n.title || "" }),
+        el("p", { class: "small notice-body", text: n.body || "" }));
+    }) : [el("p", { class: "small", text: "お知らせはまだありません。" })]),
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: closeSheet }));
 }
 // 今日のひとこと（登録者向け・50パターンを1日に1つずつ）

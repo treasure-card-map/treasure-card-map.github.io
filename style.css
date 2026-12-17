@@ -817,3 +817,14 @@ html[data-theme=dark]:not([data-tone=gray]) .stock-strip.stock-strip{padding-bot
 .leaflet-top.leaflet-right{top:7px}
 body.has-strip .leaflet-top.leaflet-right{top:calc(38px + var(--strip-extra, 0px))}
 .leaflet-top.leaflet-right .notice-mark{margin:6px 6px 0 0}
+
+/* お知らせの新着：マークに「NEW」、一覧に「🆕 新着」 */
+.notice-dot{top:-6px;right:-8px;width:auto;height:auto;min-width:0;padding:2px 6px;border-radius:999px;background:#e11d48;color:#fff;font-style:normal;font-size:10px;font-weight:900;line-height:1.2;letter-spacing:.04em;border:2px solid #fff;box-shadow:0 2px 4px rgba(0,0,0,.3)}
+.notice-mark.has-new{animation:noticePulse 1.6s ease-in-out infinite}
+@keyframes noticePulse{0%,100%{box-shadow:3px 3px 0 #5b4319,0 0 0 0 rgba(225,29,72,.55)}50%{box-shadow:3px 3px 0 #5b4319,0 0 0 8px rgba(225,29,72,0)}}
+@media (prefers-reduced-motion:reduce){.notice-mark.has-new{animation:none}}
+.notice-item.is-new{border-left:4px solid #e11d48;background:#fff5f7;padding-left:10px;padding-right:8px;border-radius:6px}
+.notice-item .meta{display:flex;align-items:center;gap:6px}
+.notice-new{font-size:11px;font-weight:900;color:#fff;background:#e11d48;border-radius:999px;padding:1px 8px}
+.notice-body{white-space:pre-line}
+html[data-theme=dark] .notice-item.is-new{background:rgba(225,29,72,.12)}
