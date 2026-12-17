@@ -807,3 +807,13 @@ html[data-theme=dark]:not([data-tone=gray]) .stock-strip.stock-strip{padding-bot
 .stock-strip .sr-who{flex:none;max-width:32%;font-size:11px;gap:4px}
 .stock-strip .sr-title{display:none}
 .stock-strip .sr-more{font-size:11px}
+
+/* 長押しで動かせるボタン */
+.movable{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.movable.moved{position:fixed!important;right:auto!important;bottom:auto!important;margin:0!important;z-index:1001}
+.movable.dragging{transform:scale(1.12)!important;opacity:.9;box-shadow:0 10px 24px rgba(0,0,0,.4)!important;transition:none!important}
+/* お知らせマークは右上のはじに */
+.notice-mark{margin:6px 6px 0 0}
+.leaflet-top.leaflet-right{top:7px}
+body.has-strip .leaflet-top.leaflet-right{top:calc(38px + var(--strip-extra, 0px))}
+.leaflet-top.leaflet-right .notice-mark{margin:6px 6px 0 0}

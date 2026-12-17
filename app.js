@@ -243,7 +243,7 @@ function initMap() {
   const gsi = '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院</a>';
   // 地図は航空写真だけ（切りかえボタンなし）
   L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg", { minZoom: 5, maxZoom: 19, maxNativeZoom: 18, attribution: gsi }).addTo(S.map);
-  L.control.zoom({ position: "topleft" }).addTo(S.map);
+  // ＋−ボタンは出さない（指2本で拡大・縮小できる）
   // お知らせマーク：地図の右上にいつも表示（新しいお知らせがあると赤い点）
   const NoticeCtl = L.Control.extend({
     onAdd() {
@@ -258,6 +258,7 @@ function initMap() {
   });
   new NoticeCtl({ position: "topright" }).addTo(S.map);
   checkNoticeDot();
+  initMovableButtons();
   S.canvas = L.canvas({ padding: 0.3 });
   S.fk = L.layerGroup().addTo(S.map);
   S.places = L.layerGroup().addTo(S.map);
@@ -868,6 +869,72 @@ const TIPS = [
   "いい報告をすると、ほかの人の役に立って、ポイントもたまります。",
 ];
 // 運営からのお知らせ（data/notices.json を編集して出す。全員が見られる）
+// ---------- 長押しで動かせるボタン（位置はこの端末に保存） ----------
+const BTN_POS_KEY = "tcm_btn_pos";
+const MOVABLE = ["#noticeBtn", "#locateBtn", "#instaShareFab", "#xShareFab", "#addStoreBtn"];
+function loadBtnPos() { try { return JSON.parse(localStorage.getItem(BTN_POS_KEY)) || {}; } catch { return {}; } }
+function saveBtnPos(p) { try { localStorage.setItem(BTN_POS_KEY, JSON.stringify(p)); } catch { /* なにもしない */ } }
+// 画面の外に出ないように場所を整える（x・yは画面の幅・高さに対する割合）
+function placeBtn(b, p) {
+  if (!p) { b.classList.remove("moved"); b.style.left = b.style.top = ""; return; }
+  b.classList.add("moved");
+  const w = b.offsetWidth, h = b.offsetHeight;
+  const x = Math.min(Math.max(4, p.x * innerWidth), innerWidth - w - 4);
+  const y = Math.min(Math.max(4, p.y * innerHeight), innerHeight - h - 4);
+  b.style.left = `${Math.round(x)}px`; b.style.top = `${Math.round(y)}px`;
+}
+function initMovableButtons() {
+  const pos = loadBtnPos();
+  for (const sel of MOVABLE) {
+    const b = document.querySelector(sel);
+    if (!b || b.dataset.movable) continue;
+    b.dataset.movable = "1";
+    b.classList.add("movable");
+    if (pos[sel]) placeBtn(b, pos[sel]);
+    let timer = 0, drag = false, sx = 0, sy = 0, dx = 0, dy = 0, justMoved = false;
+    const cancel = () => { clearTimeout(timer); timer = 0; };
+    b.addEventListener("contextmenu", (e) => e.preventDefault());
+    b.addEventListener("pointerdown", (e) => {
+      if (e.button) return;
+      sx = e.clientX; sy = e.clientY;
+      cancel();
+      timer = setTimeout(() => {
+        timer = 0; drag = true;
+        const r = b.getBoundingClientRect();
+        dx = sx - r.left; dy = sy - r.top;
+        b.classList.add("moved", "dragging");
+        b.style.left = `${r.left}px`; b.style.top = `${r.top}px`;
+        try { b.setPointerCapture(e.pointerId); } catch { /* なにもしない */ }
+        try { navigator.vibrate?.(20); } catch { /* なにもしない */ }
+      }, 450);
+    });
+    b.addEventListener("pointermove", (e) => {
+      if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) cancel();
+      if (!drag) return;
+      e.preventDefault();
+      placeBtn(b, { x: (e.clientX - dx) / innerWidth, y: (e.clientY - dy) / innerHeight });
+    });
+    const end = () => {
+      cancel();
+      if (!drag) return;
+      drag = false; justMoved = true;
+      b.classList.remove("dragging");
+      const r = b.getBoundingClientRect();
+      const all = loadBtnPos(); all[sel] = { x: r.left / innerWidth, y: r.top / innerHeight }; saveBtnPos(all);
+      setTimeout(() => { justMoved = false; }, 400);
+    };
+    b.addEventListener("pointerup", end);
+    b.addEventListener("pointercancel", end);
+    // 動かした直後は、ボタンを押したことにしない
+    b.addEventListener("click", (e) => { if (justMoved) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  }
+  addEventListener("resize", () => { const p = loadBtnPos(); for (const sel of MOVABLE) { const b = document.querySelector(sel); if (b && p[sel]) placeBtn(b, p[sel]); } });
+}
+function resetBtnPos() {
+  saveBtnPos({});
+  for (const sel of MOVABLE) { const b = document.querySelector(sel); if (b) placeBtn(b, null); }
+  toast("ボタンの位置を元に戻しました");
+}
 // いちばん新しいお知らせを見たかどうか（端末ごとに記録）
 const NOTICE_SEEN_KEY = "tcm_notice_seen";
 const noticeKey = (n) => n ? String(n.id || (n.date || "") + (n.title || "")) : "";
@@ -2962,7 +3029,8 @@ function openFeed() {
       el("div", { class: "hub" },
         el("button", { class: "btn sec", type: "button", text: "❤️ お気に入り", onclick: openFavorites }),
         el("button", { class: "btn sec", type: "button", text: "📅 発売日", onclick: openCalendar }),
-        el("button", { class: "btn sec", type: "button", text: "❓ 使い方", onclick: () => { closeSheet(); openGuide(); } }),
+        el("button", { class: "btn sec", type: "button", text: "↩️ ボタンの位置を戻す", onclick: resetBtnPos }),
+      el("button", { class: "btn sec", type: "button", text: "❓ 使い方", onclick: () => { closeSheet(); openGuide(); } }),
         el("a", { class: "btn sec", href: "about.html", style: "text-align:center;text-decoration:none", text: "📄 このアプリについて" })));
     return;
   }
