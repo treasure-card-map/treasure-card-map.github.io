@@ -41,6 +41,20 @@ async function runQuery(collection, fields, from, to) {
   }
   return out;
 }
+// 全部の「いいね」（reports/{id}/likes/{uid}）を、前回からあとの分だけ読む（コレクショングループ）
+async function runGroupQuery(collection, from, to) {
+  const q = {
+    from: [{ collectionId: collection, allDescendants: true }],
+    where: { compositeFilter: { op: "AND", filters: [
+      { fieldFilter: { field: { fieldPath: "createdAt" }, op: "GREATER_THAN", value: { timestampValue: from } } },
+      { fieldFilter: { field: { fieldPath: "createdAt" }, op: "LESS_THAN_OR_EQUAL", value: { timestampValue: to } } },
+    ] } },
+    limit: 200,
+  };
+  const res = await fetch(`${BASE}:runQuery`, { method: "POST", headers: { "content-type": "application/json", ...(await firestoreAuthHeaders()) }, body: JSON.stringify({ structuredQuery: q }) });
+  if (!res.ok) throw new Error(`${collection} を読めませんでした: ${res.status}`);
+  return (await res.json()).filter((x) => x.document).map((x) => x.document.name);
+}
 async function getDoc(path) {
   const res = await fetch(`${BASE}/${path}`, { headers: await firestoreAuthHeaders() });
   if (!res.ok) return null;
@@ -250,7 +264,51 @@ async function main() {
     }
     console.log(`朝のまとめ：${dsent}件送信`);
   }
+  // 👍 いいねされたお知らせ：前回からの新しいいいねを、報告した人に送る（失敗しても他の通知は止めない）
+  try {
+    const names = await runGroupQuery("likes", since, now);
+    const subsByUid2 = new Map((await listSubs()).map((x) => [x.id, x]));
+    let lsent = 0;
+    for (const name of names.slice(0, 100)) {
+      const parts = name.split("/");
+      const rid = parts[parts.indexOf("reports") + 1], liker = parts[parts.length - 1];
+      const rep2 = await getDoc(`reports/${rid}`);
+      const owner = rep2?.uid?.stringValue;
+      if (!owner || owner === liker) continue;
+      const sub = subsByUid2.get(owner);
+      if (!sub || dead.has(hash(sub.id + sub.at))) continue;
+      let data; try { data = await openBox(sub.box, privKey); } catch { continue; }
+      if (!data.s?.endpoint) continue;
+      try {
+        await webpush.sendNotification(data.s, JSON.stringify({ title: "👍 いいねがつきました", body: "あなたの在庫の報告に、いいねがつきました", url: APP_URL, tag: "like" }), { TTL: 6 * 3600 });
+        lsent++;
+      } catch (e) { if (e.statusCode === 404 || e.statusCode === 410) dead.add(hash(sub.id + sub.at)); }
+    }
+    console.log(`いいね：${lsent}件送信（新しいいいね${names.length}件）`);
+  } catch (e) { console.log("いいねのお知らせは飛ばしました:", e.message); }
+
+  // 📢 新機能のお知らせ：data/notices.json に push: true と id がある新しい項目を、通知の宛先全員に一度だけ送る
+  let noticesSent = state.noticesSent || [];
+  try {
+    const notices = JSON.parse(readFileSync("data/notices.json", "utf8")).notices || [];
+    const fresh = notices.filter((n) => n.push && n.id && !noticesSent.includes(n.id)).slice(0, 1);
+    for (const n of fresh) {
+      let nsent = 0;
+      for (const sub of await listSubs()) {
+        if (dead.has(hash(sub.id + sub.at))) continue;
+        let data; try { data = await openBox(sub.box, privKey); } catch { continue; }
+        if (!data.s?.endpoint) continue;
+        try {
+          await webpush.sendNotification(data.s, JSON.stringify({ title: `📢 ${n.title || "お知らせ"}`, body: n.body || "", url: APP_URL, tag: `notice-${n.id}` }), { TTL: 24 * 3600 });
+          nsent++;
+        } catch (e) { if (e.statusCode === 404 || e.statusCode === 410) dead.add(hash(sub.id + sub.at)); }
+      }
+      console.log(`お知らせ（${n.id}）：${nsent}件送信`);
+      noticesSent.push(n.id);
+    }
+  } catch (e) { console.log("お知らせの読み込みに失敗:", e.message); }
+
   mkdirSync("data", { recursive: true });
-  writeFileSync(STATE, JSON.stringify({ since: now, dead: [...dead].slice(-2000), digestDay: state.digestDay || "" }) + "\n");
+  writeFileSync(STATE, JSON.stringify({ since: now, dead: [...dead].slice(-2000), digestDay: state.digestDay || "", noticesSent: noticesSent.slice(-200) }) + "\n");
 }
 main().catch((e) => { console.error(e.message); process.exit(1); });
