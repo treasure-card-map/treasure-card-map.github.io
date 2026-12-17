@@ -4442,7 +4442,6 @@ async function main() {
   $("#stockListBtn").onclick = openNearby;
   $("#noticeBtn").onclick = openNotices;
   $("#hereBtn").onclick = openHere;
-  $("#lotChip").onclick = openLotteries;
   $("#newProductBtn").onclick = openCalendar;
   $("#navFeed").onclick = openFeed;
   $("#navRank").onclick = () => openRanking();
