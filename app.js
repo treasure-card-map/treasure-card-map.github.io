@@ -853,6 +853,21 @@ const TIPS = [
   "お店の情報は、みんなで作る地図です。知っているお店を登録してね。",
   "いい報告をすると、ほかの人の役に立って、ポイントもたまります。",
 ];
+// 運営からのお知らせ（data/notices.json を編集して出す。全員が見られる）
+async function openNotices() {
+  openSheet(el("h2", { text: "📢 お知らせ" }), el("p", { class: "sub", text: "読み込み中…" }));
+  let list = [];
+  try {
+    const res = await fetch("data/notices.json", { cache: "no-cache" });
+    list = res.ok ? ((await res.json()).notices || []) : [];
+  } catch { list = []; }
+  openSheet(el("h2", { text: "📢 お知らせ" }),
+    ...(list.length ? list.map((n) => el("div", { class: "report" },
+      el("div", { class: "meta", text: n.date || "" }),
+      el("b", { text: n.title || "" }),
+      el("p", { class: "small", text: n.body || "" }))) : [el("p", { class: "small", text: "お知らせはまだありません。" })]),
+    el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: closeSheet }));
+}
 // 今日のひとこと（登録者向け・50パターンを1日に1つずつ）
 function showHowTo() {
   const day = Math.floor((Date.now() + 9 * 3600e3) / 864e5);
@@ -4425,6 +4440,7 @@ async function main() {
   $("#addStoreBtn").onclick = openAddStore;
   $("#feedBtn").onclick = openFeed;
   $("#stockListBtn").onclick = openNearby;
+  $("#noticeBtn").onclick = openNotices;
   $("#hereBtn").onclick = openHere;
   $("#lotChip").onclick = openLotteries;
   $("#newProductBtn").onclick = openCalendar;
