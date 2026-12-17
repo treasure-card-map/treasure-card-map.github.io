@@ -788,3 +788,22 @@ html[data-theme=dark]:not([data-tone=gray]) .fab.light,html[data-theme=dark]:not
 .notice-mark:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #5b4319}
 .notice-dot{position:absolute;top:2px;right:2px;width:12px;height:12px;border-radius:50%;background:#e11d48;border:2px solid #fff}
 .notice-dot[hidden]{display:none}
+
+/* 新着の報告：1件1行の小さい表示にして、地図を広く見せる */
+.stock-strip.stock-strip{padding:8px 10px 6px;gap:4px}
+html[data-theme=dark]:not([data-tone=gray]) .stock-strip.stock-strip{padding-bottom:10px}
+.stock-strip .strip-head{font-size:12px;gap:6px}
+.stock-strip .sh-title{font-size:13px}
+.stock-strip .sh-sub{font-size:10px}
+.stock-strip .sh-count{font-size:11px;padding:0 7px}
+.stock-strip .sh-more{font-size:12px}
+.stock-strip .strip-list{gap:4px}
+.stock-strip .strip-row{flex-direction:row;align-items:center;gap:6px;padding:4px 10px;border-radius:9px;border-left-width:4px;font-size:13px;line-height:1.2}
+.stock-strip .strip-row.empty{font-size:12px}
+.stock-strip .sr-top{flex:1;gap:6px}
+.stock-strip .sr-st{font-size:11px;padding:1px 6px}
+.stock-strip .sr-name{font-size:13px}
+.stock-strip .sr-time{font-size:11px}
+.stock-strip .sr-who{flex:none;max-width:32%;font-size:11px;gap:4px}
+.stock-strip .sr-title{display:none}
+.stock-strip .sr-more{font-size:11px}
