@@ -1484,6 +1484,10 @@ async function openCalendar() {
 }
 // 発売日の前日・当日は、全員に必ず出す（閉じるボタンなし）
 async function showReleaseBanner() {
+  const b0 = $("#releaseBanner");
+  // 日本時間の20時以降は出さない（20時で消える）
+  const jstHour = new Date(Date.now() + 9 * 3600e3).getUTCHours();
+  if (jstHour >= 20) { if (b0) b0.hidden = true; return; }
   const soon = (await loadReleases()).map((x) => ({ ...x, d: daysUntil(x.date) })).filter((x) => x.d === 0 || x.d === 1);
   if (!soon.length) return;
   const x = soon[0];
@@ -4609,6 +4613,7 @@ async function main() {
   } catch { /* 読めないリンクは無視 */ }
   // 画面を開いている間は2分ごとに更新
   setInterval(() => { if (document.visibilityState === "visible" && $("#sheet").hidden) loadData(); }, 120000);
+  setInterval(() => showReleaseBanner(), 10 * 60e3); // 20時になったら消す（開いたままでも）
 }
 if (typeof window !== "undefined" && !window.__TEST__) main();
 
