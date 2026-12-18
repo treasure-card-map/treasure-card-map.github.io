@@ -1482,15 +1482,18 @@ async function openCalendar() {
       : [el("p", { class: "small", text: "いま発表されている発売予定はありません。" })]),
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
 }
+// 発売日の前日・当日は、全員に必ず出す（閉じるボタンなし）
 async function showReleaseBanner() {
   const soon = (await loadReleases()).map((x) => ({ ...x, d: daysUntil(x.date) })).filter((x) => x.d === 0 || x.d === 1);
   if (!soon.length) return;
   const x = soon[0];
+  const names = soon.filter((y) => y.d === x.d).map((y) => `「${y.name}」`).join("・");
   const b = $("#releaseBanner");
-  b.querySelector("span").textContent = `📅 ${x.d === 0 ? "今日" : "明日"}は「${x.name}」の発売日！`;
+  b.querySelector("span").textContent = `📅 ${x.d === 0 ? "今日" : "明日"}は${names}の発売日！`;
   b.hidden = false;
   b.querySelector("span").onclick = x.d === 0 ? openReleaseDay : openCalendar;
-  b.querySelector("button").onclick = () => { b.hidden = true; };
+  const close = b.querySelector("button");
+  if (close) close.hidden = true; // 強制表示：閉じられない
 }
 
 // 情報の新しさ：30分以内＝新鮮、3時間以内＝ふつう、それより前＝古め
