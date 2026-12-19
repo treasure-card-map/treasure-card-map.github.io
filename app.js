@@ -2099,14 +2099,22 @@ async function openAdmin(skipReauth = false) {
   if (!S.isAdmin) return toast("運営者だけが使えます");
   if (!skipReauth && !S.backend.isDemo) return reauthSheet("🔐 管理画面の本人確認", () => openAdmin(true));
   openSheet(el("h2", { text: "🛠 運営者の管理画面" }), el("p", { class: "sub", text: "読み込み中…" }));
-  let f = { reports: [], photos: [] }, st = null;
-  try { f = await S.backend.adminFlagged(); } catch (e) { console.warn(e); }
-  try { const res = await fetch("data/stats.json", { cache: "no-cache" }); if (res.ok) st = await res.json(); } catch { /* まだない */ }
-  let sum = null, uc = null, ucErr = false, sumErr = false;
-  try { sum = await S.backend.adminSummary(); } catch (e) { console.warn(e); sumErr = true; }
-  try { uc = await S.backend.adminUserCounts(); } catch (e) { console.warn(e); ucErr = true; }
-  let series = null;
-  try { series = await S.backend.adminSignupSeries(30); } catch (e) { console.warn(e); }
+  // 管理画面のデータを、まとめて同時に読む（順番に待つと時間がかかるため）
+  const [flagR, statR, sumR, ucR, seriesR, usersR, recentR] = await Promise.allSettled([
+    S.backend.adminFlagged(),
+    fetch("data/stats.json", { cache: "no-cache" }).then((res) => (res.ok ? res.json() : null)),
+    S.backend.adminSummary(),
+    S.backend.adminUserCounts(),
+    S.backend.adminSignupSeries(30),
+    S.backend.listRecentUsers(50),
+    S.backend.listRecentUserLotteries(7),
+  ]);
+  const pick = (r, d) => (r.status === "fulfilled" ? r.value : d);
+  const f = pick(flagR, { reports: [], photos: [] });
+  const st = pick(statR, null);
+  const sum = pick(sumR, null), sumErr = sumR.status !== "fulfilled";
+  const uc = pick(ucR, null), ucErr = ucR.status !== "fulfilled";
+  const series = pick(seriesR, null);
   const repRow = (r) => {
     const s = S.stores.find((x) => x.id === r.storeId);
     const del = el("button", { class: "btn ghost danger", type: "button", text: "🗑 この報告を削除" });
@@ -2126,15 +2134,13 @@ async function openAdmin(skipReauth = false) {
       p.thumb ? el("img", { src: p.thumb, alt: "通報された写真", style: "max-width:100%;border-radius:8px;margin:6px 0" }) : null, del);
   };
   // 新しく登録した人（ニックネームと登録日。運営者だけ）
-  let users = [];
-  try { users = await S.backend.listRecentUsers(50); } catch (e) { console.warn(e); }
+  const users = pick(usersR, []);
   const userRows = users.map((u) => el("div", { class: "report" },
     // 名前をタップすると、その人のプロフィール（フォロー・レビュー）を開く
     el("button", { class: "btn sec", type: "button", text: u.nickname || "（ニックネームなし）", onclick: () => openUserPage(u.uid, u.nickname || "") }),
     el("div", { class: "meta", text: [u.createdAt ? `登録：${new Date(u.createdAt).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : "", u.prefecture && u.prefecture !== "none" ? `📍${u.prefecture}` : "", u.ageGroup && u.ageGroup !== "none" ? optLabel(AGE_OPTS, u.ageGroup) : "", u.gender && u.gender !== "none" ? optLabel(GENDER_OPTS, u.gender) : ""].filter(Boolean).join("・") })));
   // みんなの抽選投稿（直近7日・登録者名つき・運営者だけ）
-  let recent = [];
-  try { recent = await S.backend.listRecentUserLotteries(7); } catch (e) { console.warn(e); }
+  const recent = pick(recentR, []);
   const recentNames = {};
   try {
     await Promise.all([...new Set(recent.map((x) => x.uid))].map(async (u) => { recentNames[u] = await S.backend.getUserNickname(u).catch(() => ""); }));
