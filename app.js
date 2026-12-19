@@ -190,7 +190,6 @@ function applyMemberUi() {
   const m = isMember();
   document.body.classList.toggle("guest", !m);
   document.querySelectorAll('.chip[data-f="stock"], .chip[data-f="today"]').forEach((b) => { b.hidden = !m; });
-  const sl = document.querySelector("#stockListBtn"); if (sl) sl.hidden = !m;
   const pf = document.querySelector("#productFilter"); if (pf) pf.hidden = !m;
   if (!m) {
     if (S.filter === "stock" || S.filter === "today") S.filter = "all";
@@ -280,8 +279,6 @@ function nationStockCount() {
   return n;
 }
 function updateNationCount() {
-  const sl = document.querySelector("#stockListBtn");
-  if (sl) sl.textContent = `📋 在庫リスト（全国・直近${NATION_H}時間 ${nationStockCount()}店）`;
 }
 function render() {
   updateNationCount();
@@ -3098,12 +3095,10 @@ function openFeed() {
       el("button", { class: "btn sec", type: "button", text: "🎟 抽選・予約", onclick: openLotteries }),
       el("button", { class: "btn sec", type: "button", text: "📣 再販・発売の告知", onclick: openAnnouncements })),
     menuGroup("📣 アプリを広める",
-      el("button", { class: "btn sec", type: "button", text: "📸 インスタでシェア", onclick: () => openInstaShare() }),
       el("button", { class: "btn sec", type: "button", text: "🎁 友だち招待", onclick: openInvite })),
     menuGroup("⚙️ 設定・ヘルプ",
       el("button", { class: "btn sec", type: "button", text: `🌙 表示：${THEMES[getTheme()]}`, onclick: (e) => cycleTheme(e.currentTarget) }),
       el("button", { class: "btn sec", type: "button", text: `🔠 文字：${bigText() ? "大きい" : "ふつう"}`, onclick: (e) => { setBigText(!bigText()); e.currentTarget.textContent = `🔠 文字：${bigText() ? "大きい" : "ふつう"}`; } }),
-      el("button", { class: "btn sec", type: "button", text: langLabel(), onclick: toggleLang }),
       el("button", { class: "btn sec", type: "button", text: "❓ 使い方", onclick: () => { closeSheet(); openGuide(); } }),
       el("a", { class: "btn sec", href: "about.html", style: "text-align:center;text-decoration:none", text: "📄 このアプリについて" })),
     // 管理人だけに見せる
@@ -4563,7 +4558,6 @@ async function main() {
   $("#reloadBtn").onclick = () => { location.href = location.pathname + "?r=" + Date.now(); };
   $("#addStoreBtn").onclick = openAddStore;
   $("#feedBtn").onclick = openFeed;
-  $("#stockListBtn").onclick = openNearby;
   $("#hereBtn").onclick = openHere;
   $("#newProductBtn").onclick = openCalendar;
   $("#navFeed").onclick = openFeed;
