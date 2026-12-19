@@ -2097,21 +2097,21 @@ async function openAdmin(skipReauth = false) {
   if (!skipReauth && !S.backend.isDemo) return reauthSheet("🔐 管理画面の本人確認", () => openAdmin(true));
   openSheet(el("h2", { text: "🛠 運営者の管理画面" }), el("p", { class: "sub", text: "読み込み中…" }));
   // 管理画面のデータを、まとめて同時に読む（順番に待つと時間がかかるため）
-  const [flagR, statR, sumR, ucR, seriesR, usersR, recentR] = await Promise.allSettled([
-    S.backend.adminFlagged(),
-    fetch("data/stats.json", { cache: "no-cache" }).then((res) => (res.ok ? res.json() : null)),
-    S.backend.adminSummary(),
-    S.backend.adminUserCounts(),
-    S.backend.adminSignupSeries(30),
-    S.backend.listRecentUsers(50),
-    S.backend.listRecentUserLotteries(7),
+  // 8秒以内に返らないものは「取得できません」扱いにして、画面は必ず出す
+  const within = (p) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("時間切れ")), 8000))]);
+  const [flagR, statR, sumR, ucR, usersR, recentR] = await Promise.allSettled([
+    within(S.backend.adminFlagged()),
+    within(fetch("data/stats.json", { cache: "no-cache" }).then((res) => (res.ok ? res.json() : null))),
+    within(S.backend.adminSummary()),
+    within(S.backend.adminUserCounts()),
+    within(S.backend.listRecentUsers(50)),
+    within(S.backend.listRecentUserLotteries(7)),
   ]);
   const pick = (r, d) => (r.status === "fulfilled" ? r.value : d);
   const f = pick(flagR, { reports: [], photos: [] });
   const st = pick(statR, null);
   const sum = pick(sumR, null), sumErr = sumR.status !== "fulfilled";
   const uc = pick(ucR, null), ucErr = ucR.status !== "fulfilled";
-  const series = pick(seriesR, null);
   const repRow = (r) => {
     const s = S.stores.find((x) => x.id === r.storeId);
     const del = el("button", { class: "btn ghost danger", type: "button", text: "🗑 この報告を削除" });
@@ -2169,6 +2169,9 @@ async function openAdmin(skipReauth = false) {
   };
   const days = (st?.days || []).slice(-14);
   const max = Math.max(1, ...days.map((d) => d.reports));
+  // 登録者の推移は重いので、画面を先に出して、あとから読んで差し込む
+  const growthSlot = el("div", {}, el("p", { class: "small", text: "登録者の推移を読み込み中…" }));
+  S.backend.adminSignupSeries(30).then((s2) => growthSlot.replaceChildren(...signupBlock(s2))).catch(() => growthSlot.replaceChildren());
   openSheet(el("h2", { text: "🛠 運営者の管理画面" }),
     el("h3", { class: "mini-h", text: "📊 いまの数字（運営者だけ）" }),
     el("div", { class: "admin-stats" },
@@ -2180,7 +2183,7 @@ async function openAdmin(skipReauth = false) {
       el("div", { class: "admin-stat" }, el("span", { class: "k", text: "報告した人（最近60日）" }), el("b", { text: sumErr ? "取得できません" : sum ? `${sum.reporters}人` : "-" })),
       el("div", { class: "admin-stat" }, el("span", { class: "k", text: "本日の報告件数（日本時間0時から）" }), el("b", { text: sumErr ? "取得できません" : sum ? `${sum.todayReports}件` : "-" }))),
     (ucErr || sumErr) ? el("p", { class: "small", text: "取得できない数字があります。通信状態と、運営者としてログインしているかを確認してください。" }) : null,
-    ...signupBlock(series),
+    growthSlot,
     el("h3", { class: "mini-h", text: `💡 みんなからの改善点・ご意見（${fbs.length}件・新しい順）` }),
     ...(fbs.length ? fbs.map(fbRow) : [el("p", { class: "small", text: "まだ届いていません。" })]),
     el("h3", { class: "mini-h", text: `👥 新しく登録した人（${users.length}人・新しい順）` }),
