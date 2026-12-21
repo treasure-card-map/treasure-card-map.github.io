@@ -4614,6 +4614,10 @@ async function main() {
     const st = sid && /^[A-Za-z0-9_-]{1,64}$/.test(sid) && S.stores.find((x) => x.id === sid);
     if (st) { S.map.setView([st.lat, st.lng], 16); openStore(st.id); }
   } catch { /* 読めないリンクは無視 */ }
+  // 抽選情報リンク（?lottery=1）から開いたら、抽選ボードを表示
+  try {
+    if (new URLSearchParams(location.search).get("lottery") === "1") openLotteries();
+  } catch { /* 読めないリンクは無視 */ }
   // 画面を開いている間は2分ごとに更新
   setInterval(() => { if (document.visibilityState === "visible" && $("#sheet").hidden) loadData(); }, 120000);
   setInterval(() => showReleaseBanner(), 10 * 60e3); // 20時になったら消す（開いたままでも）
