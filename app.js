@@ -1974,10 +1974,12 @@ function openReviewForm(s, existing = null) {
       const photos = [];
       for (const f of files) photos.push(encodeImage(await loadImage(f), PHOTO_MAX, PHOTO_LIMIT).data);
       send.textContent = "⏳ 送信中…";
+      const firstReview = await isFirstReview();
       await S.backend.addReview({ storeId: s.id, text: body, photos, ratings });
       logEvent("review_submit");
       toast("口コミを投稿しました！");
-      closeSheet(); openStore(s.id);
+      if (firstReview) openFirstReviewShare(s.id);
+      else { closeSheet(); openStore(s.id); }
     } finally { send.textContent = "投稿する"; }
   });
   openSheet(el("h2", { text: existing ? "口コミを編集する" : "口コミを書く" }), el("p", { class: "sub", text: s.name + "（1人1店舗1件まで）" }),
@@ -1985,6 +1987,46 @@ function openReviewForm(s, existing = null) {
     el("label", { text: "自由コメント（200文字まで）" }), text,
     el("div", { class: "warn", text: "見たままの情報だけ書いてね。ウソの情報・転売の呼びかけ・人の顔や個人情報が写った写真は禁止です。" }),
     choose, input, picked, preview, send);
+}
+// ---------- 初めての口コミ投稿の直後だけ、SNS共有・招待の案内を1回出す ----------
+// 表示済みフラグは運営メッセージ（welcome）と同じく、ユーザーIDごとのlocalStorageに残す。
+// 過去に口コミ済みの既存会員は、投稿前に自分の口コミ件数を確認するので出ない。
+const firstReviewShareKey = () => `opmap-first-review-share-${S.backend?.isDemo ? "me" : S.user?.uid || ""}`;
+function firstReviewShareSeen() { try { return localStorage.getItem(firstReviewShareKey()) === "1"; } catch { return true; } }
+function markFirstReviewShareSeen() { try { localStorage.setItem(firstReviewShareKey(), "1"); } catch { /* なにもしない */ } }
+async function isFirstReview() {
+  if (!S.user || firstReviewShareSeen()) return false;
+  try {
+    const mine = await S.backend.listUserReviews(S.backend.isDemo ? "me" : S.user.uid);
+    return mine.length === 0;
+  } catch { return false; }
+}
+function openFirstReviewShare(storeId) {
+  markFirstReviewShareSeen();
+  logEvent("first_review_share_show");
+  const url = `${APP_URL}?ref=${encodeURIComponent(S.backend.isDemo ? "demo" : S.user.uid)}`;
+  const text = "ワンピカードの在庫・抽選が地図で分かる『トレジャーカードマップ』を使ってみた！店舗検索は登録なし、在庫・口コミ・抽選は無料会員で見られるよ🗺️ #ワンピースカード #ワンピカード";
+  const shareBtn = typeof navigator.share === "function"
+    ? el("button", { class: "btn", type: "button", text: "📣 SNSで友だちに教える" })
+    : null;
+  if (shareBtn) shareBtn.onclick = async () => {
+    try { await navigator.share({ title: "トレジャーカードマップ", text, url }); logEvent("first_review_share_click", { method: "web_share" }); }
+    catch { /* 共有をやめたときは何もしない */ }
+  };
+  const copy = el("button", { class: "btn sec", type: "button", text: "🔗 リンクをコピー" });
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(`${text}\n${url}`); toast("コピーしました"); logEvent("first_review_share_click", { method: "copy" }); }
+    catch { toast("コピーできませんでした"); }
+  };
+  openSheet(el("h2", { text: "🎉 最初のレビューありがとう！" }),
+    el("img", { src: "icons/mascot.jpg", alt: "トレジャーカードマップのキャラクター", style: "width:52%;max-width:220px;display:block;margin:4px auto 8px;border-radius:28px;box-shadow:0 3px 12px #0003" }),
+    el("p", { class: "sub", text: "あなたの口コミが、カードを探す仲間の宝の地図になります。よければSNSで友だちにも教えてあげてね🏴‍☠️" }),
+    shareBtn,
+    xShareBtn(text, url),
+    lineShareBtn(text, url),
+    copy,
+    el("p", { class: "small", text: "※ リンクには、あなたを見分けるための番号（ユーザーID）が入ります。メールアドレスは入りません。" }),
+    el("button", { class: "btn ghost", type: "button", text: "とじる", onclick: () => { closeSheet(); openStore(storeId); } }));
 }
 // ほかの人のプロフィール（自分の場合は「レビュー履歴」）：WANTEDポスター風
 // 貢献ポイント＝ポイント（報告×10＋👍×5＋開拓×20）。他の人のシェアボーナスは本人しか分からないので、ここには入らない
