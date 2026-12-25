@@ -172,6 +172,7 @@ export function createDemoBackend() {
     async myReports() { return (d.reports || []).filter((r) => r.uid === "me").sort((a, b) => b.createdAt - a.createdAt); },
     async deletePush() {},
     async myInviteCount() { return 0; },
+    async inviteCountOf() { return 0; },
     async myStats() {
       const mine = d.reports.filter((r) => r.uid === "me");
       return { reports: mine.length, likes: mine.reduce((a, r) => a + r.likes, 0) };

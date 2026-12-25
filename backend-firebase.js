@@ -353,8 +353,9 @@ export async function createFirebaseBackend(config, appCheckSiteKey) {
       if (!uid || !by || by === uid) return;
       await F.setDoc(F.doc(db, "invites", uid), { by, createdAt: F.serverTimestamp() });
     },
-    async myInviteCount() {
-      const agg = await F.getAggregateFromServer(F.query(F.collection(db, "invites"), F.where("by", "==", auth.currentUser.uid)), { n: F.count() });
+    async myInviteCount() { return this.inviteCountOf(auth.currentUser.uid); },
+    async inviteCountOf(uid) {
+      const agg = await F.getAggregateFromServer(F.query(F.collection(db, "invites"), F.where("by", "==", uid)), { n: F.count() });
       return agg.data().n || 0;
     },
     // ---- 抽選の結果（当選・はずれ）1人1回 ----

@@ -851,8 +851,8 @@ const TIPS = [
   "報告のメモに、電話番号やメールアドレスは書けません。",
   "「マイページ」では、自分の報告と貢献ポイントを確かめられます。",
   "「ランキング」では、報告の多い人の順位が見られます。",
-  "友だちを招待すると、2人ともポイントがもらえます。",
-  "招待された友だちが1か月に1回報告すると、ポイントが入ります。",
+  "友だちを招待すると、1人につき50ベリーもらえます（最大5人まで）。",
+  "招待された友だちが新規登録を完了すると、ベリーが入ります。",
   "「メニュー」から、使い方や利用規約を見られます。",
   "よくある質問は、「メニュー」から見られます。",
   "ニックネームは、報告といっしょにほかの人に見えます。本名は使わないでね。",
@@ -1234,12 +1234,12 @@ async function openAccount() {
     ...TITLES.map((t, i) => el("div", { class: "title-row" + (myTitle()?.name === t.name ? " now" : "") },
       el("span", { text: `${t.icon} ${t.name}` }),
       el("span", { class: "title-pt", text: `${t.pt.toLocaleString("ja-JP")}pt〜${i + 1 < TITLES.length ? (TITLES[i + 1].pt - 1).toLocaleString("ja-JP") + "pt" : ""}` }))));
-  openSheet(el("h2", { text: "📖 マイページ（航海日誌）" }), el("img", { class: "lock-art", src: "icons/pirate-compass.svg", alt: "", width: 72, height: 72 }), acc.poster, followLine, profText, titleLine, ptBig, ptBar, ptNext, titleTable, el("p", { class: "sub", text: "報告1回＝10pt、👍1つ＝5pt、開拓1店＝20pt、招待1人＝30pt（通算5レビュー以上の人が紹介すると＋100pt）、ミッション1つ＝5pt、インスタでシェア＝100ポイント（1回・1日後）" }), stat,
+  openSheet(el("h2", { text: "📖 マイページ（航海日誌）" }), el("img", { class: "lock-art", src: "icons/pirate-compass.svg", alt: "", width: 72, height: 72 }), acc.poster, followLine, profText, titleLine, ptBig, ptBar, ptNext, titleTable, el("p", { class: "sub", text: "報告1回＝10pt、👍1つ＝5pt、開拓1店＝20pt、招待1人＝50ベリー（最大5人まで）、ミッション1つ＝5pt、インスタでシェア＝100ポイント（1回・1日後）" }), stat,
     el("h3", { class: "mini-h", text: "🎖 バッジ" }), badgeBox,
     // ポイントがもらえる2つ（目立つカード）
     el("div", { class: "mp-cta-grid" },
       el("button", { class: "mp-cta invite", type: "button", onclick: openInvite },
-        el("span", { class: "mp-cta-ic", text: "🎁" }), el("span", { class: "mp-cta-t", text: "友だちを招待" }), el("span", { class: "mp-cta-sub", text: "1人ごとに+30pt" })),
+        el("span", { class: "mp-cta-ic", text: "🎁" }), el("span", { class: "mp-cta-t", text: "友だちを招待" }), el("span", { class: "mp-cta-sub", text: "1人ごとに+50ベリー" })),
       shareLine),
     // 運営からのメッセージ（未読があれば赤い印）
     el("button", { class: "mp-msg" + (welcomeSeen() ? "" : " unread"), type: "button", onclick: openWelcome },
@@ -1274,7 +1274,7 @@ async function openAccount() {
     b[0].textContent = st.reports; b[1].textContent = st.likes; b[2].textContent = pioneered;
     let shareAt = 0;
     try { shareAt = await S.backend.myShare(); } catch { /* 読めなくても続ける */ }
-    const pt = st.reports * 10 + st.likes * 5 + pioneered * PIONEER_PT + shareBonus(shareAt);
+    const pt = st.reports * 10 + st.likes * 5 + pioneered * PIONEER_PT + shareBonus(shareAt) + await inviteBerry(S.user.uid);
     shareSub.textContent = !shareAt ? `1日後に+${SHARE_PT}pt`
       : shareBonus(shareAt) ? `+${SHARE_PT}pt 受け取りずみ✓`
       : `あと${Math.ceil((SHARE_WAIT_MS - (Date.now() - shareAt)) / 3600e3)}時間で+${SHARE_PT}pt`;
@@ -1366,6 +1366,49 @@ function openWelcome() {
     el("button", { class: "btn ghost", type: "button", text: "とじる", onclick: closeSheet }));
 }
 
+// ---------- 招待キャンペーンの案内（登録者全員に1回だけ自動で表示） ----------
+const inviteCampaignKey = () => `opmap-invite-campaign-20261225-${S.backend?.isDemo ? "me" : S.user?.uid || ""}`;
+function inviteCampaignSeen() { try { return localStorage.getItem(inviteCampaignKey()) === "1"; } catch { return true; } }
+function markInviteCampaignSeen() { try { localStorage.setItem(inviteCampaignKey(), "1"); } catch { /* なにもしない */ } }
+// 登録が終わった人に、まだ見ていなければ自動で開く（ほかの画面を開いているときはじゃましない）
+function maybeInviteCampaign(tries = 0) {
+  if (!S.user?.emailVerified || !S.user?.nickname || inviteCampaignSeen() || tries > 40) return;
+  setTimeout(() => {
+    if (inviteCampaignSeen()) return;
+    const busyNow = !$("#sheet").hidden || $("#xModal")?.hidden === false || $("#guide")?.hidden === false;
+    if (busyNow) return maybeInviteCampaign(tries + 1);
+    openInviteCampaign();
+  }, tries ? 3000 : 2500);
+}
+function openInviteCampaign() {
+  markInviteCampaignSeen();
+  logEvent("invite_campaign_show");
+  const url = `${APP_URL}?ref=${encodeURIComponent(S.backend.isDemo ? "demo" : S.user.uid)}`;
+  const text = "ワンピースカードの在庫を地図でみんなで報告し合えるアプリ「トレジャーカードマップ」に招待するよ🗺 店舗検索は登録なし、在庫・口コミ・抽選は無料会員で見られるよ！";
+  const shareBtn = typeof navigator.share === "function"
+    ? el("button", { class: "btn", type: "button", text: "📣 招待リンクを共有する" })
+    : null;
+  if (shareBtn) shareBtn.onclick = async () => {
+    try { await navigator.share({ title: "トレジャーカードマップ", text, url }); logEvent("invite_campaign_click", { method: "web_share" }); }
+    catch { /* 共有をやめたときは何もしない */ }
+  };
+  const copy = el("button", { class: "btn sec", type: "button", text: "🔗 招待リンクをコピー" });
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(url); toast("コピーしました"); logEvent("invite_campaign_click", { method: "copy" }); }
+    catch { toast("コピーできませんでした"); }
+  };
+  openSheet(el("h2", { text: "🎁 招待キャンペーン" }),
+    el("img", { src: "icons/mascot.jpg", alt: "トレジャーカードマップのキャラクター", style: "width:52%;max-width:220px;display:block;margin:4px auto 8px;border-radius:28px;box-shadow:0 3px 12px #0003" }),
+    el("p", { class: "sub", text: "友だちを1人招待すると50ベリーもらえるよ！最大5人まで（最大250ベリー）です。" }),
+    el("p", { class: "sub", text: "あなたの招待リンクから友だちが新規登録を完了すると、ベリーが入ります。招待リンクはマイページの「友だちを招待」からも送れます。" }),
+    shareBtn,
+    xShareBtn(`${text}\n${TAGS}`, url),
+    lineShareBtn(text, url),
+    copy,
+    el("p", { class: "small", text: "※ リンクには、あなたを見分けるための番号（ユーザーID）が入ります。メールアドレスは入りません。" }),
+    el("button", { class: "btn ghost", type: "button", text: "とじる", onclick: closeSheet }));
+}
+
 // ---------- 右上に出す自分の称号（ポイントから決める。30分ごとに読み直す） ----------
 const titleKey = () => `opmap-title-${S.backend?.isDemo ? "me" : S.user?.uid || ""}`;
 function myTitle() { try { const t = JSON.parse(localStorage.getItem(titleKey()) || "null"); return t && t.icon && t.name ? t : null; } catch { return null; } }
@@ -1383,7 +1426,7 @@ async function refreshMyTitle(force = false) {
     let shareAt = 0;
     try { shareAt = await S.backend.myShare(); } catch { /* なくても計算する */ }
     const pioneered = S.stores.filter((x) => x.createdBy && x.createdBy === S.user.uid).length;
-    saveMyTitle(st.reports * 10 + st.likes * 5 + pioneered * PIONEER_PT + shareBonus(shareAt));
+    saveMyTitle(st.reports * 10 + st.likes * 5 + pioneered * PIONEER_PT + shareBonus(shareAt) + await inviteBerry(S.user.uid));
   } catch (e) {
     console.warn(e);
     // 自分で計算できなかった時は、自動で作られた数字（data/titles.json）を使う
@@ -2021,6 +2064,7 @@ function openFirstReviewShare(storeId) {
   openSheet(el("h2", { text: "🎉 最初のレビューありがとう！" }),
     el("img", { src: "icons/mascot.jpg", alt: "トレジャーカードマップのキャラクター", style: "width:52%;max-width:220px;display:block;margin:4px auto 8px;border-radius:28px;box-shadow:0 3px 12px #0003" }),
     el("p", { class: "sub", text: "あなたの口コミが、カードを探す仲間の宝の地図になります。よければSNSで友だちにも教えてあげてね🏴‍☠️" }),
+    el("p", { class: "sub", text: "🎁 この招待リンクから友だちが新規登録すると、1人につき50ベリーもらえます（最大5人まで）。" }),
     shareBtn,
     xShareBtn(text, url),
     lineShareBtn(text, url),
@@ -2061,7 +2105,7 @@ async function openUserPage(uid, nickname = "") {
     if (p.icon) frame.replaceChildren(p.icon.startsWith("data:image/") ? el("img", { src: p.icon, alt: "" }) : el("span", { class: "w-emoji", text: p.icon }));
     let bonus = 0;
     if (mine) { try { bonus = shareBonus(await S.backend.myShare()); } catch { /* 読めなくても続ける */ } }
-    const berry = st.reports * 10 + st.likes * 5 + st.pioneered * PIONEER_PT + bonus;
+    const berry = st.reports * 10 + st.likes * 5 + st.pioneered * PIONEER_PT + bonus + await inviteBerry(uid);
     wBounty.textContent = `฿ ${berry.toLocaleString("ja-JP")}-`;
     bio.textContent = [p.character ? `好きな冒険スタイル：${p.character}` : "", p.bio || ""].filter(Boolean).join("\n");
     count.textContent = `フォロワー ${c.followers}人・フォロー中 ${c.following}人`;
@@ -2525,6 +2569,10 @@ function xShareBtn(text, url) {
 }
 // ---------- 開拓者（そのお店を最初に地図に登録した人） ----------
 const PIONEER_PT = 20; // 開拓1店＝20pt
+const INVITE_PT = 50, INVITE_CAP = 5; // 招待：友だちが新規登録を完了すると招待者に50ベリー、最大5人まで（最大250ベリー）
+async function inviteBerry(uid) {
+  try { return Math.min(await S.backend.inviteCountOf(uid), INVITE_CAP) * INVITE_PT; } catch { return 0; }
+}
 const SHARE_PT = 100, SHARE_WAIT_MS = 864e5; // インスタでシェア：押してから1日後に100ポイント（1人1回）
 const shareBonus = (at) => (at && Date.now() - at >= SHARE_WAIT_MS ? SHARE_PT : 0);
 function pioneerOf(s) {
@@ -3594,7 +3642,7 @@ async function showCountdown() {
   b.title = next.name;
 }
 
-// ---------- 友だち招待（招待した人・された人の両方に30pt） ----------
+// ---------- 友だち招待（友だちの新規登録完了で招待者に50ベリー、最大5人まで） ----------
 const REF_KEY = "opmap-ref";
 function saveRefFromUrl() {
   try {
@@ -3606,7 +3654,7 @@ async function claimInviteOnce() {
   let r = "";
   try { r = localStorage.getItem(REF_KEY) || ""; } catch { return; }
   if (!r) return;
-  try { await S.backend.claimInvite(r); toast("🎁 招待でようこそ！報告すると、あなたと招待した人に30ポイントずつ入ります（通算5レビューで100ポイントずつ追加）"); } catch { /* 古いアカウントなどは対象外 */ }
+  try { await S.backend.claimInvite(r); toast("🎁 招待でようこそ！招待してくれた人に50ベリーが入ります"); } catch { /* 古いアカウントなどは対象外 */ }
   try { localStorage.removeItem(REF_KEY); } catch { /* なにもしない */ }
 }
 async function openInvite() {
@@ -3616,17 +3664,16 @@ async function openInvite() {
   const progress = el("b", { text: "…" });
   const copy = el("button", { class: "btn sec", type: "button", text: "🔗 招待リンクをコピー" });
   copy.onclick = async () => { try { await navigator.clipboard.writeText(url); toast("コピーしました"); } catch { toast("コピーできませんでした"); } };
-  const text = "ワンピースカードの在庫を地図でみんなで報告し合えるアプリ「トレジャーカードマップ」に招待するよ🗺 このリンクから登録して報告すると、2人ともポイントがもらえる！";
+  const text = "ワンピースカードの在庫を地図でみんなで報告し合えるアプリ「トレジャーカードマップ」に招待するよ🗺 店舗検索は登録なし、在庫・口コミ・抽選は無料会員で見られるよ！";
   openSheet(el("h2", { text: "🎁 友だちを招待" }),
-    el("p", { class: "sub", text: "このリンクから登録した友だちが、その月に1回報告すると、あなたと友だちに30ポイントずつ入ります（1か月10人まで）。" }),
+    el("p", { class: "sub", text: "この招待リンクから友だちが新規登録を完了すると、あなたに50ベリー入ります。最大5人まで（最大250ベリー）です。" }),
     el("p", {}, "これまでに招待した人：", count, "人"),
-    el("p", { class: "sub", text: "【100ポイントのボーナス】あなたが通算5レビューすると、紹介した友だちと、あなたに100ポイントずつ入ります。" }),
-    el("p", {}, "あなたの通算レビュー：", progress, "/5"),
+    el("p", {}, "招待でもらえるベリー：", progress, " / 250ベリー"),
     copy, xShareBtn(`${text}\n${TAGS}`, url), lineShareBtn(text, url),
     el("p", { class: "small", text: "※ リンクには、あなたを見分けるための番号（ユーザーID）が入ります。メールアドレスは入りません。" }),
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openAccount }));
-  try { count.textContent = await S.backend.myInviteCount(); } catch { count.textContent = "-"; }
-  const st = await titleStatsFromFile(); progress.textContent = st ? String(st.reports ?? 0) : "-";
+  try { const n = await S.backend.myInviteCount(); count.textContent = n; progress.textContent = Math.min(n, INVITE_CAP) * INVITE_PT; }
+  catch { count.textContent = "-"; progress.textContent = "-"; }
 }
 
 // ---------- 在庫の通知（お気に入りのお店に「在庫あり」の報告が来たらお知らせ） ----------
@@ -4146,7 +4193,7 @@ async function openInstaShare(back = openFeed) {
       el("p", { class: "small", text: "④ 「スタンプ」→「リンク」を押し、URLを貼り付ける（コピー済み）" }),
       el("p", { class: "small", text: "⑤ 右下の「シェア」→「ストーリーズ」で投稿する" })),
     copyBtn,
-    el("p", { class: "small", text: "ログインしていると、あなたの招待リンクになります（友だちが登録して報告すると2人に30pt）。" }),
+    el("p", { class: "small", text: "ログインしていると、あなたの招待リンクになります（友だちが新規登録すると、あなたに50ベリー。最大5人まで）。" }),
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: back }));
   draw().catch((e) => { console.warn(e); preview.replaceChildren(el("p", { class: "small", text: "画像を作れませんでした" })); });
 }
@@ -4155,7 +4202,7 @@ async function openFlyer() {
   const url = S.user?.uid && !S.backend.isDemo ? `${APP_URL}?ref=${encodeURIComponent(S.user.uid)}` : APP_URL;
   const box = el("div", {}, el("p", { class: "small", text: "作成中…" }));
   openSheet(el("h2", { text: "🖨 QRコードのチラシ" }),
-    el("p", { class: "sub", text: S.user ? "あなたの招待リンク入りのチラシです。読み取った人が登録して報告すると、2人に30ポイントずつ入ります。" : "アプリのQRコード入りのチラシです。ログインすると、招待リンク入りのチラシになります。" }),
+    el("p", { class: "sub", text: S.user ? "あなたの招待リンク入りのチラシです。読み取った人が新規登録すると、あなたに50ベリー入ります（最大5人まで）。" : "アプリのQRコード入りのチラシです。ログインすると、招待リンク入りのチラシになります。" }),
     box, el("p", { class: "small", text: "お店に貼るときは、必ずお店の人の許可をもらってね。" }),
     el("button", { class: "btn ghost", type: "button", text: "もどる", onclick: openFeed }));
   const c = await drawFlyer(url);
@@ -4564,10 +4611,10 @@ async function main() {
   if (navigator.geolocation) navigator.geolocation.watchPosition((p) => { showMe(p); checkNearbyAlert(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
   const useFirebase = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
   if (useFirebase) {
-    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261216B");
+    const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261225A");
     S.backend = await createFirebaseBackend(firebaseConfig, appCheckSiteKey);
   } else {
-    const { createDemoBackend } = await import("./backend-demo.js?v=20261215B");
+    const { createDemoBackend } = await import("./backend-demo.js?v=20261225A");
     S.backend = createDemoBackend();
     $("#demoNote").hidden = false;
   }
@@ -4587,6 +4634,7 @@ async function main() {
     if (!first && u && !$("#sheet").hidden) { if (u.emailVerified && !u.nickname) openNickname(); else if (!u.emailVerified) openVerify(); else closeSheet(); }
     first = false;
     maybeWelcome();
+    maybeInviteCampaign();
     // 登録者には、使い方のひとことを1日に1回出す（日本時間の日付で判定）
     if (isMember() && howToDue()) { markHowToShown(); setTimeout(() => { if ($("#sheet").hidden) showHowTo(); }, 1500); }
     // 既存の登録者には、任意項目の入力を一度だけお願いする（このアプリを開いているあいだに1回）

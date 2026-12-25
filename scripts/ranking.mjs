@@ -13,11 +13,9 @@ const PROJECT = "onepiece-card-map";
 const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const OUT = "data/ranking.json";
 const HIDE_FLAGS = 3;
-const PT = { report: 10, like: 5, pioneer: 20, invite: 30, mission: 5, share: 100, inviteBonus: 100 };
+const PT = { report: 10, like: 5, pioneer: 20, invite: 50, mission: 5, share: 100 };
 const SHARE_WAIT_MS = 864e5; // インスタでシェアのボーナスは、押してから1日後に入る
-const INVITE_CAP = 10; // 1人が1か月に招待ポイントをもらえるのは10人まで
-const INVITE_BONUS_REVIEWS = 5; // 紹介した人が通算このレビュー数以上で、紹介の100ptが両方に入る
-let lifeReports = new Map(); // 1人ずつの通算レビュー数（main で作る）
+const INVITE_CAP = 5; // 招待ベリーは1人につき最大5人まで（50ベリー×5＝最大250ベリー）
 
 const val = (f) => f == null ? null : f.stringValue ?? f.timestampValue ?? (f.integerValue != null ? Number(f.integerValue) : f.doubleValue ?? null);
 
@@ -63,7 +61,7 @@ async function rangeRank(label, from, to) {
   const stores = await readAll("stores", ["createdBy", "pioneer", "createdAt"], from, to);
   const users = new Map();
   const u = (id) => {
-    if (!users.has(id)) users.set(id, { name: "", reports: 0, likes: 0, pioneer: 0, invites: 0, bonus: 0, missions: 0, shares: 0 });
+    if (!users.has(id)) users.set(id, { name: "", reports: 0, likes: 0, pioneer: 0, invites: 0, missions: 0, shares: 0 });
     return users.get(id);
   };
   for (const r of reports) {
@@ -100,15 +98,14 @@ async function rangeRank(label, from, to) {
     const n = (d.stores.size >= 1 ? 1 : 0) + (d.stores.size >= 2 ? 1 : 0) + (d.photo ? 1 : 0);
     if (n && users.has(d.uid)) users.get(d.uid).missions += n;
   }
-  // 招待：この月に招待された人が、この月に1回以上報告したら、招待した人と招待された人の両方にポイント
+  // 招待：招待リンクから新規登録が完了したら、招待した人に50ベリー（最大5人まで）。
+  // invites は招待された人1人につき1件だけ（Firestoreルールで、登録から1日以内・自己招待不可・更新不可）
   const invites = await readAll("invites", ["by", "createdAt"], from, to);
   for (const iv of invites) {
-    const newbie = users.get(iv._id);
-    if (!iv.by || !newbie || newbie.reports < 1 || iv.by === iv._id) continue;
+    if (!iv.by || iv.by === iv._id) continue;
     const host = u(iv.by);
     if (host.invites >= INVITE_CAP) continue;
-    host.invites++; newbie.invites++;
-    if ((lifeReports.get(iv.by) || 0) >= INVITE_BONUS_REVIEWS) { host.bonus++; newbie.bonus++; }
+    host.invites++;
   }
   // インスタでシェアのボーナス：押した時刻＋1日が、この期間に入っている人に100pt（1人1回）
   const shift = (iso) => new Date(Date.parse(iso) - SHARE_WAIT_MS).toISOString();
@@ -116,8 +113,15 @@ async function rangeRank(label, from, to) {
   const shareTo = new Date(Math.min(Date.parse(to) - SHARE_WAIT_MS, Date.now() - SHARE_WAIT_MS)).toISOString();
   const shares = await readAll("shares", ["createdAt"], shift(from), shareTo);
   for (const sh of shares) if (users.has(sh._id)) users.get(sh._id).shares = 1;
+  // 招待だけでポイントがある人（まだ報告していない人）も載せるため、名前を補う
+  if ([...users.values()].some((x) => !x.name && x.invites > 0)) {
+    for (const o of await readAll("users", ["nickname", "createdAt"], ALL_TIME_FROM, FAR_FUTURE)) {
+      const x = users.get(o._id);
+      if (x && !x.name && o.nickname) x.name = o.nickname;
+    }
+  }
   const list = [...users.entries()].filter(([, x]) => x.name)
-    .map(([uid, x]) => ({ key: userKey(uid), name: x.name, pt: x.reports * PT.report + x.likes * PT.like + x.pioneer * PT.pioneer + x.invites * PT.invite + x.bonus * PT.inviteBonus + x.missions * PT.mission + x.shares * PT.share, reports: x.reports, likes: x.likes, pioneer: x.pioneer, invites: x.invites, missions: x.missions, shares: x.shares }))
+    .map(([uid, x]) => ({ key: userKey(uid), name: x.name, pt: x.reports * PT.report + x.likes * PT.like + x.pioneer * PT.pioneer + x.invites * PT.invite + x.missions * PT.mission + x.shares * PT.share, reports: x.reports, likes: x.likes, pioneer: x.pioneer, invites: x.invites, missions: x.missions, shares: x.shares }))
     .filter((x) => x.pt > 0)
     .sort((a, b) => b.pt - a.pt || b.reports - a.reports);
   console.log(`${label}: 報告${reports.length}件・新しいお店${stores.length}店・参加者${list.length}人`);
@@ -322,8 +326,6 @@ ${rows}
 }
 
 async function main() {
-  lifeReports = new Map();
-  for (const o of await readAll("reports", ["uid"], ALL_TIME_FROM, FAR_FUTURE)) lifeReports.set(o.uid, (lifeReports.get(o.uid) || 0) + 1);
   mkdirSync("data", { recursive: true });
   await trends();
   await areaPages();
